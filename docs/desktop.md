@@ -121,3 +121,5 @@ Signing does not replace QA. Publish a new release only after the matrix in `DES
 Development UI testing may use `HOMELEDGER_DESKTOP_TEST_DIR` to isolate a synthetic profile. Packaged apps ignore it unless launched explicitly with `--desktop-qa`; in that mode it must name a direct child of the OS temp directory starting with `homeledger-desktop-qa-`. This allows installed-app QA without touching a normal profile. No test data or profile should be committed. Installed resources include Node's license and generated `THIRD-PARTY-NOTICES.txt` with installed dependency metadata/licenses. Review this inventory before distribution.
 
 The isolated test profile does not add menus or crash-simulation controls to the application. Recovery tests are performed by the development tooling; users are never asked to crash the application.
+
+Packaging installs omit peer-only dependencies via `packages/desktop/.npmrc`: Windows uses NSIS, not the unused Squirrel toolchain. Explicit dependencies (including the macOS DMG builder) remain installed and audited. ASAR and tar overrides select patched versions compatible with the Node 22 packaging runtime.

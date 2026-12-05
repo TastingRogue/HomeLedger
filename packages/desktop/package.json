@@ -23,7 +23,9 @@
     "electron-builder": "26.18.0"
   },
   "overrides": {
-    "minimatch@>=7.0.0 <11.0.1": "^11.0.4"
+    "minimatch@>=7.0.0 <11.0.1": "^11.0.4",
+    "@electron/asar": "^4.3.4",
+    "tar": "^8.1.3"
   },
   "build": {
     "appId": "io.github.tastingrogue.homeledger",
@@ -45,7 +47,9 @@
       {
         "from": "runtime/node_modules",
         "to": "runtime/node_modules",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "asar": true,
@@ -84,5 +88,8 @@
       "maintainer": "TastingRogue",
       "synopsis": "Local personal finance manager"
     }
+  },
+  "dependencies": {
+    "homeledger": "file:../.."
   }
 }
