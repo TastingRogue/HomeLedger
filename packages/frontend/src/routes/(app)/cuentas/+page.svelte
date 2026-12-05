@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accountBalanceInBase } from '#lib/utils/financial-data.ts';
   import { formatPercentage } from '#lib/utils/format.ts';
   import { exposeViewActions } from '#lib/themes/view-actions.ts';
   import { onMount } from 'svelte';
@@ -345,10 +346,10 @@
     <div class="state-msg"><p>{$t('accounts.no_accounts')}</p><button class="btn-new" onclick={openCreateForm}>{$t('accounts.create_first')}</button></div>
   {:else}
     <!-- Summary Cards -->
-    {@const totalBalance = accounts.reduce((s, a) => s + (a.calculatedBalance ?? a.balance ?? a.initialBalance), 0)}
-    {@const disponible = accounts.filter(a => a.type !== 'Crédito' && a.type !== 'Inversión').reduce((s, a) => s + (a.calculatedBalance ?? a.balance ?? a.initialBalance), 0)}
-    {@const inversiones = accounts.filter(a => a.type === 'Inversión').reduce((s, a) => s + (a.calculatedBalance ?? a.balance ?? a.initialBalance), 0)}
-    {@const deuda = accounts.filter(a => a.type === 'Crédito').reduce((s, a) => s + Math.abs(a.calculatedBalance ?? a.balance ?? a.initialBalance), 0)}
+    {@const totalBalance = accounts.reduce((s, a) => s + accountBalanceInBase(a), 0)}
+    {@const disponible = accounts.filter(a => a.type !== 'Crédito' && a.type !== 'Inversión').reduce((s, a) => s + accountBalanceInBase(a), 0)}
+    {@const inversiones = accounts.filter(a => a.type === 'Inversión').reduce((s, a) => s + accountBalanceInBase(a), 0)}
+    {@const deuda = accounts.filter(a => a.type === 'Crédito').reduce((s, a) => s + Math.abs(accountBalanceInBase(a)), 0)}
 
     <div class="summary-row">
       <div class="summary-card" title={$t('accounts.total_equity_tooltip')}>
@@ -383,7 +384,7 @@
             <span class="card-bank">{account.bank}</span>
           {/if}
           <span class="card-balance" class:negative={(account.calculatedBalance ?? account.balance ?? account.initialBalance) < 0}>
-            {formatCurrency(account.calculatedBalance ?? account.balance ?? account.initialBalance)}
+            {formatCurrency(account.calculatedBalance ?? account.balance ?? account.initialBalance, account.currency)}
           </span>
 
           {#if health}
@@ -558,7 +559,7 @@
         <div class="detail-balance">
           <span class="db-label">{$t('accounts.current_balance')}</span>
           <span class="db-value" class:negative={(selectedAccount.calculatedBalance ?? selectedAccount.balance ?? selectedAccount.initialBalance) < 0}>
-            {formatCurrency(selectedAccount.calculatedBalance ?? selectedAccount.balance ?? selectedAccount.initialBalance)}
+            {formatCurrency(selectedAccount.calculatedBalance ?? selectedAccount.balance ?? selectedAccount.initialBalance, selectedAccount.currency)}
           </span>
         </div>
         {#if selectedAccount.type === 'Crédito'}
@@ -569,17 +570,17 @@
             {#if statement.creditLimit != null}
               <div class="detail-balance">
                 <span class="db-label">{$t('accounts.credit_limit_label')}</span>
-                <span class="db-value">{formatCurrency(statement.creditLimit)}</span>
+                <span class="db-value">{formatCurrency(statement.creditLimit, selectedAccount.currency)}</span>
               </div>
             {/if}
             <div class="detail-balance">
               <span class="db-label">{$t('accounts.amount_owed')}</span>
-              <span class="db-value negative">{formatCurrency(statement.owed)}</span>
+              <span class="db-value negative">{formatCurrency(statement.owed, selectedAccount.currency)}</span>
             </div>
             {#if statement.availableCredit != null}
               <div class="detail-balance">
                 <span class="db-label">{$t('accounts.available_credit')}</span>
-                <span class="db-value">{formatCurrency(statement.availableCredit)}</span>
+                <span class="db-value">{formatCurrency(statement.availableCredit, selectedAccount.currency)}</span>
               </div>
             {/if}
             {#if statement.creditLimit != null}
@@ -603,7 +604,7 @@
             {#if statement.minimumPayment != null}
               <div class="detail-balance">
                 <span class="db-label">{$t('accounts.minimum_payment_label')}</span>
-                <span class="db-value">{formatCurrency(statement.minimumPayment)}</span>
+                <span class="db-value">{formatCurrency(statement.minimumPayment, selectedAccount.currency)}</span>
               </div>
             {/if}
             {#if statement.apr != null}
@@ -625,7 +626,7 @@
                           <span class="tx-meta">{formatDate(p.date)}</span>
                         </div>
                       </div>
-                      <span class="tx-amount income">{formatCurrency(p.amount)}</span>
+                      <span class="tx-amount income">{formatCurrency(p.amount, selectedAccount.currency)}</span>
                     </div>
                   {/each}
                 </div>
@@ -653,7 +654,7 @@
                   </div>
                 </div>
                 <span class="tx-amount" class:income={tx.type === 'Ingreso'} class:expense={tx.type === 'Gasto'}>
-                  {tx.type === 'Ingreso' ? '+' : '-'}{formatCurrency(Math.abs(tx.amount))}
+                  {tx.type === 'Ingreso' ? '+' : '-'}{formatCurrency(Math.abs(tx.amount), selectedAccount.currency)}
                 </span>
               </div>
             {/each}

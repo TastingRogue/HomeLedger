@@ -7,7 +7,7 @@ import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from './client';
 
 // ─── Types ───
 
-export type SubscriptionCycle = 'Semanal' | 'Mensual';
+export type SubscriptionCycle = 'Diario' | 'Semanal' | 'Mensual';
 export type SubscriptionStatus = 'Activa' | 'Inactiva';
 
 export interface Subscription {

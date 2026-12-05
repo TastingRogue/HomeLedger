@@ -22,3 +22,11 @@ export function inBaseCurrency<T extends { amount: number; accountId?: number }>
   const rates = new Map(accounts.map(account => [account.id, Number(account.exchangeRate ?? 1)]));
   return items.map(item => ({ ...item, amount: item.amount * (rates.get(item.accountId ?? 0) ?? 1) }));
 }
+
+/** Account balances stay native; use this only for consolidated base-currency totals. */
+export function accountBalanceInBase(account: {
+  calculatedBalance?: number; balance?: number; initialBalance: number; exchangeRate?: number;
+}): number {
+  const native = account.calculatedBalance ?? account.balance ?? account.initialBalance;
+  return Math.round((native * (account.exchangeRate ?? 1) + Number.EPSILON) * 100) / 100;
+}

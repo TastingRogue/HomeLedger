@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-05
+
+### Added
+
+- Daily fixed-amount subscriptions, including missed-payment catch-up, daily
+  annual projections and translated controls in both themes (#23). Variable
+  balance-based interest calculations are not included.
+- Brazilian Portuguese, contributed by @ThiaAlves, and a modular language-pack system.
+- Windows desktop preview with a bundled local runtime, recovery and backup tools.
+
+### Resolved issues
+
+- Income-category recurring payments now create income transactions on initial
+  processing and scheduled catch-up; mixed categories retain expense behavior (#21).
+  Existing historical transactions are not rewritten.
+- Honor the configured `TZ` across scheduled jobs and time formatting, validate
+  invalid zones at startup, and show the actual server zone in Settings (#22).
+- Display account balances and credit details in their native currency; convert
+  dashboard/account consolidated totals using the account exchange rate (#24).
+- Make initial subscription creation and its payment backfill atomic.
+
+
 ### Changed
 
 - Consolidate language contributions into `locales/<code>.json` packs. Generate
@@ -372,6 +394,7 @@ HACS integration.
 - ESLint reports pre-existing style issues in some backend source files. Linting
   is not yet enforced in CI and is planned to be cleaned up in a follow-up.
 
+[1.3.0]: https://github.com/TastingRogue/HomeLedger/releases/tag/v1.3.0
 [1.2.0]: https://github.com/TastingRogue/HomeLedger/releases/tag/v1.2.0
 [1.0.0]: https://github.com/TastingRogue/HomeLedger/releases/tag/v1.0.0
 [0.1.0]: https://github.com/TastingRogue/HomeLedger/releases/tag/v0.1.0

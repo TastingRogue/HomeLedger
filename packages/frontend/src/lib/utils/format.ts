@@ -3,7 +3,7 @@
  * Numeric separators follow the active interface language.
  */
 import { get } from 'svelte/store';
-import { preferences } from '../stores/preferences';
+import { instanceTimezone, preferences } from '../stores/preferences';
 import { getIntlTag, locales } from '../i18n/registry';
 import { t } from '../i18n';
 import { daysRemainingLabel, type Translate } from '../i18n/labels';
@@ -13,7 +13,7 @@ import { daysRemainingLabel, type Translate } from '../i18n/labels';
  * Negative values are prefixed with "-": "-MX$1,500.00"
  * Zero is shown as "MX$0.00"
  */
-export function formatCurrency(amount: number): string {
+export function formatCurrency(amount: number, accountCurrency?: string): string {
   // Dynamic currency from preferences (reads synchronously from localStorage)
   let symbol = 'MX$';
   if (typeof window !== 'undefined') {
@@ -27,6 +27,11 @@ export function formatCurrency(amount: number): string {
     } catch {
       /* preferences unreadable — use MXN default */
     }
+  }
+
+  if (accountCurrency) {
+    const symbols: Record<string, string> = { MXN: 'MX$', USD: '$', EUR: '€', GBP: '£', COP: 'COL$', ARS: 'AR$', CLP: 'CL$', PEN: 'S/', BRL: 'R$' };
+    symbol = symbols[accountCurrency] ?? accountCurrency;
   }
 
   const isNegative = amount < 0;
@@ -59,7 +64,7 @@ export function formatDate(date: Date | string): string {
 }
 
 /**
- * Format time as "HH:mm" in America/Mexico_City timezone.
+ * Format time as "HH:mm" in the configured server timezone.
  * Accepts Date object or ISO string.
  */
 export function formatTime(date: Date | string): string {
@@ -68,7 +73,7 @@ export function formatTime(date: Date | string): string {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-    timeZone: 'America/Mexico_City'
+    timeZone: get(instanceTimezone) || undefined
   });
 }
 

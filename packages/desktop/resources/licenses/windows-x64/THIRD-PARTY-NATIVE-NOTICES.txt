@@ -1,6 +1,6 @@
 HomeLedger Windows x64 native dependency notices
 These libraries retain their original licenses. HomeLedger does not restrict modification, relinking, or reverse engineering needed to debug modifications to LGPL libraries.
-Corresponding source archives, patches/build recipes and their SHA-256 manifest accompany this installer as HomeLedger-1.2.0-windows-source-materials.zip.
+Corresponding source archives, patches/build recipes and their SHA-256 manifest accompany this installer as HomeLedger-1.3.0-windows-source-materials.zip.
 Sources are unmodified upstream archives. No custom modifications were made to the prebuilt native libraries. See the manifest and original build recipes for rebuilding.
 
 

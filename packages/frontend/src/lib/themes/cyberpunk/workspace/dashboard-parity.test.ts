@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import Dashboard from '../../../../routes/(app)/dashboard/+page.svelte';
 import Harness from './DashboardHarness.test.svelte';
 import { apiGet, apiPost } from '#lib/api/client.ts';
 import { setLocale } from '#lib/stores/preferences.ts';
@@ -18,6 +19,18 @@ beforeEach(() => {
   });
 });
 describe('Cyberpunk dashboard functional parity', () => {
+  it.each(['normal', 'cyberpunk'] as const)('keeps native EUR cards and converted GBP totals in %s (#24)', async (theme) => {
+    localStorage.setItem('sf_preferences', JSON.stringify({ currency: 'GBP' }));
+    const fallback = vi.mocked(apiGet).getMockImplementation()!;
+    vi.mocked(apiGet).mockImplementation(async (path, ...args) => path === '/accounts'
+      ? [{ id: 1, name: 'Euro savings', type: 'D\u00e9bito', currency: 'EUR', initialBalance: 100, calculatedBalance: 100, exchangeRate: 0.835 }]
+      : fallback(path, ...args));
+    const { container } = theme === 'normal' ? render(Dashboard) : render(Harness);
+    await waitFor(() => expect(container.querySelector('.am-balance')).toHaveTextContent('\u20ac100.00'));
+    expect(container.querySelector('.sc-value')).toHaveTextContent('\u00a383.50');
+    localStorage.clear();
+  });
+
   it('shows original dashboard sections and actions by default, without Tools', async () => {
     render(Harness);
     expect(await screen.findByRole('button', { name: 'Add Expense' })).toBeVisible();

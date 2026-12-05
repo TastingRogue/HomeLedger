@@ -7,6 +7,7 @@ export interface AccountData {
   bank?: string;
   initialBalance: number;
   exchangeRate?: number;
+  currency?: string;
   balance?: number;
   calculatedBalance?: number;
   balanceLimit?: number | null;

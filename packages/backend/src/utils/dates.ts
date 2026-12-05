@@ -3,6 +3,8 @@
  * All dates are displayed in Spanish, using the America/Mexico_City timezone.
  */
 
+import { getTimezone } from '../config/timezone.js';
+
 const SPANISH_MONTHS: readonly string[] = [
   'enero',
   'febrero',
@@ -51,7 +53,7 @@ export function formatTime(date: Date): string {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-    timeZone: 'America/Mexico_City',
+    timeZone: getTimezone(),
   });
 
   return formatter.format(date);

@@ -3,6 +3,7 @@ import { SubscriptionService, SubscriptionError } from './subscription.service.j
 import { AccountService } from './account.service.js';
 import { getDb, getSqlite, closeDatabase } from '../db/connection.js';
 import { users, accounts, categories, subscriptions, transactions, transfers } from '../db/schema.js';
+import { createSubscriptionSchema, updateSubscriptionSchema } from '../validators/subscription.schema.js';
 import { SubscriptionCycle } from '@homeledger/shared';
 import { eq } from 'drizzle-orm';
 import fs from 'node:fs';
@@ -220,6 +221,55 @@ describe('SubscriptionService', () => {
     if (fs.existsSync(shmPath)) fs.unlinkSync(shmPath);
     const dir = path.resolve('./data/test-subscription');
     if (fs.existsSync(dir)) fs.rmdirSync(dir);
+  });
+
+  describe('reported recurring-payment regressions', () => {
+    it('accepts daily cycles through create and update validation (#23)', () => {
+      expect(createSubscriptionSchema.parse({ name: 'Daily', startDate: getTodayStr(), amount: 1, cycle: 'Diario', accountId, categoryId }).cycle).toBe('Diario');
+      expect(updateSubscriptionSchema.parse({ cycle: 'Diario' }).cycle).toBe('Diario');
+    });
+
+    it('rolls back the initial subscription and backfill together on failure', () => {
+      expect(() => SubscriptionService.create(userId, {
+        name: 'Invalid cycle', startDate: getTodayStr(), amount: 10,
+        cycle: 'invalid' as SubscriptionCycle, categoryId, accountId, autoCharge: true,
+      })).toThrow('Invalid subscription cycle');
+      expect(getDb().select().from(subscriptions).all()).toHaveLength(0);
+      expect(getDb().select().from(transactions).all()).toHaveLength(0);
+    });
+
+    it('posts income categories as income on creation and scheduled catch-up (#21)', async () => {
+      const db = getDb();
+      db.update(categories).set({ type: 'Ingreso' }).where(eq(categories.id, categoryId)).run();
+      const sub = SubscriptionService.create(userId, {
+        name: 'Recurring income', startDate: getTodayStr(), amount: 100,
+        cycle: SubscriptionCycle.Mensual, categoryId, accountId, autoCharge: true,
+      });
+      expect(db.select().from(transactions).all().map(t => t.type)).toEqual(['Ingreso']);
+      db.update(subscriptions).set({ nextPaymentDate: getTodayStr() }).where(eq(subscriptions.id, sub.id)).run();
+      expect(SubscriptionService.processAutoCharges()).toBe(1);
+      expect(db.select().from(transactions).all().map(t => t.type)).toEqual(['Ingreso', 'Ingreso']);
+      expect(await AccountService.calculateBalance(accountId)).toBe(5200);
+      expect(SubscriptionService.processAutoCharges()).toBe(0);
+      expect(SubscriptionService.getInsights(userId).subscriptions[0]?.chargeCount).toBe(2);
+    });
+
+    it('advances daily payments across month, leap-year and DST boundaries (#23)', () => {
+      for (const [from, to] of [['2026-12-31', '2027-01-01'], ['2024-02-28', '2024-02-29'], ['2026-03-29', '2026-03-30']]) {
+        expect(SubscriptionService.calculateNextPayment(from!, 'Diario')).toBe(to);
+      }
+    });
+
+    it('catches up daily fixed payments once, including today (#23)', () => {
+      const sub = SubscriptionService.create(userId, {
+        name: 'Daily payment', startDate: getPastDateStr(2), amount: 10,
+        cycle: 'Diario' as SubscriptionCycle, categoryId, accountId, autoCharge: true,
+      });
+      expect(getDb().select().from(transactions).all()).toHaveLength(3);
+      expect(sub.nextPaymentDate).toBe(getFutureDateStr(1));
+      expect(SubscriptionService.processAutoCharges()).toBe(0);
+      expect(SubscriptionService.getInsights(userId).totalAnnualProjected).toBe(3650);
+    });
   });
 
   describe('create()', () => {

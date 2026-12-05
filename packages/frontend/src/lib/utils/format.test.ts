@@ -11,6 +11,12 @@ import { es } from '../i18n/es';
 import { en } from '../i18n/en';
 
 describe('formatCurrency', () => {
+  it('keeps EUR account amounts separate from the GBP base currency (#24)', () => {
+    localStorage.setItem('sf_preferences', JSON.stringify({ currency: 'GBP' }));
+    expect(formatCurrency(100, 'EUR')).toBe('\u20ac100.00');
+    expect(formatCurrency(100 * 0.835)).toBe('\u00a383.50');
+  });
+
   afterEach(() => {
     localStorage.clear();
   });

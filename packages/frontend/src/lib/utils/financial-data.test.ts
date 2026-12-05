@@ -1,9 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getTransactions } from '#lib/api/transactions.ts';
-import { allTransactions, inBaseCurrency, inMonth } from './financial-data';
+import { accountBalanceInBase, allTransactions, inBaseCurrency, inMonth } from './financial-data';
 vi.mock('#lib/api/transactions.ts', () => ({ getTransactions: vi.fn() }));
 
 describe('complete financial series', () => {
+  it('consolidates EUR balances into GBP without changing native balances (#24)', () => {
+    const account = { initialBalance: 100, exchangeRate: 0.835 };
+    expect(accountBalanceInBase(account)).toBe(83.5);
+    expect(accountBalanceInBase({ ...account, calculatedBalance: -100 })).toBe(-83.5);
+    expect(accountBalanceInBase({ ...account, calculatedBalance: 0 })).toBe(0);
+    expect(account.initialBalance).toBe(100);
+  });
+
   it('loads all pages beyond the server cap and preserves every record', async () => {
     const transactions = Array.from({ length: 237 }, (_, i) => ({ id: i + 1, amount: 1 }));
     vi.mocked(getTransactions).mockImplementation(async filters => {

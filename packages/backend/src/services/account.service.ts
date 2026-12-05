@@ -568,7 +568,7 @@ export class AccountService {
     id: number;
     name: string;
     amount: number;
-    cycle: 'Semanal' | 'Mensual';
+    cycle: 'Diario' | 'Semanal' | 'Mensual';
     nextPaymentDate: string;
     daysRemaining: number;
     status: 'Activa' | 'Inactiva';

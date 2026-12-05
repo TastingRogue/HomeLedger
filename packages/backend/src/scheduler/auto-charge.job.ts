@@ -1,3 +1,4 @@
+import { getTimezone } from '../config/timezone.js';
 import { schedule, type ScheduledTask } from 'node-cron';
 import { SubscriptionService } from '../services/subscription.service.js';
 import { registerJob, recordJobRun } from './status.js';
@@ -48,10 +49,10 @@ export function startAutoChargeJob(): ScheduledTask {
       recordJobRun(JOB_NAME, 'error', elapsed, error instanceof Error ? error.message : String(error));
     }
   }, {
-    timezone: 'America/Mexico_City',
+    timezone: getTimezone(),
   });
 
-  console.log('[AutoCharge] Job programado: diario a las 00:05 CST');
+  console.log(`[AutoCharge] Job programado: diario a las 00:05 (${getTimezone()})`);
   return task;
 }
 

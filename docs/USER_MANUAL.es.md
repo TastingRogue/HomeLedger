@@ -245,7 +245,7 @@ Rastrea pagos recurrentes y nunca pierdas una fecha de vencimiento.
 ### Crear una suscripción
 
 - **Nombre**, **monto**, **fecha de inicio** (= primer cargo), **ciclo**
-  (semanal / mensual), **cuenta**, **categoría**.
+  (diario / semanal / mensual), **cuenta**, **categoría**.
 - **Cargo automático**: cuando está activo, el sistema crea automáticamente una
   transacción de gasto en cada fecha de vencimiento. Si la app estuvo apagada o
   sin conexión, **se pone al día** con todos los ciclos perdidos al reiniciarse
@@ -256,6 +256,8 @@ Rastrea pagos recurrentes y nunca pierdas una fecha de vencimiento.
 - **Calendario** (barra lateral → Suscripciones → Calendario): una cuadrícula
   mensual que muestra qué días tienen pagos de suscripción, con una lista de
   "próximos" ordenada por urgencia.
+- La recurrencia diaria usa un importe fijo; no calcula intereses sobre un saldo variable. La proyección anual usa 365 pagos diarios, 52 semanales o 12 mensuales.
+- Los pagos automáticos usan **Ingreso** para categorías de ingresos y **Gasto** para categorías de gastos o mixtas. Esto aplica a pagos nuevos y vencidos; no modifica transacciones existentes.
 - **Insights** (P4.7): cada suscripción muestra su costo anualizado, el total
   gastado en los últimos 12 meses, el número de cargos y los cambios de precio
   detectados.

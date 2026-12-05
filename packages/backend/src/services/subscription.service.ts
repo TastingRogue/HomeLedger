@@ -48,7 +48,7 @@ export interface SubscriptionInsight {
   name: string;
   cycle: string;
   amount: number;
-  /** Projected yearly cost at the current amount (weekly×52, monthly×12). */
+  /** Projected yearly cost at the current amount (daily×365, weekly×52, monthly×12). */
   annualCost: number;
   /** Actual spend on matching charges in the last 12 months. */
   last12MonthsTotal: number;
@@ -85,99 +85,108 @@ export class SubscriptionError extends Error {
 // ============================================
 
 export class SubscriptionService {
+  /** Income-only categories credit the account; mixed categories retain expense behavior. */
+  private static transactionType(categoryId: number, userId: number): TransactionType {
+    const category = getDb().select({ type: categories.type }).from(categories)
+      .where(and(eq(categories.id, categoryId), eq(categories.userId, userId))).get();
+    return category?.type === 'Ingreso' ? TransactionType.Ingreso : TransactionType.Gasto;
+  }
+
   /**
    * Crea una nueva suscripción con los campos validados.
    * Calcula la primera fecha de próximo pago a partir de la fecha de inicio.
    * Requisitos: 4.1, 4.6
    */
   static create(userId: number, input: CreateSubscriptionSchema) {
-    const db = getDb();
+    return getSqlite().transaction(() => {
+      const db = getDb();
 
-    // Validate account exists and belongs to user
-    const account = db
-      .select({ id: accounts.id, userId: accounts.userId })
-      .from(accounts)
-      .where(and(eq(accounts.id, input.accountId), eq(accounts.userId, userId)))
-      .get();
+      // Validate account exists and belongs to user
+      const account = db
+        .select({ id: accounts.id, userId: accounts.userId })
+        .from(accounts)
+        .where(and(eq(accounts.id, input.accountId), eq(accounts.userId, userId)))
+        .get();
 
-    if (!account) {
-      throw new SubscriptionError(
-        'La cuenta especificada no existe o no pertenece al usuario',
-        'ACCOUNT_NOT_FOUND'
-      );
-    }
-
-    // Validate category exists
-    const category = db
-      .select({ id: categories.id })
-      .from(categories)
-      .where(and(eq(categories.id, input.categoryId), eq(categories.userId, userId)))
-      .get();
-
-    if (!category) {
-      throw new SubscriptionError(
-        'La categoría especificada no existe',
-        'CATEGORY_NOT_FOUND'
-      );
-    }
-
-    const now = new Date().toISOString();
-
-    // The startDate IS the first charge date (nextPaymentDate)
-    const nextPaymentDate = input.startDate;
-
-    const result = db
-      .insert(subscriptions)
-      .values({
-        userId,
-        accountId: input.accountId,
-        categoryId: input.categoryId,
-        name: input.name,
-        amount: input.amount,
-        cycle: input.cycle,
-        startDate: input.startDate,
-        nextPaymentDate,
-        autoCharge: input.autoCharge ?? false,
-        status: 'Activa',
-        createdAt: now,
-        updatedAt: now,
-      })
-      .returning()
-      .get();
-
-    // If autoCharge is true and nextPaymentDate <= today, process immediately
-    if (result.autoCharge && result.nextPaymentDate <= formatLocalDate(new Date())) {
-      const todayStr = formatLocalDate(new Date());
-      let currentDate = result.nextPaymentDate;
-
-      while (currentDate <= todayStr) {
-        db.insert(transactions)
-          .values({
-            userId,
-            accountId: result.accountId,
-            categoryId: result.categoryId,
-            name: result.name,
-            amount: result.amount,
-            type: TransactionType.Gasto,
-            date: currentDate,
-            createdAt: now,
-            updatedAt: now,
-          })
-          .run();
-
-        currentDate = SubscriptionService.calculateNextPayment(currentDate, result.cycle);
+      if (!account) {
+        throw new SubscriptionError(
+          'La cuenta especificada no existe o no pertenece al usuario',
+          'ACCOUNT_NOT_FOUND'
+        );
       }
 
-      // Update nextPaymentDate to the next future date
-      db.update(subscriptions)
-        .set({ nextPaymentDate: currentDate, updatedAt: now })
-        .where(eq(subscriptions.id, result.id))
-        .run();
+      // Validate category exists
+      const category = db
+        .select({ id: categories.id })
+        .from(categories)
+        .where(and(eq(categories.id, input.categoryId), eq(categories.userId, userId)))
+        .get();
 
-      result.nextPaymentDate = currentDate;
-    }
+      if (!category) {
+        throw new SubscriptionError(
+          'La categoría especificada no existe',
+          'CATEGORY_NOT_FOUND'
+        );
+      }
 
-    return result;
+      const now = new Date().toISOString();
+
+      // The startDate IS the first charge date (nextPaymentDate)
+      const nextPaymentDate = input.startDate;
+
+      const result = db
+        .insert(subscriptions)
+        .values({
+          userId,
+          accountId: input.accountId,
+          categoryId: input.categoryId,
+          name: input.name,
+          amount: input.amount,
+          cycle: input.cycle,
+          startDate: input.startDate,
+          nextPaymentDate,
+          autoCharge: input.autoCharge ?? false,
+          status: 'Activa',
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning()
+        .get();
+
+      // If autoCharge is true and nextPaymentDate <= today, process immediately
+      if (result.autoCharge && result.nextPaymentDate <= formatLocalDate(new Date())) {
+        const todayStr = formatLocalDate(new Date());
+        let currentDate = result.nextPaymentDate;
+
+        while (currentDate <= todayStr) {
+          db.insert(transactions)
+            .values({
+              userId,
+              accountId: result.accountId,
+              categoryId: result.categoryId,
+              name: result.name,
+              amount: result.amount,
+              type: SubscriptionService.transactionType(result.categoryId, userId),
+              date: currentDate,
+              createdAt: now,
+              updatedAt: now,
+            })
+            .run();
+
+          currentDate = SubscriptionService.calculateNextPayment(currentDate, result.cycle);
+        }
+
+        // Update nextPaymentDate to the next future date
+        db.update(subscriptions)
+          .set({ nextPaymentDate: currentDate, updatedAt: now })
+          .where(eq(subscriptions.id, result.id))
+          .run();
+
+        result.nextPaymentDate = currentDate;
+      }
+
+      return result;
+    })();
   }
 
   /**
@@ -280,11 +289,13 @@ export class SubscriptionService {
     const month = parseInt(parts[1]!, 10) - 1; // JS months are 0-indexed
     const day = parseInt(parts[2]!, 10);
 
-    if (cycle === SubscriptionCycle.Semanal) {
+    if (cycle === SubscriptionCycle.Diario) {
+      return formatLocalDate(new Date(year, month, day + 1));
+    } else if (cycle === SubscriptionCycle.Semanal) {
       // Semanal: +7 days
       const date = new Date(year, month, day + 7);
       return formatLocalDate(date);
-    } else {
+    } else if (cycle === SubscriptionCycle.Mensual) {
       // Mensual: +1 month with day-of-month clamping
       const targetMonth = month + 1;
       const targetYear = year + Math.floor(targetMonth / 12);
@@ -298,6 +309,7 @@ export class SubscriptionService {
       const date = new Date(targetYear, actualMonth, clampedDay);
       return formatLocalDate(date);
     }
+    throw new SubscriptionError('Invalid subscription cycle', 'INVALID_CYCLE');
   }
 
   /**
@@ -373,7 +385,7 @@ export class SubscriptionService {
   /**
    * Procesa cargos automáticos para todas las suscripciones activas con autoCharge=true
    * cuya fecha de próximo pago es hoy.
-   * Para cada una: crea una transacción de tipo Gasto (independientemente del balance de la cuenta)
+   * Para cada una: crea un ingreso o gasto según la categoría
    * y actualiza nextPaymentDate al siguiente ciclo.
    * Requisitos: 4.4, 4.7
    */
@@ -413,7 +425,7 @@ export class SubscriptionService {
 
         // Loop: create a transaction for each missed cycle until nextPaymentDate is in the future
         while (nextDate <= todayStr) {
-          // Create a Gasto transaction for this due date (Req 4.7 — regardless of balance)
+          // Create a category-appropriate transaction for this due date (Req 4.7 — regardless of balance)
           db.insert(transactions)
             .values({
               userId: sub.userId,
@@ -421,7 +433,7 @@ export class SubscriptionService {
               categoryId: sub.categoryId,
               name: sub.name,
               amount: sub.amount,
-              type: TransactionType.Gasto,
+              type: SubscriptionService.transactionType(sub.categoryId, sub.userId),
               date: nextDate,
               createdAt: now,
               updatedAt: now,
@@ -489,9 +501,9 @@ export class SubscriptionService {
 
   /**
    * Subscription intelligence (P4.7), computed entirely from local data:
-   *  - annualCost: the current amount annualized (weekly×52, monthly×12);
+   *  - annualCost: the current amount annualized (daily×365, weekly×52, monthly×12);
    *  - last12MonthsTotal: the sum of matching charges in the last 12 months
-   *    (matched by name + accountId + type=Gasto — the shape auto-charge writes);
+   *    (matched by name + accountId + category + category transaction type — the shape auto-charge writes);
    *  - priceChanges: distinct consecutive charge amounts over the history (plus
    *    the subscription's current amount if it differs from the latest charge),
    *    surfacing "Netflix went from $269 to $299".
@@ -508,7 +520,7 @@ export class SubscriptionService {
     // 12-month window (inclusive) as an ISO date lower bound.
     const from = new Date();
     from.setFullYear(from.getFullYear() - 1);
-    const fromIso = from.toISOString();
+    const fromIso = formatLocalDate(from);
 
     const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -518,7 +530,7 @@ export class SubscriptionService {
     let increasesDetected = 0;
 
     for (const sub of subs) {
-      const annualCost = round(sub.amount * (sub.cycle === SubscriptionCycle.Semanal ? 52 : 12));
+      const annualCost = round(sub.amount * (sub.cycle === SubscriptionCycle.Diario ? 365 : sub.cycle === SubscriptionCycle.Semanal ? 52 : 12));
 
       // Matching charges in the last 12 months (oldest→newest by date).
       const charges = db
@@ -529,7 +541,8 @@ export class SubscriptionService {
             eq(transactions.userId, userId),
             eq(transactions.accountId, sub.accountId),
             eq(transactions.name, sub.name),
-            eq(transactions.type, TransactionType.Gasto),
+            eq(transactions.type, SubscriptionService.transactionType(sub.categoryId, userId)),
+            eq(transactions.categoryId, sub.categoryId),
             gte(transactions.date, fromIso),
           ),
         )

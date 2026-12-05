@@ -7,7 +7,7 @@
   import AppearancePicker from '#lib/components/AppearancePicker.svelte';
   import Dropdown from '#lib/components/Dropdown.svelte';
   import { get } from 'svelte/store';
-  import { preferences, setLocale, setCurrency as applyLocalCurrency, currencyConfig, type SupportedLocale, type SupportedCurrency } from '#lib/stores/preferences.ts';
+  import { instanceTimezone, preferences, setLocale, setCurrency as applyLocalCurrency, currencyConfig, type SupportedLocale, type SupportedCurrency } from '#lib/stores/preferences.ts';
   import { localeOptions as registryLocaleOptions } from '#lib/i18n/registry.ts';
   import { theme, setTheme, activeTheme, type Theme } from '#lib/stores/theme.ts';
   import { t } from '#lib/i18n/index.ts';
@@ -799,7 +799,7 @@
                 <span class="pref-label">{$t('settings.timezone')}</span>
                 <span class="pref-desc">{$t('settings.timezone_desc')}</span>
               </div>
-              <span class="pref-value">America/Mexico_City</span>
+              <span class="pref-value">{$instanceTimezone || $t('common.loading')}</span>
             </div>
             <AppearancePicker />
             {#if $activeTheme.colorScheme === 'preference'}

@@ -1,3 +1,4 @@
+import { getTimezone } from '../config/timezone.js';
 import { schedule, type ScheduledTask } from 'node-cron';
 import { and, eq, lt } from 'drizzle-orm';
 import { getDb } from '../db/connection.js';
@@ -59,10 +60,10 @@ export function startBudgetResetJob(): ScheduledTask {
       recordJobRun(JOB_NAME, 'error', elapsed, error instanceof Error ? error.message : String(error));
     }
   }, {
-    timezone: 'America/Mexico_City',
+    timezone: getTimezone(),
   });
 
-  console.log('[BudgetReset] Job programado: día 1 de cada mes a las 00:10 CST');
+  console.log(`[BudgetReset] Job programado: día 1 de cada mes a las 00:10 (${getTimezone()})`);
   return task;
 }
 

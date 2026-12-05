@@ -49,6 +49,8 @@ function saveToStorage(prefs: UserPreferences) {
   }
 }
 
+export const instanceTimezone = writable<string>('');
+
 export const preferences = writable<UserPreferences>(loadFromStorage());
 
 // Keep the document language and stored preferences in sync.
@@ -76,6 +78,8 @@ export async function applyInstanceConfig(): Promise<void> {
     if (!res.ok) return;
     const body = await res.json().catch(() => ({}));
     const data = body?.data ?? body;
+
+    if (typeof data?.timezone === 'string') instanceTimezone.set(data.timezone);
 
     const hostLocale = data?.defaultLocale as unknown;
     if (isSupportedLocale(hostLocale) && !localeWasStored) {

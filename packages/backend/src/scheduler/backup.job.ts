@@ -1,3 +1,4 @@
+import { getTimezone } from '../config/timezone.js';
 import { schedule, type ScheduledTask } from 'node-cron';
 import { SnapshotService } from '../services/snapshot.service.js';
 import { isBackupEnabled, getBackupCron, getBackupRetention } from '../config/backup.js';
@@ -38,8 +39,8 @@ export function startBackupJob(): ScheduledTask | null {
     }
   };
 
-  task = schedule(cron, () => { void run(); }, { timezone: 'America/Mexico_City' });
-  console.log(`[Backup] Job programado: ${cron} (CST), reteniendo ${getBackupRetention()} snapshots`);
+  task = schedule(cron, () => { void run(); }, { timezone: getTimezone() });
+  console.log(`[Backup] Job programado: ${cron} (${getTimezone()}), reteniendo ${getBackupRetention()} snapshots`);
   return task;
 }
 

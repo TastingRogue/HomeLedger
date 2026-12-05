@@ -3,7 +3,7 @@
   import { listAlerts, type AlertData } from '#lib/api/alerts.ts';
   import { getAlertTitle, getAlertMessage } from '#lib/utils/alert-copy.ts';
   let dashboardAlerts = $state<AlertData[]>([]);
-  import { allTransactions, inBaseCurrency } from "#lib/utils/financial-data.ts";
+  import { accountBalanceInBase, allTransactions, inBaseCurrency } from "#lib/utils/financial-data.ts";
   import { getViewCharts } from '#lib/themes/view-actions.ts';
   import { dashboardSeries, dashboardCategories } from '#lib/utils/dashboard-period.ts';
   const viewCharts=getViewCharts();
@@ -148,8 +148,8 @@
   // ─── Derived ───
   let creditAccounts = $derived(accounts.filter(a => a.type === 'Crédito'));
   let totalBalance = $derived(
-    accounts.filter(a => a.type !== 'Crédito').reduce((sum, a) => sum + getAccountBalance(a), 0)
-    - accounts.filter(a => a.type === 'Crédito').reduce((sum, a) => sum + Math.abs(getAccountBalance(a)), 0)
+    accounts.filter(a => a.type !== 'Crédito').reduce((sum, a) => sum + accountBalanceInBase(a), 0)
+    - accounts.filter(a => a.type === 'Crédito').reduce((sum, a) => sum + Math.abs(accountBalanceInBase(a)), 0)
   );
   let totalIncome = $derived.by(() => dashboard?.monthlySummary?.totalIncome ?? 0);
   let totalExpenses = $derived.by(() => dashboard?.monthlySummary?.totalExpenses ?? 0);
@@ -622,7 +622,7 @@
     <div class="summary-card" title={$t('dashboard.available_tooltip')}>
       <div class="sc-content">
         <span class="sc-label">{$t('dashboard.available')}</span>
-        <span class="sc-value">{formatCurrency(accounts.filter(a => a.type !== 'Crédito').reduce((s, a) => s + getAccountBalance(a), 0))}</span>
+        <span class="sc-value">{formatCurrency(accounts.filter(a => a.type !== 'Crédito').reduce((s, a) => s + accountBalanceInBase(a), 0))}</span>
         <span class="sc-meta">{$t('dashboard.checking_savings')}</span>
       </div>
       <span class="sc-icon teal"><Icon name="wallet" size={20} /></span>
@@ -800,11 +800,11 @@
               </div>
               {#if account.bank}<span class="am-bank">{account.bank}</span>{/if}
               <span class="am-balance" class:negative={getAccountBalance(account) < 0}>
-                {getAccountBalance(account) < 0 ? '-' : ''}{formatCurrency(Math.abs(getAccountBalance(account)))}
+                {getAccountBalance(account) < 0 ? '-' : ''}{formatCurrency(Math.abs(getAccountBalance(account)), account.currency)}
               </span>
               {#if account.type === 'Crédito' && account.creditLimit}
                 <div class="am-credit-info">
-                  <span class="am-meta">{$t('dashboard.limit')}: {formatCurrency(account.creditLimit)}</span>
+                  <span class="am-meta">{$t('dashboard.limit')}: {formatCurrency(account.creditLimit, account.currency)}</span>
                   <div class="am-util-bar">
                     <div class="am-util-fill" style="width: {Math.min((Math.abs(getAccountBalance(account)) / account.creditLimit) * 100, 100)}%; background: {(Math.abs(getAccountBalance(account)) / account.creditLimit) * 100 > 70 ? 'var(--accent-red)' : (Math.abs(getAccountBalance(account)) / account.creditLimit) * 100 > 30 ? 'var(--accent-orange)' : 'var(--accent-green)'}"></div>
                   </div>
@@ -1269,6 +1269,7 @@
             <label for="esub-cycle">{$t('subscriptions.cycle')}</label>
             <select id="esub-cycle" bind:value={editSubCycle}>
               <option value="Mensual">{$t('enum.period.monthly')}</option>
+              <option value="Diario">{$t('enum.period.daily')}</option>
               <option value="Semanal">{$t('enum.period.weekly')}</option>
             </select>
           </div>

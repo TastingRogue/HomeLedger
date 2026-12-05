@@ -30,6 +30,7 @@ const ENUM_KEYS: Record<string, string> = {
 
   // Budget period (API/UI values) and subscription cycle
   Mensual: 'enum.period.monthly',
+  Diario: 'enum.period.daily',
   Semanal: 'enum.period.weekly',
 
   // Goal type (UI value, and the DB value without spaces)

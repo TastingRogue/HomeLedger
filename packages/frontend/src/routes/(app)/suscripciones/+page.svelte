@@ -119,7 +119,7 @@
   let validationErrors: Record<string, string> = $state({});
 
   // ─── Constants ───
-  const cycles: SubscriptionCycle[] = ['Semanal', 'Mensual'];
+  const cycles: SubscriptionCycle[] = ['Diario', 'Semanal', 'Mensual'];
 
   // ─── Helpers ───
   function getDaysRemaining(sub: Subscription): number {

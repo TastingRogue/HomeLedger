@@ -1,5 +1,6 @@
 // Ciclo de pago de una suscripción
 export enum SubscriptionCycle {
+  Diario = 'Diario',
   Semanal = 'Semanal',
   Mensual = 'Mensual',
 }

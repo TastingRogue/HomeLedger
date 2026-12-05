@@ -298,3 +298,12 @@ ships an **admin recovery CLI** that runs directly against the database, no emai
 required — see [Installation → Account recovery](INSTALLATION.md#account-recovery-locked-out).
 An admin who can still log in can also reset another user's password from
 **Settings → Users**.
+
+### Server time zone
+
+Set `TZ` to an IANA zone such as `Europe/London` (default: `America/Mexico_City`).
+With Docker Compose, set `TZ=Europe/London` in `.env` and recreate the container with
+`docker compose up -d`. Restart native deployments after changing the environment.
+Settings displays the server zone; it is not a per-user preference. Recurring payments,
+budget resets, alerts and scheduled backups use this zone, including daylight-saving
+transitions. Invalid zones prevent startup with an explanatory error.

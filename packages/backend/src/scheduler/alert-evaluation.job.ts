@@ -1,3 +1,4 @@
+import { getTimezone } from '../config/timezone.js';
 import { schedule, type ScheduledTask } from 'node-cron';
 import { getDb } from '../db/connection.js';
 import { users } from '../db/schema.js';
@@ -81,7 +82,7 @@ export function startAlertEvaluationJob(): ScheduledTask {
       recordJobRun(JOB_NAME, 'error', elapsed, error instanceof Error ? error.message : String(error));
     }
   }, {
-    timezone: 'America/Mexico_City',
+    timezone: getTimezone(),
   });
 
   console.log('[AlertEvaluation] Job programado: cada hora en punto');

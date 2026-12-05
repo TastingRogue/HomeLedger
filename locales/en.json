@@ -517,7 +517,7 @@
     "settings.language": "Language",
     "settings.language_desc": "Interface language",
     "settings.timezone": "Timezone",
-    "settings.timezone_desc": "For automatic transactions",
+    "settings.timezone_desc": "Server time zone for automatic transactions. Set TZ in the deployment environment and restart the app.",
     "settings.theme": "Theme",
     "settings.theme_desc": "Application appearance",
     "settings.theme_dark": "Dark",
@@ -644,7 +644,7 @@
     "settings.local_badge": "Local",
     "subscriptions.title": "Subscriptions",
     "subscriptions.subtitle": "Track your recurring payments and avoid unnecessary expenses.",
-    "subscriptions.auto_charge_info": "Automatic charges are processed daily at 00:05 hrs (Mexico time). If you create a subscription with a charge date of today or earlier, the charge is reflected immediately.",
+    "subscriptions.auto_charge_info": "Automatic charges are processed daily at 00:05 hrs (server time zone shown in Settings). If you create a subscription with a charge date of today or earlier, the charge is reflected immediately.",
     "subscriptions.charge_date": "Charge Date",
     "subscriptions.cycle": "Cycle",
     "subscriptions.auto_charge": "Auto charge",
@@ -688,7 +688,7 @@
     "subscriptions.form_account": "Account",
     "subscriptions.form_account_placeholder": "Select account",
     "subscriptions.auto_charge_label": "Auto charge",
-    "subscriptions.auto_charge_hint": "An expense will be automatically registered on the payment date",
+    "subscriptions.auto_charge_hint": "An income or expense will be registered on the payment date according to the category. Mixed categories are treated as expenses.",
     "subscriptions.save_changes": "Save Changes",
     "subscriptions.create_btn": "Create Subscription",
     "subscriptions.error_loading": "Could not load subscriptions. Check your connection and try again.",
@@ -1661,7 +1661,9 @@
     "cyberpunk.route_configuracion_description": "Make HomeLedger yours",
     "cyberpunk.auth_tagline": "Your finances, in control",
     "api_error.backup_large": "The JSON backup exceeds 32 MiB. Use a full data-volume backup for larger datasets.",
-    "backup.entity.customReports": "Saved reports"
+    "backup.entity.customReports": "Saved reports",
+    "subscriptions.daily": "Daily",
+    "enum.period.daily": "Daily"
   },
   "categories": {
     "income": "Income",

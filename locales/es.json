@@ -517,7 +517,7 @@
     "settings.language": "Idioma",
     "settings.language_desc": "Idioma de la interfaz",
     "settings.timezone": "Zona horaria",
-    "settings.timezone_desc": "Para transacciones automáticas",
+    "settings.timezone_desc": "Zona horaria del servidor para transacciones automáticas. Configura TZ en el entorno de despliegue y reinicia la app.",
     "settings.theme": "Tema",
     "settings.theme_desc": "Apariencia de la aplicación",
     "settings.theme_dark": "Oscuro",
@@ -644,7 +644,7 @@
     "settings.local_badge": "Local",
     "subscriptions.title": "Suscripciones",
     "subscriptions.subtitle": "Controla tus pagos recurrentes y evita gastos innecesarios.",
-    "subscriptions.auto_charge_info": "Los cargos automáticos se procesan diariamente a las 00:05 hrs (hora de México). Si creas una suscripción con fecha de cobro de hoy o anterior, el cargo se refleja inmediatamente.",
+    "subscriptions.auto_charge_info": "Los cargos automáticos se procesan diariamente a las 00:05 hrs (zona horaria del servidor indicada en Configuración). Si creas una suscripción con fecha de cobro de hoy o anterior, el cargo se refleja inmediatamente.",
     "subscriptions.charge_date": "Fecha de Cobro",
     "subscriptions.cycle": "Ciclo",
     "subscriptions.auto_charge": "Cargo automático",
@@ -688,7 +688,7 @@
     "subscriptions.form_account": "Cuenta",
     "subscriptions.form_account_placeholder": "Seleccionar cuenta",
     "subscriptions.auto_charge_label": "Cargo automático",
-    "subscriptions.auto_charge_hint": "Se registrará un gasto automáticamente en la fecha de pago",
+    "subscriptions.auto_charge_hint": "Se registrará un ingreso o gasto en la fecha de pago según la categoría. Las categorías mixtas se tratan como gastos.",
     "subscriptions.save_changes": "Guardar Cambios",
     "subscriptions.create_btn": "Crear Suscripción",
     "subscriptions.error_loading": "No se pudieron cargar las suscripciones. Revisa tu conexión e intenta de nuevo.",
@@ -1661,7 +1661,9 @@
     "cyberpunk.route_configuracion_description": "Personaliza tu experiencia",
     "cyberpunk.auth_tagline": "Tus finanzas, en control",
     "api_error.backup_large": "El respaldo JSON supera los 32 MiB. Usa un respaldo completo del volumen de datos para conjuntos más grandes.",
-    "backup.entity.customReports": "Reportes guardados"
+    "backup.entity.customReports": "Reportes guardados",
+    "subscriptions.daily": "Diario",
+    "enum.period.daily": "Diario"
   },
   "categories": {
     "income": "Ingresos",

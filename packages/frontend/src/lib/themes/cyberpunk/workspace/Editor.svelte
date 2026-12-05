@@ -78,7 +78,7 @@
       {#if entity === 'accounts' && type === 'Crédito'}<label>{m.t('accounts.credit_limit_label')}<input type="number" min="0" step="0.01" required bind:value={creditLimit}/></label>{/if}
       {#if ['accounts','assets','liabilities'].includes(entity)}<label>{entity === 'accounts' ? m.t('accounts.form_bank') : m.t('search.filter_type')}<input bind:value={bank}/></label>{/if}
       {#if !['accounts','categories','rules','assets','liabilities','fund'].includes(entity)}<label>{m.t('receipts.form_date')}<input type="date" required bind:value={date}/></label>{/if}
-      {#if entity === 'subscriptions'}<label>{m.t('cyberpunk.frequency')}<select bind:value={cycle}><option value="Mensual">{m.t('subscriptions.monthly')}</option><option value="Semanal">{m.t('subscriptions.weekly')}</option></select></label>{/if}
+      {#if entity === 'subscriptions'}<label>{m.t('cyberpunk.frequency')}<select bind:value={cycle}><option value="Diario">{m.t('subscriptions.daily')}</option><option value="Mensual">{m.t('subscriptions.monthly')}</option><option value="Semanal">{m.t('subscriptions.weekly')}</option></select></label>{/if}
       {#if entity === 'loans'}<div class="cp-two"><label>{m.t('cyberpunk.annual_interest_placeholder')}<input type="number" min="0" max="100" step="0.01" bind:value={rate}/></label><label>{m.t('cyberpunk.months_placeholder')}<input type="number" min="1" max="600" bind:value={term}/></label></div>{/if}
       {#if entity === 'payment'}<label>{m.t('cyberpunk.interest_portion')}<input type="number" step="0.01" min="0" max={amount} bind:value={interest}/></label>{/if}
       {#if entity === 'rules'}<label>{m.t('cyberpunk.description_contains')}<input required bind:value={match}/></label>{/if}

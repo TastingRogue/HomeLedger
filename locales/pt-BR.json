@@ -519,7 +519,7 @@
     "settings.language": "Idioma",
     "settings.language_desc": "Idioma da interface",
     "settings.timezone": "Fuso horário",
-    "settings.timezone_desc": "Para transações automáticas",
+    "settings.timezone_desc": "Fuso horário do servidor para transações automáticas. Configure TZ no ambiente de implantação e reinicie o app.",
     "settings.theme": "Tema",
     "settings.theme_desc": "Aparência do aplicativo",
     "settings.theme_dark": "Escuro",
@@ -646,7 +646,7 @@
     "settings.local_badge": "Local",
     "subscriptions.title": "Assinaturas",
     "subscriptions.subtitle": "Acompanhe seus pagamentos recorrentes e evite despesas desnecessárias.",
-    "subscriptions.auto_charge_info": "As cobranças automáticas são processadas diariamente às 00h05 (horário do México). Se você criar uma assinatura com data de cobrança igual ou anterior a hoje, a cobrança será registrada imediatamente.",
+    "subscriptions.auto_charge_info": "As cobranças automáticas são processadas diariamente às 00h05 (fuso horário do servidor exibido em Configurações). Se você criar uma assinatura com data de cobrança igual ou anterior a hoje, a cobrança será registrada imediatamente.",
     "subscriptions.charge_date": "Data de cobrança",
     "subscriptions.cycle": "Ciclo",
     "subscriptions.auto_charge": "Cobrança automática",
@@ -690,7 +690,7 @@
     "subscriptions.form_account": "Conta",
     "subscriptions.form_account_placeholder": "Selecionar conta",
     "subscriptions.auto_charge_label": "Cobrança automática",
-    "subscriptions.auto_charge_hint": "Uma despesa será registrada automaticamente na data do pagamento",
+    "subscriptions.auto_charge_hint": "Uma receita ou despesa será registrada na data de pagamento conforme a categoria. Categorias mistas são tratadas como despesas.",
     "subscriptions.save_changes": "Salvar alterações",
     "subscriptions.create_btn": "Criar assinatura",
     "subscriptions.error_loading": "Não foi possível carregar as assinaturas. Verifique sua conexão e tente novamente.",
@@ -1663,7 +1663,9 @@
     "cyberpunk.route_configuracion_description": "Personalize sua experiência",
     "cyberpunk.auth_tagline": "Suas finanças sob controle",
     "api_error.backup_large": "O backup JSON excede 32 MiB. Use um backup completo do volume de dados para conjuntos maiores.",
-    "backup.entity.customReports": "Relatórios salvos"
+    "backup.entity.customReports": "Relatórios salvos",
+    "subscriptions.daily": "Diário",
+    "enum.period.daily": "Diário"
   },
   "categories": {
     "income": "Receitas",

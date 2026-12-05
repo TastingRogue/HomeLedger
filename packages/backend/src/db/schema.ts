@@ -335,7 +335,7 @@ export const subscriptions = sqliteTable('subscriptions', {
   categoryId: integer('category_id').notNull().references(() => categories.id, { onDelete: 'restrict' }),
   name: text('name').notNull(),
   amount: real('amount').notNull(),
-  cycle: text('cycle', { enum: ['Semanal', 'Mensual'] }).notNull(),
+  cycle: text('cycle', { enum: ['Diario', 'Semanal', 'Mensual'] }).notNull(),
   startDate: text('start_date').notNull(),
   nextPaymentDate: text('next_payment_date').notNull(),
   autoCharge: integer('auto_charge', { mode: 'boolean' }).notNull().default(false),

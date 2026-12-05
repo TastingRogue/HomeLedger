@@ -239,13 +239,16 @@ Track recurring payments and never miss a due date.
 
 ### Creating a Subscription
 
-- **Name**, **amount**, **start date** (= first charge), **cycle** (weekly /
+- **Name**, **amount**, **start date** (= first charge), **cycle** (daily / weekly /
   monthly), **account**, **category**.
 - **Auto-charge**: when enabled, the system automatically creates an expense
   transaction on each due date. If the app was offline or stopped, it **catches
   up** on all missed cycles when it restarts (one transaction per missed period).
 
 ### Calendar & Insights
+
+- Daily recurrence uses a fixed amount per day; it does not calculate interest from a changing balance. Annual projections use 365 daily payments (52 weekly or 12 monthly).
+- Automatic payments use **Income** for income-only categories and **Expense** for expense or mixed categories. This applies to new payments, including overdue payments; it does not rewrite existing transactions.
 
 - **Calendar** (sidebar → Subscriptions → Calendar): a monthly grid showing
   which days have subscription payments due, with an "upcoming" list sorted by

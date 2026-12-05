@@ -33,3 +33,13 @@ it('applies the host language to the document on first run', async () => {
   await applyInstanceConfig();
   expect(document.documentElement.lang).toBe('pt-BR');
 });
+
+it('exposes the actual server timezone to Settings (#22)', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => ({
+    ok: true, json: async () => ({ timezone: 'Europe/London' }),
+  })));
+  const { get } = await import('svelte/store');
+  const { applyInstanceConfig, instanceTimezone } = await import('./preferences');
+  await applyInstanceConfig();
+  expect(get(instanceTimezone)).toBe('Europe/London');
+});
