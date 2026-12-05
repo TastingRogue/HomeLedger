@@ -84,7 +84,14 @@ jobs:
           APPLE_ID: ${{ inputs.signed_preview && secrets.DESKTOP_APPLE_ID || '' }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ inputs.signed_preview && secrets.DESKTOP_APPLE_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ inputs.signed_preview && secrets.DESKTOP_APPLE_TEAM_ID || '' }}
-        run: npm run dist --prefix packages/desktop -- --${{ matrix.arch }} -c.forceCodeSigning=${{ inputs.signed_preview && matrix.os != 'linux' || false }}
+        shell: bash
+        run: |
+          # An empty CSC_LINK is interpreted as the project directory, not as
+          # disabled signing. Remove credential variables for unsigned previews.
+          if [ '${{ inputs.signed_preview }}' != 'true' ]; then
+            unset CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID
+          fi
+          npm run dist --prefix packages/desktop -- --${{ matrix.arch }} -c.forceCodeSigning=${{ inputs.signed_preview && matrix.os != 'linux' || false }}
       - name: Verify Windows signatures
         if: inputs.signed_preview && matrix.os == 'windows'
         shell: pwsh
