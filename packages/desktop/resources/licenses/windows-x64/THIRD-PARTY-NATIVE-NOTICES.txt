@@ -23285,7 +23285,7 @@ DEALINGS IN THE SOFTWARE.
 
 ====================
 expat-2.8.5.tar.bz2
-Source: https://downloads.sourceforge.net/project/expat/expat/2.8.5/expat-2.8.5.tar.bz2
+Source: https://github.com/libexpat/libexpat/releases/download/R_2_8_5/expat-2.8.5.tar.bz2
 SHA-256: 952c03c33a6b337f12dae7a9b0f9dee86f867550d35c994d6bdaaddd37dc8454
 
 FILE: expat-2.8.5/COPYING

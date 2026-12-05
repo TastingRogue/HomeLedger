@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import lifecycle from '../src/lifecycle.cjs';
 
-const runtime = process.env.DESKTOP_RUNTIME_PATH || fileURLToPath(new URL('../runtime', import.meta.url));
+const runtime = await fs.realpath(process.env.DESKTOP_RUNTIME_PATH || fileURLToPath(new URL('../runtime', import.meta.url)));
 const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'homeledger-desktop-smoke-'));
 const dataDir = path.join(temporary, 'datos con espacios ñ');
 const jwtSecret = randomBytes(32).toString('hex');
@@ -20,7 +20,8 @@ for (const name of ['better-sqlite3', 'bcrypt', 'sharp', 'tesseract.js', 'pdfjs-
   const relative = path.relative(runtime, runtimeRequire.resolve(name));
   assert.ok(!relative.startsWith('..') && !path.isAbsolute(relative), `Dependency escaped packaged runtime: ${name}`);
 }
-assert.ok(!(path.relative(runtime, await fs.realpath(path.join(runtime, 'node_modules/@homeledger/shared/package.json')))).startsWith('..'));
+const sharedPath = await fs.realpath(path.join(runtime, 'node_modules/@homeledger/shared/package.json'));
+assert.ok(!path.relative(runtime, sharedPath).startsWith('..'), `Shared package escaped runtime: ${sharedPath} (root: ${runtime})`);
 let child;
 async function boot(port = 0) {
   child = fork(path.join(runtime, 'backend.cjs'), [], { execPath: binary, execArgv: [], cwd: os.tmpdir(), stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
