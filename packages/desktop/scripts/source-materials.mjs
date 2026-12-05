@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { downloadSource } from './download-source.mjs';
 
 if (process.platform !== 'win32') throw new Error('Build the Windows source-material ZIP on Windows with the bundled bsdtar tool');
 
@@ -24,9 +25,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     const target = path.join(sources, item.name);
     let bytes = await fs.readFile(target).catch(error => { if (error.code !== 'ENOENT') throw error; return null; });
     if (!bytes) {
-      const response = await fetch(item.url, { signal: AbortSignal.timeout(180000) });
-      if (!response.ok) throw new Error(`Source download failed: ${item.name} (${response.status})`);
-      bytes = Buffer.from(await response.arrayBuffer());
+      bytes = await downloadSource(item.url);
     }
     if (digest(bytes) !== item.sha256) throw new Error(`Source checksum mismatch: ${item.name}`);
     await fs.writeFile(target, bytes);

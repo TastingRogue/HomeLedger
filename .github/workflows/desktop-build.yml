@@ -117,6 +117,21 @@ jobs:
             export DESKTOP_RUNTIME_PATH="$GITHUB_WORKSPACE/packages/desktop/dist/linux-unpacked/resources/runtime"
           fi
           node packages/desktop/scripts/smoke.mjs
+      - name: Restore verified native source archive
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          # Immutable release cache: upstream Gitiles archives can be regenerated
+          # with different compressed bytes. Every extracted source is checked
+          # again against the current manifest by source-materials.mjs.
+          $cache = 'packages/desktop/.staging/license-review/materials'
+          New-Item -ItemType Directory -Force -Path $cache | Out-Null
+          $archive = Join-Path $env:RUNNER_TEMP 'homeledger-native-sources-1.2.0.zip'
+          curl.exe --fail --location --retry 4 --output $archive 'https://github.com/TastingRogue/HomeLedger/releases/download/v1.2.0/HomeLedger-1.2.0-windows-source-materials.zip'
+          if ($LASTEXITCODE -ne 0) { throw 'Source archive download failed' }
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant() -ne 'e56c607c4eb2eec33c5e3347236a4029a0e40efd9ed031dea397a0c300688a22') { throw 'Source archive checksum mismatch' }
+          tar -xf $archive -C $cache sources
+          if ($LASTEXITCODE -ne 0) { throw 'Source archive extraction failed' }
       - name: Windows native source materials
         if: matrix.os == 'windows'
         run: node packages/desktop/scripts/source-materials.mjs
