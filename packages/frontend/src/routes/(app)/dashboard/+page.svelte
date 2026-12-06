@@ -3,7 +3,7 @@
   import { listAlerts, type AlertData } from '#lib/api/alerts.ts';
   import { getAlertTitle, getAlertMessage } from '#lib/utils/alert-copy.ts';
   let dashboardAlerts = $state<AlertData[]>([]);
-  import { accountBalanceInBase, allTransactions, inBaseCurrency } from "#lib/utils/financial-data.ts";
+  import { accountSummary, allTransactions, inBaseCurrency } from "#lib/utils/financial-data.ts";
   import { getViewCharts } from '#lib/themes/view-actions.ts';
   import { dashboardSeries, dashboardCategories } from '#lib/utils/dashboard-period.ts';
   const viewCharts=getViewCharts();
@@ -147,10 +147,9 @@
 
   // ─── Derived ───
   let creditAccounts = $derived(accounts.filter(a => a.type === 'Crédito'));
-  let totalBalance = $derived(
-    accounts.filter(a => a.type !== 'Crédito').reduce((sum, a) => sum + accountBalanceInBase(a), 0)
-    - accounts.filter(a => a.type === 'Crédito').reduce((sum, a) => sum + Math.abs(accountBalanceInBase(a)), 0)
-  );
+  let balances = $derived(accountSummary(accounts));
+  let totalBalance = $derived(balances.equity);
+  let upcomingPayments = $derived([...calendar].sort((a, b) => a.daysRemaining - b.daysRemaining || a.id - b.id).slice(0, 4));
   let totalIncome = $derived.by(() => dashboard?.monthlySummary?.totalIncome ?? 0);
   let totalExpenses = $derived.by(() => dashboard?.monthlySummary?.totalExpenses ?? 0);
   let savings = $derived(totalIncome - totalExpenses);
@@ -622,7 +621,7 @@
     <div class="summary-card" title={$t('dashboard.available_tooltip')}>
       <div class="sc-content">
         <span class="sc-label">{$t('dashboard.available')}</span>
-        <span class="sc-value">{formatCurrency(accounts.filter(a => a.type !== 'Crédito').reduce((s, a) => s + accountBalanceInBase(a), 0))}</span>
+        <span class="sc-value">{formatCurrency(balances.available)}</span>
         <span class="sc-meta">{$t('dashboard.checking_savings')}</span>
       </div>
       <span class="sc-icon teal"><Icon name="wallet" size={20} /></span>
@@ -683,7 +682,7 @@
           <a href="/calendario" class="card-link">{$t('dashboard.view_calendar')}</a>
         </div>
         <div class="payments-list">
-          {#each calendar.slice(0, 4) as sub (sub.id)}
+          {#each upcomingPayments as sub (sub.id)}
             <button class="payment-item" type="button" onclick={() => openSubDetail(sub)} title={$t('dashboard.view_details')}>
               <span class="pi-icon"><Icon name="repeat" size={12} /></span>
               <span class="pi-name">{sub.name}</span>

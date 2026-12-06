@@ -250,7 +250,7 @@ export class SubscriptionService {
     const newCycle = input.cycle ?? existing.cycle;
     let nextPaymentDate = existing.nextPaymentDate;
 
-    if (input.startDate !== undefined || input.cycle !== undefined) {
+    if (newStartDate !== existing.startDate || newCycle !== existing.cycle) {
       nextPaymentDate = SubscriptionService.calculateNextPayment(newStartDate, newCycle);
     }
 

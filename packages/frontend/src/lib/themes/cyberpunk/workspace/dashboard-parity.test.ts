@@ -50,3 +50,26 @@ describe('Cyberpunk dashboard functional parity', () => {
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/transactions', expect.objectContaining({ name: 'Test salary', amount: 125, accountId: 1, categoryId: 2, type: 'Ingreso' })));
   });
 });
+
+it.each(['normal', 'cyberpunk'] as const)('orders all 15 upcoming payments before limiting in %s (#28)', async theme => {
+  const fallback = vi.mocked(apiGet).getMockImplementation()!;
+  const days = [1, 2, 26, 29, 7, 5, 18, 14, 13, 12, 11, 10, 9, 8, 6];
+  vi.mocked(apiGet).mockImplementation(async (path, ...args) => path === '/subscriptions/calendar'
+    ? days.map((day, i) => ({ id: i + 1, name: `Payment ${day}`, daysRemaining: day, amount: 10 }))
+    : fallback(path, ...args));
+  const { container } = theme === 'normal' ? render(Dashboard) : render(Harness);
+  await waitFor(() => expect(container.querySelectorAll('.payment-item')).toHaveLength(4));
+  expect([...container.querySelectorAll('.pi-name')].map(el => el.textContent)).toEqual(['Payment 1', 'Payment 2', 'Payment 5', 'Payment 6']);
+});
+
+it.each(['normal', 'cyberpunk'] as const)('excludes investments from available funds in %s (#27)', async theme => {
+  const fallback = vi.mocked(apiGet).getMockImplementation()!;
+  vi.mocked(apiGet).mockImplementation(async (path, ...args) => path === '/accounts' ? [
+    { id: 1, name: 'Checking', type: 'Débito', initialBalance: 100 },
+    { id: 2, name: 'Savings', type: 'Inversión', initialBalance: 200, exchangeRate: 2 },
+    { id: 3, name: 'Credit', type: 'Crédito', initialBalance: -50 },
+  ] : fallback(path, ...args));
+  const { container } = theme === 'normal' ? render(Dashboard) : render(Harness);
+  await waitFor(() => expect(container.querySelectorAll('.sc-value')[0]).toHaveTextContent('450.00'));
+  expect(container.querySelectorAll('.sc-value')[1]).toHaveTextContent('100.00');
+});

@@ -23,3 +23,7 @@ describe('transaction month groups', () => {
     expect(groupTransactionsByMonth([])).toEqual([]);
   });
 });
+
+it.each([['en', 'Dec 2026'], ['es', 'dic 2026'], ['pt-BR', 'dez. de 2026']] as const)('formats civil December in %s (#26)', (locale, expected) => {
+  expect(groupTransactionsByMonth([transaction(1, '2026-12-01T00:00:00.000Z', 5)], undefined, locale)[0]?.label).toBe(expected);
+});

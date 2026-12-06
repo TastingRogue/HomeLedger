@@ -34,8 +34,9 @@ vi.mock('#lib/api/client.ts', async importOriginal => {
   };
 });
 
-describe('transaction deletion', () => {
+describe('transactions UI', () => {
   beforeEach(() => {
+    localStorage.clear();
     state.deleted = false;
     state.failDelete = false;
     preferences.set({ locale: 'en', currency: 'MXN' });
@@ -43,6 +44,35 @@ describe('transaction deletion', () => {
       if (state.failDelete) throw new Error('Offline');
       state.deleted = true;
     });
+  });
+
+  it.each([false, true])('updates month headings when the language changes (composed=%s)', async composed => {
+    state.composed = composed;
+    const { container } = render(TransactionsPage);
+    await screen.findByText('Deletion regression fixture');
+    await fireEvent.click(screen.getByRole('button', { name: 'Gallery View' }));
+    for (const [locale, intl] of [['en', 'en-US'], ['es', 'es-MX'], ['pt-BR', 'pt-BR']] as const) {
+      preferences.set({ locale, currency: 'MXN' });
+      const label = new Intl.DateTimeFormat(intl, { month: 'short', year: 'numeric' }).format(new Date());
+      await waitFor(() => expect(container.querySelector('.month-label')).toHaveTextContent(label));
+    }
+  });
+
+  it.each([false, true])('remembers the selected view after remount (composed=%s)', async composed => {
+    state.composed = composed;
+    let page = render(TransactionsPage);
+    await screen.findByText('Deletion regression fixture');
+    const table = screen.getByRole('button', { name: 'Table View' });
+    await fireEvent.click(table);
+    page.unmount();
+    page = render(TransactionsPage);
+    await screen.findByText('Deletion regression fixture');
+    expect(screen.getByRole('button', { name: 'Table View' })).toHaveClass('active');
+    await fireEvent.click(screen.getByRole('button', { name: 'Gallery View' }));
+    page.unmount();
+    render(TransactionsPage);
+    await screen.findByText('Deletion regression fixture');
+    expect(screen.getByRole('button', { name: 'Gallery View' })).toHaveClass('active');
   });
 
   it.each([false, true])('reloads after confirming deletion from the detail popup (composed=%s)', async composed => {

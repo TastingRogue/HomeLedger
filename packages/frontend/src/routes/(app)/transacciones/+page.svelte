@@ -49,8 +49,15 @@
   let accountOptions = $derived([{ value: '', label: $t('common.all') }, ...accounts.map(a => ({ value: String(a.id), label: a.name }))]);
   let categoryOptions = $derived([{ value: '', label: $t('common.all') }, ...categories.map(c => ({ value: String(c.id), label: c.name }))]);
 
+  import { readTransactionView, saveTransactionView } from '#lib/utils/transaction-view.ts';
+
   // View toggle
   let viewMode = $state<'gallery' | 'table'>(composedView ? 'table' : 'gallery');
+
+  function selectView(value: 'gallery' | 'table') {
+    viewMode = value;
+    saveTransactionView(value);
+  }
 
   // Detail popup
   let selectedTransaction = $state<Transaction | null>(null);
@@ -108,7 +115,7 @@
   let isEditing = $derived(editingTransaction !== null);
 
   // Table totals include expenses only; gallery totals use each type separately.
-  let monthGroups = $derived(groupTransactionsByMonth(transactions, tx => tx.type === 'Gasto' ? tx.amount : 0));
+  let monthGroups = $derived(groupTransactionsByMonth(transactions, tx => tx.type === 'Gasto' ? tx.amount : 0, $preferences.locale));
 
   // Split transactions by type
   let gastos = $derived(transactions.filter(t => t.type === 'Gasto'));
@@ -116,8 +123,8 @@
   let totalGastos = $derived(gastos.reduce((s, t) => s + Math.abs(t.amount), 0));
   let totalIngresos = $derived(ingresos.reduce((s, t) => s + t.amount, 0));
 
-  let gastosByMonth = $derived(groupTransactionsByMonth(gastos));
-  let ingresosByMonth = $derived(groupTransactionsByMonth(ingresos));
+  let gastosByMonth = $derived(groupTransactionsByMonth(gastos, undefined, $preferences.locale));
+  let ingresosByMonth = $derived(groupTransactionsByMonth(ingresos, undefined, $preferences.locale));
 
   // Current month key for auto-expand
   let currentMonthKey = $derived.by(() => {
@@ -548,7 +555,7 @@
     }
   }
 
-  onMount(async () => { await Promise.all([loadAccounts(), loadCategories()]); await loadTransactions();
+  onMount(async () => { viewMode = readTransactionView(viewMode); await Promise.all([loadAccounts(), loadCategories()]); await loadTransactions();
     const id = Number(new URLSearchParams(window.location.search).get('transaction'));
     if (Number.isInteger(id) && id > 0) { try { openDetail(await apiGet<Transaction>(`/transactions/${id}`)); } catch(e) { error=e instanceof Error?e.message:$t('common.error'); } }
   });
@@ -565,8 +572,8 @@
     </div>
     <div class="header-actions">
       <div class="view-toggle">
-        <button class="toggle-btn" class:active={viewMode === 'table'} onclick={() => (viewMode = 'table')} title={$t('transactions.view_table')} aria-label={$t('transactions.view_table')}><Icon name="file-text" size={17}/></button>
-        <button class="toggle-btn" class:active={viewMode === 'gallery'} onclick={() => (viewMode = 'gallery')} title={$t('transactions.view_gallery')} aria-label={$t('transactions.view_gallery')}><Icon name="layout-grid" size={17}/></button>
+        <button class="toggle-btn" class:active={viewMode === 'table'} onclick={() => selectView('table')} title={$t('transactions.view_table')} aria-label={$t('transactions.view_table')}><Icon name="file-text" size={17}/></button>
+        <button class="toggle-btn" class:active={viewMode === 'gallery'} onclick={() => selectView('gallery')} title={$t('transactions.view_gallery')} aria-label={$t('transactions.view_gallery')}><Icon name="layout-grid" size={17}/></button>
       </div>
       <button class="btn-new" onclick={openCreateForm}>{$t('common.new')}</button>
     </div>

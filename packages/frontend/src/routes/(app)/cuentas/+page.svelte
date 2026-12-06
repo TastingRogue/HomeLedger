@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { accountBalanceInBase } from '#lib/utils/financial-data.ts';
+  import { accountSummary } from '#lib/utils/financial-data.ts';
   import { formatPercentage } from '#lib/utils/format.ts';
   import { exposeViewActions } from '#lib/themes/view-actions.ts';
   import { onMount } from 'svelte';
@@ -346,10 +346,10 @@
     <div class="state-msg"><p>{$t('accounts.no_accounts')}</p><button class="btn-new" onclick={openCreateForm}>{$t('accounts.create_first')}</button></div>
   {:else}
     <!-- Summary Cards -->
-    {@const totalBalance = accounts.reduce((s, a) => s + accountBalanceInBase(a), 0)}
-    {@const disponible = accounts.filter(a => a.type !== 'Crédito' && a.type !== 'Inversión').reduce((s, a) => s + accountBalanceInBase(a), 0)}
-    {@const inversiones = accounts.filter(a => a.type === 'Inversión').reduce((s, a) => s + accountBalanceInBase(a), 0)}
-    {@const deuda = accounts.filter(a => a.type === 'Crédito').reduce((s, a) => s + Math.abs(accountBalanceInBase(a)), 0)}
+    {@const totalBalance = accountSummary(accounts).equity}
+    {@const disponible = accountSummary(accounts).available}
+    {@const inversiones = accountSummary(accounts).investments}
+    {@const deuda = accountSummary(accounts).debt}
 
     <div class="summary-row">
       <div class="summary-card" title={$t('accounts.total_equity_tooltip')}>

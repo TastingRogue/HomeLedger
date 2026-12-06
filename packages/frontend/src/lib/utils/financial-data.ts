@@ -30,3 +30,15 @@ export function accountBalanceInBase(account: {
   const native = account.calculatedBalance ?? account.balance ?? account.initialBalance;
   return Math.round((native * (account.exchangeRate ?? 1) + Number.EPSILON) * 100) / 100;
 }
+
+/** Same totals in Accounts and Dashboard; investments are not spendable funds. */
+export function accountSummary(accounts: (Parameters<typeof accountBalanceInBase>[0] & { type: string })[]) {
+  return accounts.reduce((totals, account) => {
+    const balance = accountBalanceInBase(account);
+    totals.equity += balance;
+    if (account.type === 'Crédito') totals.debt += Math.max(0, -balance);
+    else if (account.type === 'Inversión') totals.investments += balance;
+    else totals.available += balance;
+    return totals;
+  }, { equity: 0, available: 0, investments: 0, debt: 0 });
+}

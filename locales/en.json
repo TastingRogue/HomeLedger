@@ -195,7 +195,7 @@
     "dashboard.this_month": "this month",
     "dashboard.vs_prev_month": "vs. last month",
     "dashboard.of_budget": "of budget",
-    "dashboard.checking_savings": "Checking & savings accounts",
+    "dashboard.checking_savings": "Spendable accounts · excludes investments",
     "dashboard.user": "User",
     "dashboard.balance_low": "Low balance: add funds",
     "dashboard.no_alerts": "No alerts",

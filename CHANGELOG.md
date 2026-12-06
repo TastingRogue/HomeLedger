@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Remember the Transactions table/gallery preference across navigation and reloads (#25).
+- Translate transaction month headings using the selected language and preserve civil month boundaries (#26).
+- Share account totals between Accounts and Dashboard; exclude investments from available funds (#27).
+- Sort all upcoming payments before selecting the dashboard's four entries, and preserve the next payment when saving unchanged subscription schedule fields (#28).
+
 ## [1.3.0] - 2026-12-05
 
 ### Added

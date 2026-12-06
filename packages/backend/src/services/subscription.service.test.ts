@@ -223,6 +223,15 @@ describe('SubscriptionService', () => {
     if (fs.existsSync(dir)) fs.rmdirSync(dir);
   });
 
+  it('preserves the next payment when the editor submits unchanged schedule fields (#28)', () => {
+    const startDate = getPastDateStr(80);
+    const sub = SubscriptionService.create(userId, { name: 'Schedule regression', amount: 10,
+      cycle: SubscriptionCycle.Mensual, startDate, accountId, categoryId, autoCharge: true });
+    const before = sub.nextPaymentDate;
+    const updated = SubscriptionService.update(userId, sub.id, { name: 'Renamed', startDate, cycle: SubscriptionCycle.Mensual });
+    expect(updated.nextPaymentDate).toBe(before);
+  });
+
   describe('reported recurring-payment regressions', () => {
     it('accepts daily cycles through create and update validation (#23)', () => {
       expect(createSubscriptionSchema.parse({ name: 'Daily', startDate: getTodayStr(), amount: 1, cycle: 'Diario', accountId, categoryId }).cycle).toBe('Diario');
