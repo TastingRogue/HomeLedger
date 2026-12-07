@@ -46,7 +46,7 @@ const UPLOAD_DIR = path.join(DATA_DIR, 'attachments');
  * the `tags` + `transactionTags` arrays to the backup (older backups simply omit
  * them and restore with no tags).
  */
-export const APP_VERSION = '1.3.1';
+export const APP_VERSION = '1.4.0';
 
 /**
  * Error personalizado para operaciones de respaldo.

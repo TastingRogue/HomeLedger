@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-07
+
+### Added
+
+- Monthly budget tracking with Budgeted, Spent and Remaining columns, inline allocation editing and transaction drill-down (#30).
+- Plan and Actual summaries, optional expected income, month navigation and a review step when copying the previous month's budget.
+- Shared budget workflows in Normal and Cyberpunk themes, with responsive controls and dashboard-style Cyberpunk headings.
+
+### Fixed
+
+- Editing a subscription payment date now schedules that date instead of skipping a billing cycle; cadence-only edits preserve the next scheduled payment (#29).
+- Deduplicate overlapping category/tag budget spending, include rollover in remaining totals, and correct budget period boundaries.
+
+### Changed
+
+- Updated budget documentation and English, Spanish and Brazilian Portuguese translations.
+
 ## [1.3.1] - 2026-12-06
 
 ### Fixed

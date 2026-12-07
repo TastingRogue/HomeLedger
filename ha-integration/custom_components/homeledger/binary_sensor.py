@@ -88,7 +88,7 @@ class HomeLedgerBinarySensor(
             "name": "HomeLedger",
             "manufacturer": MANUFACTURER,
             "model": "Personal Finance Manager",
-            "sw_version": "1.3.1",
+            "sw_version": "1.4.0",
         }
 
     @property
