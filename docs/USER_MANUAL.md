@@ -289,37 +289,31 @@ for the deadline.
 
 ## 8. Budgets
 
-Control spending with category and tag budgets.
+Use budgets to compare your spending plan with recorded transactions. The Normal and Cyberpunk themes share the same controls and calculations.
 
-### Creating a Budget
+### Monthly tracking
 
-1. Click **New Budget**.
-2. **Name**, **period** (monthly / weekly), **start date**.
-3. Allocate amounts per **category** and/or per **tag**.
-4. **Rollover**: enable to carry unused amounts into the next period
-   automatically.
-5. **Alert threshold** (default 80%): the % at which a warning alert is
-   generated.
+1. Choose a **month**, then a **budget** if more than one overlaps that month. Figures cover the full date range printed under the budget name; weekly and custom-start budgets retain their original periods.
+2. Compare **Plan** (optional expected income, planned expenses and projected savings) with **Actual** (all income and expenses recorded during that period, and their difference).
+3. Read **Budgeted / Spent / Remaining** for each category. Click a budgeted amount to edit and save it inline. Click spending to inspect the transactions, including split amounts and conversion to the instance currency.
 
-### Progress
+**Remaining** = allocations + carried-over funds − tracked spending. It is not a bank balance. Actual savings includes all expenses in the period, even categories without an allocation. Expected income is a forecast; it never creates a transaction.
 
-Each budget line shows:
-- **Allocated** + **Rollover** = total available.
-- **Spent** = actual expenses in the period.
-- **Remaining** = available − spent.
-- A progress bar that turns orange/red when approaching/exceeding the threshold.
+### Creating or copying a plan
 
-### Available to Spend
+Click **New**, enter a name, optionally forecast income, and assign amounts to expense categories. New monthly budgets start on the first day of the selected month. You can still choose weekly periods or a custom start date.
 
-The budget summary shows **total income** for the period vs. total allocated,
-and the **unassigned** remainder — how much income isn't budgeted yet.
+**Copy previous month** lets you select a monthly budget starting in the preceding month and review its allocations before saving a new plan. It does not copy transactions or accumulated rollover, and does not overwrite an existing budget. Transactions already recorded in the new period automatically appear as actual spending.
 
-### Overspend Alerts
+### Advanced options
 
-When spending exceeds the allocation, the system generates a **budget_exceeded**
-alert (critical) and fires a webhook if configured. When it crosses the warning
-threshold (but stays under 100%), a **budget_threshold** alert (warning) is
-generated. Both auto-clear if spending drops back below the threshold.
+Tag allocations, the alert threshold and rollover remain available in **Advanced options**. Tag spending may overlap category spending: each expense (or split) is counted only once in spending totals, although each allocation line displays its own activity. Allocations for categories and tags are added together when planning, so avoid allocating the same money twice unintentionally.
+
+Rollover carries unused amounts into a matching next-period budget when that budget exists. It adds available funds, not income. Editing an allocation preserves its existing rollover.
+
+### Overspend alerts
+
+The configured warning threshold defaults to 80%. A category's progress turns orange at that threshold and red when spending exceeds its available allocation, including rollover. Existing budget alert and webhook behavior remains available.
 
 ---
 

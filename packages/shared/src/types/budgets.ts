@@ -12,6 +12,9 @@ export interface Budget {
   period: BudgetPeriod;
   startDate: string;
   endDate: string;
+  expectedIncome?: number | null;
+  totalIncome?: number;
+  totalExpenses?: number;
   totalAllocated: number;            // suma de todas las categorías asignadas
   totalSpent: number;                // calculado: suma de gastos en el período
   rolloverEnabled: boolean;          // si se acumula lo no gastado al siguiente período

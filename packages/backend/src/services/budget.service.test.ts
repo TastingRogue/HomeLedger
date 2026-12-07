@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { BudgetService, BudgetError } from './budget.service.js';
 import { BudgetPeriod } from '@homeledger/shared';
 import { getDb, getSqlite, closeDatabase } from '../db/connection.js';
-import { users, categories, accounts, budgets, budgetCategories, transactions, alerts } from '../db/schema.js';
+import { users, categories, accounts, budgets, budgetCategories, transactions, transactionSplits, tags, transactionTags, alerts } from '../db/schema.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -111,6 +111,7 @@ describe('BudgetService', () => {
         end_date TEXT NOT NULL,
         rollover_enabled INTEGER NOT NULL DEFAULT 0,
         alert_threshold REAL NOT NULL DEFAULT 80,
+        expected_income REAL,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
@@ -286,6 +287,48 @@ describe('BudgetService', () => {
           alertThreshold: 80,
         })
       ).toThrow(BudgetError);
+    });
+  });
+
+  describe('monthly tracking (#30)', () => {
+    it('selects historical months and preserves income forecasts when updating allocations', () => {
+      const first = BudgetService.create(userId, { name: 'November', period: BudgetPeriod.Mensual,
+        startDate: '2026-11-01', expectedIncome: 4200, categories: [{ categoryId: categoryId1, allocated: 200 }], tags: [], rolloverEnabled: false, alertThreshold: 80 });
+      BudgetService.create(userId, { name: 'December', period: BudgetPeriod.Mensual,
+        startDate: '2026-12-01', categories: [{ categoryId: categoryId1, allocated: 300 }], tags: [], rolloverEnabled: false, alertThreshold: 80 });
+      expect(BudgetService.getCurrent(userId, '2026-11').map(row => row.name)).toEqual(['November']);
+      expect(BudgetService.getCurrent(userId, '2027-01')).toEqual([]);
+      const updated = BudgetService.update(first.id, userId, { categories: [{ categoryId: categoryId1, allocated: 250 }] });
+      expect(updated?.expectedIncome).toBe(4200);
+      expect(updated?.totalAllocated).toBe(250);
+      expect(BudgetService.update(first.id, userId, { expectedIncome: null })?.expectedIncome).toBeNull();
+      expect(BudgetService.update(first.id, userId, { period: BudgetPeriod.Semanal })?.endDate).toBe('2026-11-07');
+      expect(() => BudgetService.getActivity(first.id, userId + 100)).toThrow('Presupuesto no encontrado');
+    });
+
+    it('counts tagged split expenses once, includes the last day and converts to base currency', () => {
+      const db = getDb(); const now = new Date().toISOString();
+      const account = db.insert(accounts).values({ userId, name: 'Foreign account', type: 'Efectivo', currency: 'USD', exchangeRate: 2, createdAt: now, updatedAt: now }).returning().get();
+      const tag = db.insert(tags).values({ userId, name: 'Shared', createdAt: now }).returning().get();
+      const tx = db.insert(transactions).values({ userId, accountId: account.id, categoryId: categoryId1, name: 'Split purchase', amount: 100, type: 'Gasto', date: '2026-12-31T18:30:00.000Z', createdAt: now, updatedAt: now }).returning().get();
+      db.insert(transactionSplits).values([{ transactionId: tx.id, categoryId: categoryId1, amount: 40 }, { transactionId: tx.id, categoryId: categoryId2, amount: 60 }]).run();
+      db.insert(transactionTags).values({ transactionId: tx.id, tagId: tag.id }).run();
+      db.insert(transactions).values([
+        { userId, accountId: account.id, categoryId: categoryId1, name: 'Income', amount: 500, type: 'Ingreso', date: '2026-12-31T20:00:00.000Z', createdAt: now, updatedAt: now },
+        { userId, accountId: account.id, categoryId: categoryId1, name: 'Outside', amount: 999, type: 'Gasto', date: '2027-01-01', createdAt: now, updatedAt: now }
+      ]).run();
+      const b = BudgetService.create(userId, { name: 'December', period: BudgetPeriod.Mensual, startDate: '2026-12-01', categories: [{ categoryId: categoryId1, allocated: 100 }], tags: [{ tagId: tag.id, allocated: 200 }], rolloverEnabled: true, alertThreshold: 80 });
+      db.update(budgetCategories).set({ rollover: 50 }).where(eq(budgetCategories.budgetId, b.id)).run();
+      const detail = BudgetService.getById(b.id, userId)!;
+      expect(detail.totalSpent).toBe(200);
+      expect(detail.totalIncome).toBe(1000);
+      expect(detail.totalExpenses).toBe(200);
+      expect(detail.categories[0]?.spent).toBe(80);
+      expect(detail.tags[0]?.spent).toBe(200);
+      expect(BudgetService.getActivity(b.id, userId, categoryId1).map(row => row.amount)).toEqual([80]);
+      expect(BudgetService.getActivity(b.id, userId, undefined, tag.id).reduce((sum, row) => sum + row.amount, 0)).toBe(200);
+      expect(BudgetService.getSummary(userId, b.id)).toMatchObject({ totalSpent: 200, totalRemaining: 150 });
+      expect(detail.percentUsed).toBe(57.14);
     });
   });
 
@@ -807,11 +850,10 @@ describe('BudgetService', () => {
     });
 
     it('should handle month-end clamping for monthly budgets', () => {
-      // Starting Jan 31 ? month end should be Feb 27 or 28
-      const end = BudgetService.calculateEndDate('2025-01-31', 'monthly');
-      // Jan 31 + 1 month = March 3 (since Feb doesn't have 31), then -1 = March 2
-      // Actually the impl: end.setMonth(month+1) then end.setDate(date-1)
-      expect(end).toBeDefined();
+      expect(BudgetService.calculateEndDate('2025-01-31', 'monthly')).toBe('2025-02-27');
+      expect(BudgetService.calculateEndDate('2024-01-31', 'monthly')).toBe('2024-02-28');
+      expect(BudgetService.calculateEndDate('2026-12-01', 'monthly')).toBe('2026-12-31');
+      expect(BudgetService.calculateEndDate('2026-12-28', 'weekly')).toBe('2027-01-03');
     });
   });
 

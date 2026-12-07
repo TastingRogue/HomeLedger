@@ -58,6 +58,8 @@ export const createBudgetSchema = z.object({
     )
     .default([]),
 
+  expectedIncome: z.number().min(0).max(999999999.99).refine(hasAtMostTwoDecimals, { message: twoDecimalMsg }).nullable().optional(),
+
   rolloverEnabled: z
     .boolean({ error: 'El acumulado debe ser verdadero o falso' })
     .default(false),
@@ -127,6 +129,8 @@ export const updateBudgetSchema = z.object({
       })
     )
     .optional(),
+
+  expectedIncome: z.number().min(0).max(999999999.99).refine(hasAtMostTwoDecimals, { message: twoDecimalMsg }).nullable().optional(),
 
   rolloverEnabled: z
     .boolean({ error: 'El acumulado debe ser verdadero o falso' })

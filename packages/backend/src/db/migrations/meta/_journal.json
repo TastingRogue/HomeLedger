@@ -134,6 +134,13 @@
       "when": 1794355200000,
       "tag": "0018_api_key_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1796601600000,
+      "tag": "0019_budget_expected_income",
+      "breakpoints": true
     }
   ]
 }

@@ -533,6 +533,7 @@
         <div class="field">
           <label for="f-start-date">{$t('subscriptions.form_date')} <span class="req">*</span></label>
           <DatePicker bind:value={formStartDate} />
+          <p class="schedule-hint">{$t('subscriptions.schedule_hint')}</p>
           {#if validationErrors.startDate}<span class="field-err">{validationErrors.startDate}</span>{/if}
         </div>
 
@@ -612,6 +613,7 @@
 {/if}
 
 <style>
+  .schedule-hint { color:var(--text-secondary); font-size:.75rem; line-height:1.5; margin:.5rem 0; }
   .page { width: 100%; margin: 0; }
 
   .page-header {

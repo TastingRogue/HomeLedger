@@ -1,7 +1,7 @@
 import { categorySpent } from './category-spending.js';
 import { eq, and, or, gte, lte, sql } from 'drizzle-orm';
 import { getDb, getSqlite } from '../db/connection.js';
-import { budgets, budgetCategories, budgetTags, transactions, transactionTags, tags, alerts, categories, accounts } from '../db/schema.js';
+import { budgets, budgetCategories, budgetTags, transactions, transactionSplits, transactionTags, tags, alerts, categories, accounts } from '../db/schema.js';
 import type { CreateBudgetSchema, UpdateBudgetSchema } from '../validators/budget.schema.js';
 import { BudgetPeriod, AlertType, AlertSeverity } from '@homeledger/shared';
 import type { BudgetWithProgress, BudgetSummary, BudgetCategory as BudgetCategoryType, BudgetTag as BudgetTagType } from '@homeledger/shared';
@@ -65,19 +65,11 @@ export class BudgetService {
    * Semanal: +7 días.
    */
   static calculateEndDate(startDate: string, period: 'monthly' | 'weekly'): string {
-    const start = new Date(startDate);
-
-    if (period === 'weekly') {
-      const end = new Date(start);
-      end.setDate(end.getDate() + 6); // 7-day period inclusive
-      return end.toISOString().split('T')[0]!;
-    }
-
-    // Monthly: go to same day next month, clamping to last day if needed
-    const end = new Date(start);
-    end.setMonth(end.getMonth() + 1);
-    end.setDate(end.getDate() - 1); // Last day of the period (inclusive)
-    return end.toISOString().split('T')[0]!;
+    const [year, month, day] = startDate.slice(0, 10).split('-').map(Number) as [number, number, number];
+    if (period === 'weekly') return new Date(Date.UTC(year, month - 1, day + 6)).toISOString().slice(0, 10);
+    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    // End immediately before the clamped anniversary, never overflow February.
+    return new Date(Date.UTC(year, month, Math.min(day, lastDay) - 1)).toISOString().slice(0, 10);
   }
 
   /**
@@ -97,7 +89,7 @@ export class BudgetService {
           eq(transactions.userId, userId),
           eq(transactions.type, 'Gasto'),
           gte(transactions.date, startDate),
-          lte(transactions.date, endDate)
+          lte(transactions.date, `${endDate}T23:59:59.999Z`)
         )
       )
       .get();
@@ -205,6 +197,7 @@ export class BudgetService {
           // P4.3: persist the settings (were dropped before).
           rolloverEnabled: input.rolloverEnabled ?? false,
           alertThreshold: input.alertThreshold ?? 80,
+          expectedIncome: input.expectedIncome ?? null,
           createdAt: now,
           updatedAt: now,
         })
@@ -244,83 +237,13 @@ export class BudgetService {
    *
    * Requirements: 7.2
    */
-  static getCurrent(userId: number): BudgetWithProgress[] {
-    const db = getDb();
-
-    // Get today's date for filtering active budgets
-    const today = new Date().toISOString().split('T')[0]!;
-
-    // Get all budgets where today falls within the period
-    const activeBudgets = db
-      .select()
-      .from(budgets)
-      .where(
-        and(
-          eq(budgets.userId, userId),
-          lte(budgets.startDate, today),
-          gte(budgets.endDate, today)
-        )
-      )
-      .all();
-
-    return activeBudgets.map((budget) => {
-      // Get budget categories for this budget
-      const budgetCats = db
-        .select()
-        .from(budgetCategories)
-        .where(eq(budgetCategories.budgetId, budget.id))
-        .all();
-
-      // For each budget category, calculate spent from transactions
-      const categoriesWithSpent: BudgetCategoryType[] = budgetCats.map((bc) => {
-        // Sum of Gasto transactions for this category within the budget period (base currency)
-        const spentResult = { total: categorySpent(userId, bc.categoryId, budget.startDate, budget.endDate) };
-
-        const spent = roundMoney(Number(spentResult?.total ?? 0));
-        const remaining = roundMoney((bc.allocated + bc.rollover) - spent);
-
-        return {
-          id: bc.id,
-          budgetId: bc.budgetId,
-          categoryId: bc.categoryId,
-          allocated: bc.allocated,
-          spent,
-          rollover: bc.rollover,
-          remaining,
-        };
-      });
-
-      // P4.3 Phase C: per-tag allocations for this budget.
-      const tagsWithSpent = BudgetService.tagProgress(userId, budget.id, budget.startDate, budget.endDate);
-
-      const totalAllocated = roundMoney(
-        categoriesWithSpent.reduce((s, c) => s + c.allocated, 0) +
-        tagsWithSpent.reduce((s, t) => s + t.allocated, 0)
-      );
-      const totalSpent = roundMoney(
-        categoriesWithSpent.reduce((s, c) => s + c.spent, 0) +
-        tagsWithSpent.reduce((s, t) => s + t.spent, 0)
-      );
-      const percentUsed = totalAllocated > 0 ? (totalSpent / totalAllocated) * 100 : 0;
-
-      return {
-        id: budget.id,
-        userId: budget.userId,
-        name: budget.name,
-        period: PERIOD_FROM_DB[budget.period] ?? budget.period as BudgetPeriod,
-        startDate: budget.startDate,
-        endDate: budget.endDate,
-        totalAllocated,
-        totalSpent,
-        rolloverEnabled: budget.rolloverEnabled, // P4.3: persisted
-        alertThreshold: budget.alertThreshold,   // P4.3: persisted
-        createdAt: budget.createdAt,
-        updatedAt: budget.updatedAt,
-        categories: categoriesWithSpent,
-        tags: tagsWithSpent,
-        percentUsed: Math.round(percentUsed * 100) / 100,
-      };
-    });
+  static getCurrent(userId: number, month?: string): BudgetWithProgress[] {
+    const today = new Date().toISOString().slice(0, 10);
+    const start = month ? `${month}-01` : today;
+    const end = month ? new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).toISOString().slice(0, 10) : today;
+    return getDb().select({ id: budgets.id }).from(budgets).where(and(
+      eq(budgets.userId, userId), lte(budgets.startDate, end), gte(budgets.endDate, start)
+    )).all().map(row => BudgetService.getById(row.id, userId)!);
   }
 
   /**
@@ -364,6 +287,8 @@ export class BudgetService {
     let totalAllocated = 0;
     let totalSpent = 0;
     let totalIncome = 0;
+    let totalRollover = 0;
+    const activity = new Map<string, number>();
 
     for (const budget of targetBudgets) {
       const budgetCats = db
@@ -373,6 +298,7 @@ export class BudgetService {
         .all();
 
       for (const bc of budgetCats) {
+        totalRollover += bc.rollover;
         totalAllocated += bc.allocated;
 
         const spentResult = { total: categorySpent(userId, bc.categoryId, budget.startDate, budget.endDate) };
@@ -387,6 +313,7 @@ export class BudgetService {
         .where(eq(budgetTags.budgetId, budget.id))
         .all();
       for (const bt of budgetTagRows) {
+        totalRollover += bt.rollover;
         totalAllocated += bt.allocated;
         totalSpent += BudgetService.spentByTag(userId, bt.tagId, budget.startDate, budget.endDate);
       }
@@ -406,7 +333,7 @@ export class BudgetService {
             eq(transactions.type, 'Ingreso'),
             or(...targetBudgets.map(budget => and(
               gte(transactions.date, budget.startDate),
-              lte(transactions.date, budget.endDate)
+              lte(transactions.date, `${budget.endDate}T23:59:59.999Z`)
             )))
           )
         )
@@ -414,13 +341,18 @@ export class BudgetService {
       totalIncome = Number(incomeResult?.total ?? 0);
     }
 
+    for (const budget of targetBudgets) for (const row of BudgetService.getActivity(budget.id, userId)) {
+      activity.set(`${row.transactionId}:${row.splitId ?? ''}`, row.amount);
+    }
+    totalSpent = [...activity.values()].reduce((sum, amount) => sum + amount, 0);
     totalAllocated = roundMoney(totalAllocated);
     totalSpent = roundMoney(totalSpent);
     totalIncome = roundMoney(totalIncome);
-    const totalRemaining = roundMoney(totalAllocated - totalSpent);
+    const totalRemaining = roundMoney(totalAllocated + totalRollover - totalSpent);
     // Unassigned = income not yet given a job. Negative means over-allocated.
     const unassigned = roundMoney(totalIncome - totalAllocated);
-    const percentUsed = totalAllocated > 0 ? (totalSpent / totalAllocated) * 100 : 0;
+    const available = totalAllocated + totalRollover;
+    const percentUsed = available > 0 ? (totalSpent / available) * 100 : 0;
 
     return {
       totalAllocated,
@@ -699,6 +631,32 @@ export class BudgetService {
     return generatedAlerts;
   }
 
+  /** Split-aware activity: each expense contributes once even when tags overlap. */
+  static getActivity(id: number, userId: number, categoryId?: number, tagId?: number) {
+    const db = getDb();
+    const budget = db.select().from(budgets).where(and(eq(budgets.id, id), eq(budgets.userId, userId))).get();
+    if (!budget) throw new BudgetError('Presupuesto no encontrado', 'BUDGET_NOT_FOUND');
+    const allocatedCategories = db.select().from(budgetCategories).where(eq(budgetCategories.budgetId, id)).all();
+    const allocatedTags = db.select().from(budgetTags).where(eq(budgetTags.budgetId, id)).all();
+    const effectiveCategory = sql<number>`COALESCE(${transactionSplits.categoryId}, ${transactions.categoryId})`;
+    const tagged = (value: number) => sql`EXISTS (SELECT 1 FROM transaction_tags tt WHERE tt.transaction_id = ${transactions.id} AND tt.tag_id = ${value})`;
+    const matches = categoryId !== undefined
+      ? eq(effectiveCategory, categoryId)
+      : tagId !== undefined ? tagged(tagId) : or(
+        ...allocatedCategories.map(row => eq(effectiveCategory, row.categoryId)),
+        ...allocatedTags.map(row => tagged(row.tagId))
+      ) ?? sql`0`;
+    return db.select({
+      transactionId: transactions.id, splitId: transactionSplits.id, name: transactions.name,
+      date: transactions.date, account: accounts.name,
+      amount: sql<number>`COALESCE(${transactionSplits.amount}, ${transactions.amount}) * ${accounts.exchangeRate}`,
+    }).from(transactions).innerJoin(accounts, eq(accounts.id, transactions.accountId))
+      .leftJoin(transactionSplits, eq(transactionSplits.transactionId, transactions.id))
+      .where(and(eq(transactions.userId, userId), eq(transactions.type, 'Gasto'),
+        gte(transactions.date, budget.startDate), lte(transactions.date, `${budget.endDate}T23:59:59.999Z`), matches))
+      .orderBy(transactions.date, transactions.id).all().map(row => ({ ...row, amount: roundMoney(row.amount) }));
+  }
+
   /**
    * Obtiene un presupuesto por ID con el progreso por categoría.
    */
@@ -743,13 +701,19 @@ export class BudgetService {
       categoriesWithSpent.reduce((s, c) => s + c.allocated, 0) +
       tagsWithSpent.reduce((s, t) => s + t.allocated, 0)
     );
-    const totalSpent = roundMoney(
-      categoriesWithSpent.reduce((s, c) => s + c.spent, 0) +
-      tagsWithSpent.reduce((s, t) => s + t.spent, 0)
-    );
-    const percentUsed = totalAllocated > 0 ? (totalSpent / totalAllocated) * 100 : 0;
+    const totalSpent = roundMoney(BudgetService.getActivity(id, userId).reduce((sum, row) => sum + row.amount, 0));
+    const available = totalAllocated + [...categoriesWithSpent, ...tagsWithSpent].reduce((sum, row) => sum + row.rollover, 0);
+    const percentUsed = available > 0 ? (totalSpent / available) * 100 : 0;
 
+    const actual = getDb().select({ type: transactions.type, total: spentInBase }).from(transactions)
+      .innerJoin(accounts, eq(accounts.id, transactions.accountId))
+      .where(and(eq(transactions.userId, userId), gte(transactions.date, budget.startDate),
+        lte(transactions.date, `${budget.endDate}T23:59:59.999Z`)))
+      .groupBy(transactions.type).all();
     return {
+      expectedIncome: budget.expectedIncome,
+      totalIncome: roundMoney(actual.find(row => row.type === 'Ingreso')?.total ?? 0),
+      totalExpenses: roundMoney(actual.find(row => row.type === 'Gasto')?.total ?? 0),
       id: budget.id,
       userId: budget.userId,
       name: budget.name,
@@ -826,8 +790,8 @@ export class BudgetService {
         updateData['period'] = dbPeriod;
       }
 
-      if (input.startDate !== undefined) {
-        const startDate = input.startDate.split('T')[0]!;
+      if (input.startDate !== undefined || input.period !== undefined) {
+        const startDate = (input.startDate ?? existing.startDate).split('T')[0]!;
         const period = input.period
           ? PERIOD_TO_DB[input.period]!
           : existing.period;
@@ -839,6 +803,7 @@ export class BudgetService {
       if (input.rolloverEnabled !== undefined) {
         updateData['rolloverEnabled'] = input.rolloverEnabled;
       }
+      if (input.expectedIncome !== undefined) updateData['expectedIncome'] = input.expectedIncome;
       if (input.alertThreshold !== undefined) {
         updateData['alertThreshold'] = input.alertThreshold;
       }

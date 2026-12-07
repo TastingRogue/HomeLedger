@@ -44,6 +44,9 @@ export interface BudgetWithProgress {
   period: BudgetPeriod;
   startDate: string;
   endDate: string;
+  expectedIncome?: number | null;
+  totalIncome?: number;
+  totalExpenses?: number;
   totalAllocated: number;
   totalSpent: number;
   rolloverEnabled: boolean;
@@ -78,6 +81,7 @@ export interface CreateBudgetPayload {
   tags?: TagAllocation[];
   rolloverEnabled?: boolean;
   alertThreshold?: number;
+  expectedIncome?: number | null;
 }
 
 export interface UpdateBudgetPayload {
@@ -88,13 +92,14 @@ export interface UpdateBudgetPayload {
   tags?: TagAllocation[];
   rolloverEnabled?: boolean;
   alertThreshold?: number;
+  expectedIncome?: number | null;
 }
 
 // ─── API Functions ───
 
 /** List current active budgets with progress */
-export function listBudgets(): Promise<BudgetWithProgress[]> {
-  return apiGet<BudgetWithProgress[]>('/budgets');
+export function listBudgets(month?: string): Promise<BudgetWithProgress[]> {
+  return apiGet<BudgetWithProgress[]>(month ? `/budgets?month=${encodeURIComponent(month)}` : '/budgets');
 }
 
 /** Get a budget by ID with per-category progress */

@@ -293,6 +293,7 @@ export const budgets = sqliteTable('budgets', {
   rolloverEnabled: integer('rollover_enabled', { mode: 'boolean' }).notNull().default(false),
   // % of the allocation at which a "near limit" warning alert fires (0–100).
   alertThreshold: real('alert_threshold').notNull().default(80),
+  expectedIncome: real('expected_income'),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 }, (table) => [

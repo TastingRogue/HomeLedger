@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { BudgetService, BudgetError } from '../../services/budget.service.js';
 import { createBudgetSchema, updateBudgetSchema } from '../../validators/budget.schema.js';
@@ -57,7 +58,8 @@ export async function budgetRoutes(app: FastifyInstance): Promise<void> {
    */
   app.get('/', async (request: FastifyRequest, reply: FastifyReply) => {
     const user = request.user as TokenPayload;
-    const currentBudgets = BudgetService.getCurrent(user.userId);
+    const { month } = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() }).parse(request.query);
+    const currentBudgets = BudgetService.getCurrent(user.userId, month);
 
     return reply.status(200).send({
       success: true,
@@ -69,6 +71,17 @@ export async function budgetRoutes(app: FastifyInstance): Promise<void> {
    * GET /api/v1/budgets/:id
    * Get budget detail with per-category progress.
    */
+  app.get('/:id/activity', async (request: FastifyRequest<{ Params: { id: string } }>, reply) => {
+    const id = z.coerce.number().int().positive().parse(request.params.id);
+    const filters = z.object({ categoryId: z.coerce.number().int().positive().optional(), tagId: z.coerce.number().int().positive().optional() }).parse(request.query);
+    try {
+      return { success: true, data: BudgetService.getActivity(id, (request.user as TokenPayload).userId, filters.categoryId, filters.tagId) };
+    } catch (error) {
+      if (error instanceof BudgetError) return handleBudgetError(error, reply);
+      throw error;
+    }
+  });
+
   app.get('/:id', async (request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) => {
     const user = request.user as TokenPayload;
     const id = parseInt(request.params.id, 10);

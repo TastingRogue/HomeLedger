@@ -247,11 +247,12 @@ export class SubscriptionService {
 
     // Determine if we need to recalculate nextPaymentDate
     const newStartDate = input.startDate ?? existing.startDate;
-    const newCycle = input.cycle ?? existing.cycle;
     let nextPaymentDate = existing.nextPaymentDate;
 
-    if (newStartDate !== existing.startDate || newCycle !== existing.cycle) {
-      nextPaymentDate = SubscriptionService.calculateNextPayment(newStartDate, newCycle);
+    // An explicitly changed date is the next due date, not a completed charge.
+    // A cadence-only edit applies after the already scheduled next payment.
+    if (newStartDate !== existing.startDate) {
+      nextPaymentDate = newStartDate;
     }
 
     const result = db

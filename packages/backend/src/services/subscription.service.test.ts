@@ -233,6 +233,23 @@ describe('SubscriptionService', () => {
   });
 
   describe('reported recurring-payment regressions', () => {
+    it.each(['Diario', 'Semanal', 'Mensual'] as const)('keeps the selected first payment when editing a %s schedule (#29)', (cycle) => {
+      const sub = SubscriptionService.create(userId, { name: 'Edited schedule', amount: 10,
+        cycle: SubscriptionCycle.Mensual, startDate: '2026-12-01', accountId, categoryId, autoCharge: false });
+      const updated = SubscriptionService.update(userId, sub.id, { startDate: '2026-12-16', cycle });
+      expect(updated.nextPaymentDate).toBe('2026-12-16');
+      expect((Date.parse(updated.nextPaymentDate) - Date.parse('2026-12-07')) / 86400000).toBe(9);
+      expect(getDb().select().from(transactions).all()).toHaveLength(0);
+    });
+
+    it('changes cadence without moving an unpaid due date or recreating old charges (#29)', () => {
+      const sub = SubscriptionService.create(userId, { name: 'Cadence', amount: 10,
+        cycle: SubscriptionCycle.Mensual, startDate: getPastDateStr(80), accountId, categoryId, autoCharge: true });
+      const count = getDb().select().from(transactions).all().length;
+      expect(SubscriptionService.update(userId, sub.id, { cycle: SubscriptionCycle.Semanal }).nextPaymentDate).toBe(sub.nextPaymentDate);
+      expect(getDb().select().from(transactions).all()).toHaveLength(count);
+    });
+
     it('accepts daily cycles through create and update validation (#23)', () => {
       expect(createSubscriptionSchema.parse({ name: 'Daily', startDate: getTodayStr(), amount: 1, cycle: 'Diario', accountId, categoryId }).cycle).toBe('Diario');
       expect(updateSubscriptionSchema.parse({ cycle: 'Diario' }).cycle).toBe('Diario');

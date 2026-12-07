@@ -158,6 +158,7 @@ describe('BackupService', () => {
         end_date TEXT NOT NULL,
         rollover_enabled INTEGER NOT NULL DEFAULT 0,
         alert_threshold REAL NOT NULL DEFAULT 80,
+        expected_income REAL,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );

@@ -295,37 +295,31 @@ límite.
 
 ## 8. Presupuestos
 
-Controla el gasto con presupuestos por categoría y por etiqueta.
+Compara tu plan de gastos con las transacciones registradas. Los temas Normal y Cyberpunk comparten los mismos controles y cálculos.
 
-### Crear un presupuesto
+### Seguimiento mensual
 
-1. Haz clic en **Nuevo presupuesto**.
-2. **Nombre**, **periodo** (mensual / semanal), **fecha de inicio**.
-3. Asigna montos por **categoría** y/o por **etiqueta**.
-4. **Rollover**: actívalo para arrastrar automáticamente los montos no usados al
-   siguiente periodo.
-5. **Umbral de alerta** (80% por defecto): el % en que se genera una alerta de
-   aviso.
+1. Elige un **mes** y un **presupuesto** si hay varios que coinciden con ese mes. Las cifras corresponden al período completo que aparece bajo el nombre; los presupuestos semanales y con fecha personalizada conservan sus períodos.
+2. Compara **Planificado** (ingresos previstos opcionales, gastos previstos y ahorro previsto) con **Real** (todos los ingresos y gastos registrados en ese período y su diferencia).
+3. Consulta **Presupuestado / Gastado / Restante** por categoría. Haz clic en el monto presupuestado para editarlo y guardarlo, o en el gasto para ver sus transacciones, incluidos montos divididos y conversión a la moneda de la instancia.
 
-### Progreso
+**Restante** = asignaciones + arrastre − gastos incluidos. No es tu saldo bancario. El ahorro real incluye todos los gastos del período, incluso categorías sin asignación. Los ingresos previstos son una estimación; nunca crean una transacción.
 
-Cada línea de presupuesto muestra:
-- **Asignado** + **Rollover** = total disponible.
-- **Gastado** = gastos reales del periodo.
-- **Restante** = disponible − gastado.
-- Una barra de progreso que se pone naranja/roja al acercarse/exceder el umbral.
+### Crear o copiar un plan
 
-### Disponible para gastar
+Haz clic en **Nuevo**, escribe un nombre, añade ingresos previstos si lo deseas y asigna montos a categorías de gastos. Los nuevos presupuestos mensuales comienzan el primer día del mes seleccionado. Puedes elegir un período semanal o una fecha de inicio personalizada.
 
-El resumen del presupuesto muestra el **ingreso total** del periodo vs. el total
-asignado, y el **sin asignar** — cuánto ingreso aún no está presupuestado.
+**Copiar mes anterior** permite seleccionar un presupuesto mensual que comience el mes anterior y revisar sus asignaciones antes de guardar un nuevo plan. No copia transacciones ni arrastre acumulado y no sobrescribe presupuestos existentes. Las transacciones ya registradas en el nuevo período aparecen automáticamente como gasto real.
+
+### Opciones avanzadas
+
+Las asignaciones por etiqueta, el umbral de alerta y el arrastre siguen disponibles en **Opciones avanzadas**. Los gastos por etiqueta pueden coincidir con los de una categoría: cada gasto o división se cuenta una sola vez en los totales, aunque cada asignación muestra su actividad. Las asignaciones de categorías y etiquetas se suman al planificar; evita asignar dos veces el mismo dinero sin querer.
+
+El arrastre lleva montos no usados a un presupuesto coincidente del siguiente período cuando este existe. Aumenta los fondos disponibles, no los ingresos. Editar una asignación conserva su arrastre existente.
 
 ### Alertas de sobregasto
 
-Cuando el gasto excede la asignación, el sistema genera una alerta
-**budget_exceeded** (crítica) y dispara un webhook si está configurado. Cuando
-cruza el umbral de aviso (pero se mantiene bajo el 100%), se genera una alerta
-**budget_threshold** (aviso). Ambas se limpian solas si el gasto baja del umbral.
+El umbral de aviso predeterminado es 80%. El progreso se vuelve naranja al alcanzar ese umbral y rojo cuando el gasto supera la asignación disponible, incluido el arrastre. Se conservan las alertas y los webhooks de presupuesto existentes.
 
 ---
 
