@@ -88,8 +88,5 @@
       "maintainer": "TastingRogue",
       "synopsis": "Local personal finance manager"
     }
-  },
-  "dependencies": {
-    "homeledger": "file:../.."
   }
 }

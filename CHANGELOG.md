@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Editing a subscription payment date now schedules that date instead of skipping a billing cycle; cadence-only edits preserve the next scheduled payment (#29).
 - Deduplicate overlapping category/tag budget spending, include rollover in remaining totals, and correct budget period boundaries.
+- Keep the Windows installer isolated from the source checkout and previous build artifacts by removing an accidental local repository dependency.
 
 ### Changed
 
