@@ -201,7 +201,7 @@
     editingSub = sub;
     formName = sub.name;
     formAmount = String(sub.amount);
-    formStartDate = sub.startDate;
+    formStartDate = sub.nextPaymentDate.slice(0, 10);
     formCycle = sub.cycle;
     formCategoryId = sub.categoryId;
     formAccountId = sub.accountId;
@@ -269,7 +269,7 @@
 
     try {
       if (editingSub) {
-        await updateSubscription(editingSub.id, payload);
+        await updateSubscription(editingSub.id, { ...payload, startDate: editingSub.startDate, nextPaymentDate: formStartDate });
       } else {
         await createSubscription(payload);
       }
@@ -334,13 +334,15 @@
 
   {#if insights && insights.subscriptions.length > 0}
     <div class="insights-cards">
+      <div class="insight-card"><span class="ic-label">{$t('subscriptions.annual_income')}</span><span class="ic-value">{formatCurrency(insights.annualIncome)}</span><span class="ic-hint">{$t('subscriptions.historical_income')}: {formatCurrency(insights.historicalIncome)}</span></div>
+      <div class="insight-card"><span class="ic-label">{$t('subscriptions.annual_expenses')}</span><span class="ic-value">{formatCurrency(insights.annualExpenses)}</span><span class="ic-hint">{$t('subscriptions.historical_expenses')}: {formatCurrency(insights.historicalExpenses)}</span></div>
       <div class="insight-card">
-        <span class="ic-label">{$t('subscriptions.insight_annual')}</span>
+        <span class="ic-label">{$t('subscriptions.annual_balance')}</span>
         <span class="ic-value">{formatCurrency(insights.totalAnnualProjected)}</span>
         <span class="ic-hint">{$t('subscriptions.insight_annual_hint')}</span>
       </div>
       <div class="insight-card">
-        <span class="ic-label">{$t('subscriptions.insight_last12')}</span>
+        <span class="ic-label">{$t('subscriptions.historical_balance')}</span>
         <span class="ic-value">{formatCurrency(insights.totalLast12Months)}</span>
         <span class="ic-hint">{$t('subscriptions.insight_last12_hint')}</span>
       </div>
@@ -414,11 +416,11 @@
                 <td class="cell-name card-title-cell">
                   {sub.name}
                   {#if lastIncrease}
-                    <span class="price-up" title={$t('subscriptions.price_up', { from: formatCurrency(lastIncrease.from), to: formatCurrency(lastIncrease.to) })}>↑ {formatCurrency(lastIncrease.from)} → {formatCurrency(lastIncrease.to)}</span>
+                    <span class="price-up" title={$t('subscriptions.price_up', { from: formatCurrency(lastIncrease.from, accounts.find(a => a.id === sub.accountId)?.currency), to: formatCurrency(lastIncrease.to, accounts.find(a => a.id === sub.accountId)?.currency) })}>↑ {formatCurrency(lastIncrease.from, accounts.find(a => a.id === sub.accountId)?.currency)} → {formatCurrency(lastIncrease.to, accounts.find(a => a.id === sub.accountId)?.currency)}</span>
                   {/if}
                 </td>
-                <td class="cell-amount" data-label={$t('subscriptions.col_amount')}>{formatCurrency(sub.amount)}</td>
-                <td class="cell-amount" data-label={$t('subscriptions.col_annual')}>{ins ? formatCurrency(ins.annualCost) : '—'}</td>
+                <td class="cell-amount" data-label={$t('subscriptions.col_amount')}>{formatCurrency(sub.amount, accounts.find(a => a.id === sub.accountId)?.currency)}</td>
+                <td class="cell-amount" data-label={$t('subscriptions.col_annual')}>{ins ? formatCurrency(ins.annualCost, accounts.find(a => a.id === sub.accountId)?.currency) : '—'}</td>
                 <td data-label={$t('subscriptions.col_cycle')}>{enumLabel($t, sub.cycle)}</td>
                 <td data-label={$t('subscriptions.col_days')}>
                   <span class="days-badge {getUrgencyClass(days)}">
@@ -463,7 +465,7 @@
                   {#if paymentsOnDay[day]}
                     <div class="cal-dots">
                       {#each paymentsOnDay[day].slice(0, 3) as p}
-                        <span class="cal-dot" title="{p.name} - {formatCurrency(p.amount)}"></span>
+                        <span class="cal-dot" title="{p.name} - {formatCurrency(p.amount, accounts.find(a => a.id === p.accountId)?.currency)}"></span>
                       {/each}
                     </div>
                   {/if}
@@ -486,7 +488,7 @@
                   <span class="up-meta">{getCategoryName(entry.categoryId)} · {enumLabel($t, entry.cycle)}</span>
                 </div>
                 <div class="up-right">
-                  <span class="up-amount">{formatCurrency(entry.amount)}</span>
+                  <span class="up-amount">{formatCurrency(entry.amount, accounts.find(a => a.id === entry.accountId)?.currency)}</span>
                   <span class="up-days" class:urgent={entry.daysRemaining <= 3}>{$t('days.n', { n: entry.daysRemaining })}</span>
                 </div>
               </div>
@@ -531,7 +533,7 @@
         </div>
 
         <div class="field">
-          <label for="f-start-date">{$t('subscriptions.form_date')} <span class="req">*</span></label>
+          <label for="f-start-date">{editingSub ? $t('subscriptions.next_payment_date') : $t('subscriptions.form_date')} <span class="req">*</span></label>
           <DatePicker bind:value={formStartDate} />
           <p class="schedule-hint">{$t('subscriptions.schedule_hint')}</p>
           {#if validationErrors.startDate}<span class="field-err">{validationErrors.startDate}</span>{/if}

@@ -49,6 +49,7 @@ export interface CreateSubscriptionPayload {
 }
 
 export interface UpdateSubscriptionPayload {
+  nextPaymentDate?: string;
   name?: string;
   amount?: number;
   startDate?: string;
@@ -111,6 +112,10 @@ export interface SubscriptionInsight {
 
 export interface SubscriptionInsightsResult {
   subscriptions: SubscriptionInsight[];
+  annualIncome: number;
+  annualExpenses: number;
+  historicalIncome: number;
+  historicalExpenses: number;
   totalAnnualProjected: number;
   totalLast12Months: number;
   increasesDetected: number;

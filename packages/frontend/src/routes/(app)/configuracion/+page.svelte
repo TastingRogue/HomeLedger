@@ -2,12 +2,12 @@
   import { formatNumber } from '#lib/utils/format.ts';
   import { formatDateTime } from '#lib/utils/format.ts';
   import { onMount } from 'svelte';
-  import { apiGet, apiPut, apiPost, clearTokens } from '#lib/api/client.ts';
+  import { apiFetchBlob, apiGet, apiPut, apiPost, clearTokens } from '#lib/api/client.ts';
   import Icon from '#lib/components/Icon.svelte';
   import AppearancePicker from '#lib/components/AppearancePicker.svelte';
   import Dropdown from '#lib/components/Dropdown.svelte';
   import { get } from 'svelte/store';
-  import { instanceTimezone, preferences, setLocale, setCurrency as applyLocalCurrency, currencyConfig, type SupportedLocale, type SupportedCurrency } from '#lib/stores/preferences.ts';
+  import { instanceVersion, instanceTimezone, preferences, setLocale, setCurrency as applyLocalCurrency, currencyConfig, type SupportedLocale, type SupportedCurrency } from '#lib/stores/preferences.ts';
   import { localeOptions as registryLocaleOptions } from '#lib/i18n/registry.ts';
   import { theme, setTheme, activeTheme, type Theme } from '#lib/stores/theme.ts';
   import { t } from '#lib/i18n/index.ts';
@@ -214,6 +214,27 @@
   }
 
   // ─── Admin: whole-DB snapshots (P1.8) ───
+  let backupSchedule = $state({ enabled: true, frequency: 'daily', retention: 7, cron: '', timezone: '' });
+  let backupBusy = $state(false);
+  async function saveBackupSettings() {
+    backupBusy = true; snapsError = ''; snapsMsg = '';
+    try { backupSchedule = await apiPut<typeof backupSchedule>('/backup/schedule', backupSchedule); snapsMsg = $t('admin.saved'); }
+    catch(e) { snapsError = e instanceof Error ? e.message : String(e); }
+    finally { backupBusy = false; }
+  }
+  async function downloadSnapshot(name: string) {
+    backupBusy = true; snapsError = '';
+    try { const blob = await apiFetchBlob(`/backup/snapshots/${encodeURIComponent(name)}/download`); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+    catch(e) { snapsError = e instanceof Error ? e.message : String(e); }
+    finally { backupBusy = false; }
+  }
+  async function deleteSnapshots(names: string[]) {
+    if (!window.confirm($t('backup.delete_confirm', { n: names.length }))) return;
+    backupBusy = true; snapsError = '';
+    try { await apiPost('/backup/snapshots/delete', { names, confirmed: true }); await loadSnapshots(); }
+    catch(e) { snapsError = e instanceof Error ? e.message : String(e); }
+    finally { backupBusy = false; }
+  }
   let snapshots = $state<SnapshotInfo[]>([]);
   let snapsLoading = $state(false);
   let snapsError = $state('');
@@ -230,7 +251,7 @@
   async function loadSnapshots() {
     snapsLoading = true; snapsError = '';
     try {
-      snapshots = await listSnapshots();
+      [snapshots, backupSchedule] = await Promise.all([listSnapshots(), apiGet<typeof backupSchedule>('/backup/schedule')]);
       snapsLoaded = true;
     } catch (e) {
       snapsError = e instanceof ApiError ? e.message : $t('common.error');
@@ -962,7 +983,7 @@
               <span class="pref-label">{$t('settings.version')}</span>
               <span class="pref-desc">HomeLedger ES</span>
             </div>
-            <span class="pref-value">0.1.0</span>
+            <span class="pref-value">{$instanceVersion || '—'}</span>
           </div>
         </div>
 
@@ -1150,7 +1171,16 @@
               {creatingSnap ? $t('common.saving') : $t('admin.create_snapshot')}
             </button>
           </div>
-          <p class="pref-desc snap-desc">{$t('admin.snapshots_desc')}</p>
+          <p class="pref-desc snap-desc">{$t('backup.snapshot_scope')}</p>
+          <div class="backup-schedule">
+            <label class="backup-toggle"><input type="checkbox" bind:checked={backupSchedule.enabled} /> {$t('backup.automatic')}</label>
+            <label>{$t('backup.frequency')}<select bind:value={backupSchedule.frequency}><option value="hourly">{$t('backup.hourly')}</option><option value="daily">{$t('subscriptions.daily')}</option><option value="weekly">{$t('subscriptions.weekly')}</option><option value="monthly">{$t('subscriptions.monthly')}</option>{#if backupSchedule.frequency === 'custom'}<option value="custom">{$t('backup.custom_schedule')}</option>{/if}</select></label>
+            <label>{$t('backup.retention')}<input type="number" min="1" max="365" bind:value={backupSchedule.retention} /></label>
+            <button class="btn-save" disabled={backupBusy} onclick={saveBackupSettings}>{$t('settings.save_changes')}</button>
+          </div>
+          <p class="pref-desc">{backupSchedule.cron} · {backupSchedule.timezone}</p>
+          <p class="pref-desc">{$t('backup.remote_hint')}</p>
+          {#if snapshots.length}<button class="btn-action-sm danger" disabled={backupBusy || creatingSnap} onclick={() => deleteSnapshots(snapshots.map(s => s.name))}>{$t('backup.delete_all')}</button>{/if}
           {#if snapsMsg}<div class="card-msg">{snapsMsg}</div>{/if}
           {#if snapsError}<div class="form-alert" role="alert">{snapsError}</div>{/if}
           {#if snapsLoading}
@@ -1166,6 +1196,8 @@
                     <span class="admin-email">{formatDateTime(s.createdAt)} · {fmtBytes(s.size)}</span>
                   </div>
                   <div class="admin-actions">
+                    <button class="btn-action-sm" disabled={backupBusy} onclick={() => downloadSnapshot(s.name)}>{$t('common.download')}</button>
+                    <button class="btn-action-sm danger" disabled={backupBusy || creatingSnap} onclick={() => deleteSnapshots([s.name])}>{$t('common.delete')}</button>
                     <button class="btn-action-sm danger" onclick={() => openRestore(s)}>{$t('admin.restore')}</button>
                   </div>
                 </div>
@@ -1537,6 +1569,8 @@
 {/if}
 
 <style>
+  .backup-schedule label.backup-toggle { display:flex; align-items:center; align-self:center; gap:.5rem; }
+  .backup-schedule { display:flex; flex-wrap:wrap; align-items:end; gap:1rem; margin:1rem 0; } .backup-schedule label { display:grid; gap:.4rem; font-size:.8rem; } .backup-schedule input[type="number"] { max-width:100px; }
   .page { width: 100%; margin: 0; }
   .page-header { margin-bottom: 1.25rem; }
   .page-header h1 { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }

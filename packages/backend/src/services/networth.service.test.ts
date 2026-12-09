@@ -151,6 +151,12 @@ describe('NetWorthService', () => {
     userId = user.id;
   });
 
+  it('creates only one daily snapshot even when requested concurrently', async () => {
+    const results = await Promise.all([NetWorthService.createSnapshot(userId), NetWorthService.createSnapshot(userId)]);
+    expect(results[0].id).toBe(results[1].id);
+    expect(getDb().select().from(networthSnapshots).all()).toHaveLength(1);
+  });
+
   afterAll(() => {
     closeDatabase();
     const dbPath = path.resolve('./data/test-networth/homeledger.db');

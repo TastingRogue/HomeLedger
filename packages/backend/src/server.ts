@@ -1,3 +1,4 @@
+import { APP_VERSION } from './services/backup.service.js';
 import { configureTimezone, getTimezone } from './config/timezone.js';
 import Fastify, { type FastifyServerOptions } from 'fastify';
 import cors from '@fastify/cors';
@@ -100,7 +101,7 @@ export async function buildApp(runtime: { desktopToken?: string; requireFrontend
   });
   // Public runtime config for the frontend (no auth). Exposes the host's chosen
   // primary language so the UI can default to it before any user preference.
-  app.get('/api/v1/config', async () => ({ defaultLocale: getDefaultLocale(), instanceCurrency: getInstanceCurrency(), timezone: getTimezone() }));
+  app.get('/api/v1/config', async () => ({ defaultLocale: getDefaultLocale(), instanceCurrency: getInstanceCurrency(), timezone: getTimezone(), version: APP_VERSION }));
   // Admin-only scheduler status: makes a silently-failed cron job visible.
   app.get('/api/v1/health/scheduler', { preHandler: [requireRole(['admin'])] }, async () => ({
     success: true,

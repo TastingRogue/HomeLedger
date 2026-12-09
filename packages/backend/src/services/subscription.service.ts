@@ -1,4 +1,4 @@
-import { eq, and, gte } from 'drizzle-orm';
+import { eq, and, gte, lte } from 'drizzle-orm';
 import { getDb, getSqlite } from '../db/connection.js';
 import { subscriptions, transactions, accounts, categories } from '../db/schema.js';
 import { SubscriptionCycle, TransactionType } from '@homeledger/shared';
@@ -60,6 +60,10 @@ export interface SubscriptionInsight {
 
 export interface SubscriptionInsightsResult {
   subscriptions: SubscriptionInsight[];
+  annualIncome: number;
+  annualExpenses: number;
+  historicalIncome: number;
+  historicalExpenses: number;
   totalAnnualProjected: number;
   totalLast12Months: number;
   /** Number of subscriptions whose latest amount is higher than a prior one. */
@@ -255,6 +259,8 @@ export class SubscriptionService {
       nextPaymentDate = newStartDate;
     }
 
+    if (input.nextPaymentDate !== undefined) nextPaymentDate = input.nextPaymentDate;
+
     const result = db
       .update(subscriptions)
       .set({
@@ -369,6 +375,8 @@ export class SubscriptionService {
     }
 
     const now = new Date().toISOString();
+
+
 
     const result = db
       .update(subscriptions)
@@ -526,6 +534,7 @@ export class SubscriptionService {
     const round = (n: number) => Math.round(n * 100) / 100;
 
     const insights: SubscriptionInsight[] = [];
+    let annualIncome = 0, annualExpenses = 0, historicalIncome = 0, historicalExpenses = 0;
     let totalAnnualProjected = 0;
     let totalLast12Months = 0;
     let increasesDetected = 0;
@@ -545,6 +554,7 @@ export class SubscriptionService {
             eq(transactions.type, SubscriptionService.transactionType(sub.categoryId, userId)),
             eq(transactions.categoryId, sub.categoryId),
             gte(transactions.date, fromIso),
+            lte(transactions.date, new Date().toISOString()),
           ),
         )
         .all()
@@ -580,11 +590,18 @@ export class SubscriptionService {
         priceChanges,
       });
 
-      totalAnnualProjected = round(totalAnnualProjected + annualCost);
-      totalLast12Months = round(totalLast12Months + last12MonthsTotal);
+      const account = db.select().from(accounts).where(eq(accounts.id, sub.accountId)).get();
+      const rate = account?.exchangeRate ?? 1;
+      if (SubscriptionService.transactionType(sub.categoryId, userId) === TransactionType.Ingreso) {
+        annualIncome = round(annualIncome + annualCost * rate); historicalIncome = round(historicalIncome + last12MonthsTotal * rate);
+      } else {
+        annualExpenses = round(annualExpenses + annualCost * rate); historicalExpenses = round(historicalExpenses + last12MonthsTotal * rate);
+      }
+      totalAnnualProjected = round(annualIncome - annualExpenses);
+      totalLast12Months = round(historicalIncome - historicalExpenses);
     }
 
-    return { subscriptions: insights, totalAnnualProjected, totalLast12Months, increasesDetected };
+    return { subscriptions: insights, annualIncome, annualExpenses, historicalIncome, historicalExpenses, totalAnnualProjected, totalLast12Months, increasesDetected };
   }
 
   /**

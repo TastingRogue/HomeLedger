@@ -294,7 +294,7 @@ describe('SubscriptionService', () => {
       expect(getDb().select().from(transactions).all()).toHaveLength(3);
       expect(sub.nextPaymentDate).toBe(getFutureDateStr(1));
       expect(SubscriptionService.processAutoCharges()).toBe(0);
-      expect(SubscriptionService.getInsights(userId).totalAnnualProjected).toBe(3650);
+      expect(SubscriptionService.getInsights(userId).totalAnnualProjected).toBe(-3650);
     });
   });
 
@@ -782,6 +782,30 @@ describe('SubscriptionService', () => {
   });
 
   // ── P4.7: subscription intelligence ──
+  it('corrects an existing next payment without rewriting its start or charging on save', () => {
+    const startDate = getFutureDateStr(80);
+    const sub = SubscriptionService.create(userId, { name: 'Legacy schedule', startDate, amount: 100, cycle: SubscriptionCycle.Mensual, categoryId, accountId, autoCharge: true });
+    const nextPaymentDate = getFutureDateStr(2);
+    const updated = SubscriptionService.update(sub.id, userId, { nextPaymentDate });
+    expect(updated.startDate).toBe(startDate);
+    expect(updated.nextPaymentDate).toBe(nextPaymentDate);
+    expect(getDb().select().from(transactions).all()).toHaveLength(0);
+    expect(updateSubscriptionSchema.safeParse({ nextPaymentDate: '2026-02-30' }).success).toBe(false);
+  });
+
+  it('separates recurring income and expenses and converts totals without changing native amounts', () => {
+    const db = getDb();
+    db.update(accounts).set({ currency: 'EUR', exchangeRate: 2 }).where(eq(accounts.id, accountId)).run();
+    const income = db.insert(categories).values({ userId, name: 'Pension', type: 'Ingreso', createdAt: new Date().toISOString() }).returning().get();
+    SubscriptionService.create(userId, { name: 'Pension', startDate: getFutureDateStr(2), amount: 1000, cycle: SubscriptionCycle.Mensual, categoryId: income.id, accountId, autoCharge: false });
+    SubscriptionService.create(userId, { name: 'Expense', startDate: getFutureDateStr(2), amount: 100, cycle: SubscriptionCycle.Mensual, categoryId, accountId, autoCharge: false });
+    const result = SubscriptionService.getInsights(userId);
+    expect(result.annualIncome).toBe(24000);
+    expect(result.annualExpenses).toBe(2400);
+    expect(result.totalAnnualProjected).toBe(21600);
+    expect(result.subscriptions.find(row => row.name === 'Pension')?.amount).toBe(1000);
+  });
+
   describe('getInsights()', () => {
     /** Insert a matching charge (same name+accountId, expense) at a given date. */
     function charge(name: string, amount: number, date: string) {
@@ -805,7 +829,7 @@ describe('SubscriptionService', () => {
       const weekly = res.subscriptions.find(s => s.name === 'Semanal Svc')!;
       expect(netflix.annualCost).toBe(299 * 12);
       expect(weekly.annualCost).toBe(100 * 52);
-      expect(res.totalAnnualProjected).toBe(299 * 12 + 100 * 52);
+      expect(res.totalAnnualProjected).toBe(-(299 * 12 + 100 * 52));
     });
 
     it('sums matching charges in the last 12 months', () => {

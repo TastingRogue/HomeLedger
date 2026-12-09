@@ -1,5 +1,6 @@
 import { eq, and, gte, lte, sql } from 'drizzle-orm';
-import { getDb } from '../db/connection.js';
+import { getDb, getSqlite } from '../db/connection.js';
+import { getTimezone } from '../config/timezone.js';
 import { accounts, assets, liabilities, networthSnapshots } from '../db/schema.js';
 import { AccountService } from './account.service.js';
 import { roundMoney } from '../utils/money.js';
@@ -516,21 +517,26 @@ export class NetWorthService {
 
     const current = await NetWorthService.getCurrent(userId);
     const now = new Date();
-    const dateStr = now.toISOString().split('T')[0]!; // YYYY-MM-DD
+    const dateStr = new Intl.DateTimeFormat('en-CA', { timeZone: getTimezone(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 
-    const result = db
-      .insert(networthSnapshots)
-      .values({
-        userId,
-        totalAssets: current.totalAssets,
-        totalLiabilities: current.totalLiabilities,
-        netWorth: current.netWorth,
-        date: dateStr,
-        createdAt: now.toISOString(),
-      })
-      .returning()
-      .get();
+    return getSqlite().transaction(() => {
+      const existing = db.select().from(networthSnapshots).where(and(eq(networthSnapshots.userId, userId), eq(networthSnapshots.date, dateStr))).get();
+      if (existing) return existing;
 
-    return result;
+      const result = db
+        .insert(networthSnapshots)
+        .values({
+          userId,
+          totalAssets: current.totalAssets,
+          totalLiabilities: current.totalLiabilities,
+          netWorth: current.netWorth,
+          date: dateStr,
+          createdAt: now.toISOString(),
+        })
+        .returning()
+        .get();
+
+      return result;
+    })();
   }
 }

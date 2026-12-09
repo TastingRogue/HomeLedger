@@ -2,6 +2,7 @@ import { startAutoChargeJob, stopAutoChargeJob } from './auto-charge.job.js';
 import { startAlertEvaluationJob, stopAlertEvaluationJob } from './alert-evaluation.job.js';
 import { startBudgetResetJob, stopBudgetResetJob } from './budget-reset.job.js';
 import { startBackupJob, stopBackupJob } from './backup.job.js';
+import { startNetWorthJob, stopNetWorthJob } from './networth.job.js';
 
 /**
  * Inicia todos los jobs programados del scheduler.
@@ -14,6 +15,7 @@ export function startScheduler(): void {
   startAlertEvaluationJob();
   startBudgetResetJob();
   startBackupJob();
+  startNetWorthJob();
 
   console.log('[Scheduler] Todos los jobs iniciados correctamente');
 }
@@ -29,6 +31,7 @@ export function stopScheduler(): void {
   stopAlertEvaluationJob();
   stopBudgetResetJob();
   stopBackupJob();
+  stopNetWorthJob();
 
   console.log('[Scheduler] Todos los jobs detenidos');
 }

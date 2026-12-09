@@ -18,7 +18,7 @@
   let destinationAmount = $state<number | undefined>(initial.row?.destinationAmount == null ? undefined : number(initial.row?.destinationAmount));
   let categoryId = $state(text(initial.row?.categoryId ?? initial.categories[0]?.id));
   let type = $state(text(initial.row?.type) || (initial.entity === 'accounts' ? 'Débito' : 'Gasto'));
-  let date = $state(text(initial.row?.date ?? initial.row?.startDate ?? initial.row?.deadline).slice(0, 10) || new Date().toLocaleDateString('en-CA'));
+  let date = $state(text(initial.row?.date ?? initial.row?.nextPaymentDate ?? initial.row?.startDate ?? initial.row?.deadline).slice(0, 10) || new Date().toLocaleDateString('en-CA'));
   let bank = $state(text(initial.row?.bank));
   let rate = $state(initial.row?.interestRate == null ? 9.5 : number(initial.row.interestRate));
   let creditLimit = $state(number(initial.row?.creditLimit));
@@ -40,7 +40,7 @@
       if (entity === 'transactions') payload = { name, amount, accountId: number(accountId), categoryId: number(categoryId), type, date };
       if (entity === 'transfers') payload = { name, amount, date, sourceAccountId: number(accountId), destinationAccountId: number(destination), ...(destinationAmount == null ? {} : { destinationAmount }) };
       if (entity === 'accounts') payload = { name, initialBalance: amount, type, bank: bank || undefined, currency: text(row?.currency) || m.currency, ...(type === 'Crédito' ? { creditLimit } : {}) };
-      if (entity === 'subscriptions') payload = { name, amount, accountId: number(accountId), categoryId: number(categoryId), cycle, startDate: date, autoCharge: row?.autoCharge ?? false };
+      if (entity === 'subscriptions') payload = { name, amount, accountId: number(accountId), categoryId: number(categoryId), cycle, ...(row ? { nextPaymentDate: date } : { startDate: date }), autoCharge: row?.autoCharge ?? false };
       if (entity === 'goals') payload = { name, targetAmount: amount, type: row?.type ?? GoalType.ListaDeDeseos, deadline: date };
       if (entity === 'loans') payload = { name, principal: amount, interestRate: rate, term, startDate: date };
       if (entity === 'categories') payload = { name, type, icon: text(row?.icon) || 'tag', color: text(row?.color) || '#6ff4ed' };
@@ -77,7 +77,7 @@
       {#if ['transactions','accounts','categories'].includes(entity)}<label>{m.t('search.filter_type')}<select bind:value={type}>{#each entity === 'accounts' ? ['Débito','Crédito','Inversión','Vales','Efectivo'] : entity === 'categories' ? ['Gasto','Ingreso','Ambos'] : ['Gasto','Ingreso'] as option}<option value={option}>{enumLabel($t, option)}</option>{/each}</select></label>{/if}
       {#if entity === 'accounts' && type === 'Crédito'}<label>{m.t('accounts.credit_limit_label')}<input type="number" min="0" step="0.01" required bind:value={creditLimit}/></label>{/if}
       {#if ['accounts','assets','liabilities'].includes(entity)}<label>{entity === 'accounts' ? m.t('accounts.form_bank') : m.t('search.filter_type')}<input bind:value={bank}/></label>{/if}
-      {#if !['accounts','categories','rules','assets','liabilities','fund'].includes(entity)}<label>{m.t('receipts.form_date')}<input type="date" required bind:value={date}/></label>{/if}
+      {#if !['accounts','categories','rules','assets','liabilities','fund'].includes(entity)}<label>{entity === 'subscriptions' && row ? m.t('subscriptions.next_payment_date') : m.t('receipts.form_date')}<input type="date" required bind:value={date}/></label>{/if}
       {#if entity === 'subscriptions'}<label>{m.t('cyberpunk.frequency')}<select bind:value={cycle}><option value="Diario">{m.t('subscriptions.daily')}</option><option value="Mensual">{m.t('subscriptions.monthly')}</option><option value="Semanal">{m.t('subscriptions.weekly')}</option></select></label>{/if}
       {#if entity === 'loans'}<div class="cp-two"><label>{m.t('cyberpunk.annual_interest_placeholder')}<input type="number" min="0" max="100" step="0.01" bind:value={rate}/></label><label>{m.t('cyberpunk.months_placeholder')}<input type="number" min="1" max="600" bind:value={term}/></label></div>{/if}
       {#if entity === 'payment'}<label>{m.t('cyberpunk.interest_portion')}<input type="number" step="0.01" min="0" max={amount} bind:value={interest}/></label>{/if}

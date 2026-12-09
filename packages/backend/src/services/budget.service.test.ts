@@ -208,6 +208,23 @@ describe('BudgetService', () => {
     categoryId2 = cat2.id;
   });
 
+  it('combines monthly plans with income allocations and counts actual expenses once', () => {
+    const db = getDb(); const now = new Date().toISOString();
+    const income = db.insert(categories).values({ userId, name: 'Pension', type: 'Ingreso', createdAt: now }).returning().get();
+    const account = db.insert(accounts).values({ userId, name: 'EUR', type: 'Débito', initialBalance: 0, currency: 'EUR', exchangeRate: 2, createdAt: now, updatedAt: now }).returning().get();
+    for (const name of ['Plan A', 'Plan B']) BudgetService.create(userId, { name, period: 'Mensual' as any, startDate: '2026-12-01', categories: [{ categoryId: categoryId1, allocated: 100 }, { categoryId: income.id, allocated: 500 }], rolloverEnabled: false, alertThreshold: 80 });
+    db.insert(transactions).values([{ userId, accountId: account.id, categoryId: categoryId1, name: 'Food', amount: 20, type: 'Gasto' as const, date: '2026-12-02', createdAt: now, updatedAt: now }, { userId, accountId: account.id, categoryId: income.id, name: 'Pension', amount: 400, type: 'Ingreso' as const, date: '2026-12-02', createdAt: now, updatedAt: now }]).run();
+    const result = BudgetService.getMonthOverview(userId, '2026-12');
+    expect(result.totalAllocated).toBe(200);
+    expect(result.expectedIncome).toBe(1000);
+    expect(result.totalSpent).toBe(40);
+    expect(result.totalIncome).toBe(800);
+    expect(result.categories.find(row => row.categoryId === income.id)?.spent).toBe(800);
+    expect(result.categories.find(row => row.categoryId === categoryId2)?.allocated).toBe(0);
+    expect(BudgetService.getMonthActivity(userId, '2026-12', income.id)[0]?.amount).toBe(800);
+    expect(BudgetService.getMonthOverview(userId + 1, '2026-12').totalSpent).toBe(0);
+  });
+
   afterAll(() => {
     closeDatabase();
     // Best-effort cleanup. On Windows the DB file can stay briefly locked after

@@ -47,6 +47,7 @@ export const createSubscriptionSchema = z.object({
  * Schema de validación para actualización de suscripciones.
  */
 export const updateSubscriptionSchema = z.object({
+  nextPaymentDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => !isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value).optional(),
   name: z
     .string()
     .trim()

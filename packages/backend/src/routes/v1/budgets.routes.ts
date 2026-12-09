@@ -29,6 +29,15 @@ function handleBudgetError(error: BudgetError, reply: FastifyReply): FastifyRepl
  * Requirements: 7.2
  */
 export async function budgetRoutes(app: FastifyInstance): Promise<void> {
+  const monthQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), categoryId: z.coerce.number().int().positive().optional() });
+  app.get('/overview', async request => {
+    const { month } = monthQuery.parse(request.query);
+    return { success: true, data: BudgetService.getMonthOverview((request.user as TokenPayload).userId, month) };
+  });
+  app.get('/overview/activity', async request => {
+    const { month, categoryId } = monthQuery.parse(request.query);
+    return { success: true, data: BudgetService.getMonthActivity((request.user as TokenPayload).userId, month, categoryId) };
+  });
   /**
    * GET /api/v1/budgets/summary
    * Get budget summary: spent vs available for the current period.

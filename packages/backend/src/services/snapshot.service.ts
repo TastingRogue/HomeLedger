@@ -37,10 +37,22 @@ function ensureDir(dir: string): void {
 
 /** A snapshot file is one we created: correct prefix + extension. */
 function isSnapshotFile(name: string): boolean {
-  return name.startsWith(SNAPSHOT_PREFIX) && name.endsWith(SNAPSHOT_EXT);
+  return name.startsWith(SNAPSHOT_PREFIX) && name.endsWith(SNAPSHOT_EXT) && !name.includes('..') && /^[a-zA-Z0-9.-]+$/.test(name);
 }
 
 export class SnapshotService {
+  static snapshotPath(name: string): string {
+    if (!isSnapshotFile(name)) throw new SnapshotError('Nombre de respaldo inválido.', 'INVALID_SNAPSHOT_NAME');
+    const file = path.join(getBackupDir(), name);
+    if (!fs.existsSync(file) || !fs.lstatSync(file).isFile()) throw new SnapshotError('El respaldo no existe.', 'SNAPSHOT_NOT_FOUND');
+    return file;
+  }
+  static deleteSnapshots(names: string[]): number {
+    // Validate the entire selection before deleting anything; never follow symlinks.
+    const files = [...new Set(names)].map(name => SnapshotService.snapshotPath(name));
+    for (const file of files) fs.unlinkSync(file);
+    return files.length;
+  }
   /**
    * Creates a gzip-compressed whole-DB snapshot under DATA_DIR/backups.
    * Uses SQLite's online backup API (safe on a live DB, WAL-aware) to produce a
@@ -52,7 +64,7 @@ export class SnapshotService {
     const dir = getBackupDir();
     ensureDir(dir);
 
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const stamp = `${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID()}`;
     const finalName = `${SNAPSHOT_PREFIX}${stamp}${SNAPSHOT_EXT}`;
     const finalPath = path.join(dir, finalName);
     // Temp uncompressed copy produced by the online backup, then gzipped away.
@@ -84,6 +96,7 @@ export class SnapshotService {
     return fs
       .readdirSync(dir)
       .filter(isSnapshotFile)
+      .filter(name => fs.lstatSync(path.join(dir, name)).isFile())
       .map((name) => {
         const st = fs.statSync(path.join(dir, name));
         return { name, size: st.size, createdAt: st.mtime.toISOString() };
@@ -118,8 +131,7 @@ export class SnapshotService {
     if (!isSnapshotFile(name) || name.includes('/') || name.includes('\\') || name.includes('..')) {
       throw new SnapshotError('Nombre de respaldo inválido.', 'INVALID_SNAPSHOT_NAME');
     }
-    const dir = getBackupDir();
-    const snapPath = path.join(dir, name);
+    const snapPath = SnapshotService.snapshotPath(name);
     if (!fs.existsSync(snapPath)) {
       throw new SnapshotError('El respaldo no existe.', 'SNAPSHOT_NOT_FOUND');
     }

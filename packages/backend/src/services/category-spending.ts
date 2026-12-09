@@ -9,6 +9,7 @@ export function categorySpending(
   startDate: string,
   endDate: string,
   categoryId?: number,
+  type: 'Ingreso' | 'Gasto' = 'Gasto',
 ) {
   const effectiveCategory = sql<number>`COALESCE(${transactionSplits.categoryId}, ${transactions.categoryId})`;
   return getDb()
@@ -24,7 +25,7 @@ export function categorySpending(
     .where(
       and(
         eq(transactions.userId, userId),
-        eq(transactions.type, 'Gasto'),
+        eq(transactions.type, type),
         gte(transactions.date, startDate),
         lte(transactions.date, endDate.length === 10 ? `${endDate}T23:59:59.999Z` : endDate),
         categoryId === undefined ? undefined : eq(effectiveCategory, categoryId),

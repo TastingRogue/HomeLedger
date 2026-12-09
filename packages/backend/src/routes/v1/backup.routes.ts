@@ -4,6 +4,11 @@ import { BackupService, BackupError } from '../../services/backup.service.js';
 import { SnapshotService, SnapshotError } from '../../services/snapshot.service.js';
 import { requireRole } from '../../middleware/auth.middleware.js';
 import type { TokenPayload } from '../../services/auth.service.js';
+import fs from 'node:fs';
+import { z } from 'zod';
+import { getBackupSchedule, saveBackupSchedule, getBackupCron } from '../../config/backup.js';
+import { startBackupJob } from '../../scheduler/backup.job.js';
+import { getTimezone } from '../../config/timezone.js';
 
 /**
  * Maps BackupError codes to appropriate HTTP status codes.
@@ -32,7 +37,24 @@ function handleBackupError(error: BackupError, reply: FastifyReply): FastifyRepl
  * Requirements: 13.3, 13.4
  */
 export async function backupRoutes(app: FastifyInstance): Promise<void> {
+  app.get('/schedule', { preHandler: [requireRole(['admin'])] }, async () => ({ success: true, data: { ...getBackupSchedule(), cron: getBackupCron(), timezone: getTimezone() } }));
+  app.put('/schedule', { preHandler: [requireRole(['admin'])] }, async request => {
+    const schedule = z.object({ enabled: z.boolean(), frequency: z.enum(['hourly', 'daily', 'weekly', 'monthly', 'custom']), retention: z.number().int().min(1).max(365) }).parse(request.body);
+    saveBackupSchedule(schedule); startBackupJob();
+    return { success: true, data: { ...getBackupSchedule(), cron: getBackupCron(), timezone: getTimezone() } };
+  });
+  app.get<{ Params: { name: string } }>('/snapshots/:name/download', { preHandler: [requireRole(['admin'])] }, async (request, reply) => {
+    const file = SnapshotService.snapshotPath(request.params.name);
+    reply.header('Content-Disposition', `attachment; filename="${request.params.name}"`);
+    reply.header('Cache-Control', 'no-store');
+    return reply.type('application/gzip').send(fs.createReadStream(file));
+  });
+  app.post('/snapshots/delete', { preHandler: [requireRole(['admin'])] }, async request => {
+    const { names } = z.object({ confirmed: z.literal(true), names: z.array(z.string()).min(1).max(1000) }).parse(request.body);
+    return { success: true, data: { deleted: SnapshotService.deleteSnapshots(names) } };
+  });
   app.setErrorHandler((error, _request, reply) => {
+    if (error instanceof SnapshotError) return reply.status(error.code === 'SNAPSHOT_NOT_FOUND' ? 404 : 400).send({ success: false, error: { code: error.code, message: error.message } });
     if (error instanceof Error && 'code' in error && error.code === 'FST_ERR_CTP_BODY_TOO_LARGE') {
       return handleBackupError(new BackupError('El respaldo JSON supera el límite de 32 MiB. Use un respaldo completo del volumen.', 'BACKUP_TOO_LARGE'), reply);
     }

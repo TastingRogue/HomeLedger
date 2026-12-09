@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-09
+
+### Added
+
+- Default monthly budget overview with all categories, income allocations, compact rows and actual transactions counted once across overlapping plans (#30).
+- Backup schedules configurable in Settings (hourly, daily, weekly or monthly), retention controls and authenticated snapshot downloads for external automation (#34).
+- Admin-only deletion of individual or all listed snapshots with confirmation (#35).
+- Automatic daily net-worth observations, without duplicate snapshots after restarts (#31).
+
+### Fixed
+
+- Edit the next subscription payment independently of its original start date to correct existing schedules; show the actual application version in Settings (#29).
+- Separate recurring income and expenses and calculate net totals instead of adding both as expenses (#32).
+- Display individual subscriptions in their account currency and convert aggregate totals to base currency (#33).
+- Open budget-copy feedback immediately, show source and destination months, allow choosing another source or creating from scratch, and explain additional-plan totals before review.
+- Preserve income allocations outside expense alerts and rollover calculations, and clarify income activity labels in both themes.
+
+### Changed
+
+- Updated English, Spanish and Brazilian Portuguese text and user guides.
+- Database snapshots remain database-only; attachment-inclusive recovery requires a portable user export or a full data-volume backup. Remote backup delivery uses the authenticated download API, not direct FTP/cloud upload.
+- Existing subscription dates are not silently rewritten: select the next unpaid occurrence in the editor. Net-worth collection starts from real observations and does not fabricate past history.
+
 ## [1.4.0] - 2026-12-07
 
 ### Added

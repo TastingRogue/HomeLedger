@@ -323,6 +323,10 @@ El umbral de aviso predeterminado es 80%. El progreso se vuelve naranja al alcan
 
 ---
 
+La vista mensual predeterminada reúne todas las categorías y presupuestos, separando ingresos y gastos. Cuenta una sola vez cada movimiento del mes e incluye completas las asignaciones de los planes que se solapan con él. Selecciona un presupuesto para editarlo y consultar su período propio. Las asignaciones a categorías de ingreso determinan el ingreso previsto; si no existen, se utiliza la previsión global opcional. El saldo de ingresos es real menos previsto, y el de gastos es asignado más remanente menos gastado. Los ingresos no acumulan remanentes.
+
+El diálogo de copia se abre de inmediato y muestra el mes de origen y el de destino. Si no hay un presupuesto mensual anterior, puedes elegir otro mes de origen o **Crear desde cero**. Los errores de carga se pueden reintentar desde el diálogo. Si ya existe un plan en el destino, se avisa que la copia añade otro plan al total mensual.
+
 ## 9. Préstamos
 
 Rastrea préstamos con amortización y registro de pagos.
@@ -628,8 +632,10 @@ Los administradores pueden gestionar instantáneas gzip de toda la base SQLite:
 - **Listar** — ver instantáneas disponibles.
 - **Restaurar** — reemplaza la base de datos para TODOS los usuarios
   (destructivo). Úsalo con cuidado.
-- Las instantáneas diarias automáticas corren a las 03:00 por defecto
-  (configurable con `BACKUP_CRON` y `BACKUP_RETENTION`).
+- **Descargar** una instantánea o **Eliminar** una o todas las listadas tras confirmar.
+- En **Configuración → Respaldos**, activa la automatización, elige cada hora, diariamente (03:00), semanalmente (domingo 03:00) o mensualmente (día 1 a las 03:00), y conserva entre 1 y 365 instantáneas. Se utiliza la zona horaria mostrada. La configuración guardada sustituye los valores del entorno; los cron personalizados siguen usando `BACKUP_CRON`.
+- Las instantáneas incluyen la base de todos los usuarios, **no los archivos adjuntos**. Respalda el volumen completo para recuperación total. La exportación JSON incluye los adjuntos compatibles del usuario que exporta.
+- Un sistema externo puede consultar `GET /api/v1/backup/snapshots` y descargar cada archivo mediante `GET /api/v1/backup/snapshots/{name}/download`, con una clave API de administrador y permiso `read:*`. Guarda la clave como secreto y utiliza HTTPS para acceso remoto. Esta API permite descargar; no envía archivos a FTP o servicios cloud.
 
 ---
 
@@ -920,3 +926,9 @@ crédito cruza un umbral.
 *HomeLedger es software libre y de código abierto bajo la licencia MIT. Las
 contribuciones, reportes de errores y solicitudes de funciones son bienvenidos en
 [github.com/TastingRogue/HomeLedger](https://github.com/TastingRogue/HomeLedger).*
+
+### Fechas recurrentes e historial diario
+
+Al editar una suscripción puedes cambiar el **próximo pago** sin alterar la fecha inicial. Guardar no genera movimientos; el cargo automático procesa los vencimientos en su próxima ejecución. Elige la próxima fecha aún no pagada al corregir un calendario anterior. Los importes individuales usan la moneda de la cuenta; los totales de ingresos, gastos y saldo se convierten a la moneda base.
+
+El historial patrimonial conserva la primera observación de cada día en la zona horaria del servidor, al iniciar o en la revisión por hora. Reiniciar no duplica ese día. No se reconstruyen fechas anteriores al inicio de la recopilación.

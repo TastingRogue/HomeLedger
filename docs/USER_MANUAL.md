@@ -293,7 +293,7 @@ Use budgets to compare your spending plan with recorded transactions. The Normal
 
 ### Monthly tracking
 
-1. Choose a **month**, then a **budget** if more than one overlaps that month. Figures cover the full date range printed under the budget name; weekly and custom-start budgets retain their original periods.
+1. Choose a **month**. The default overview includes all your categories and overlapping budgets, with income and expenses grouped separately. Actual transactions are counted once within the calendar month. Allocations include each overlapping plan in full. Select an individual budget to view its original date range and edit allocations.
 2. Compare **Plan** (optional expected income, planned expenses and projected savings) with **Actual** (all income and expenses recorded during that period, and their difference).
 3. Read **Budgeted / Spent / Remaining** for each category. Click a budgeted amount to edit and save it inline. Click spending to inspect the transactions, including split amounts and conversion to the instance currency.
 
@@ -301,7 +301,7 @@ Use budgets to compare your spending plan with recorded transactions. The Normal
 
 ### Creating or copying a plan
 
-Click **New**, enter a name, optionally forecast income, and assign amounts to expense categories. New monthly budgets start on the first day of the selected month. You can still choose weekly periods or a custom start date.
+Click **New**, enter a name, optionally forecast income, and assign amounts to income and expense categories. New monthly budgets start on the first day of the selected month. You can still choose weekly periods or a custom start date.
 
 **Copy previous month** lets you select a monthly budget starting in the preceding month and review its allocations before saving a new plan. It does not copy transactions or accumulated rollover, and does not overwrite an existing budget. Transactions already recorded in the new period automatically appear as actual spending.
 
@@ -316,6 +316,10 @@ Rollover carries unused amounts into a matching next-period budget when that bud
 The configured warning threshold defaults to 80%. A category's progress turns orange at that threshold and red when spending exceeds its available allocation, including rollover. Existing budget alert and webhook behavior remains available.
 
 ---
+
+Income-category allocations determine planned income when present; the optional aggregate income forecast is used otherwise. Income balances show actual minus planned; expense balances show planned plus rollover minus actual. Income allocations do not roll over.
+
+The copy dialog opens immediately and shows the source month and destination month. If the previous month has no monthly budget, choose another source month or use **Create from scratch**. Loading errors can be retried in the dialog. If the destination already has a plan, the dialog explains that a copy adds another plan to its monthly totals.
 
 ## 9. Loans
 
@@ -610,8 +614,10 @@ Admins can manage gzip snapshots of the entire SQLite database:
 - **List** — see available snapshots.
 - **Restore** — replaces the database for ALL users (destructive). Use with
   care.
-- Automated daily snapshots run at 03:00 by default (configurable via
-  `BACKUP_CRON` and `BACKUP_RETENTION`).
+- **Download** a snapshot, or **Delete** selected/all listed snapshots after confirmation.
+- In **Settings → Backups**, enable or disable automation, choose hourly, daily (03:00), weekly (Sunday 03:00), or monthly (day 1, 03:00), and set retention (1–365 snapshots). The displayed timezone is used. Saved settings override the environment defaults; custom cron schedules still use `BACKUP_CRON`.
+- Snapshots contain the database for all users, **not attachment files**. Back up the whole data volume for disaster recovery. Portable JSON exports include the exporting user’s supported attachments.
+- An external backup tool can fetch `GET /api/v1/backup/snapshots` and download each listed file from `GET /api/v1/backup/snapshots/{name}/download` using an admin API key with `read:*`. Store the key as a secret and use HTTPS for remote access. This is a pull API, not an FTP or cloud-upload integration.
 
 ---
 
@@ -889,3 +895,9 @@ threshold.
 *HomeLedger is free, open-source software under the MIT license. Contributions,
 bug reports, and feature requests are welcome at
 [github.com/TastingRogue/HomeLedger](https://github.com/TastingRogue/HomeLedger).*
+
+### Recurring schedules and daily history
+
+Editing a subscription exposes its **next payment date** separately from its original start date. Saving does not create a transaction; automatic charging processes due dates on its next run. Choose the next unpaid occurrence when correcting a legacy schedule. Per-subscription amounts use the account currency; recurring income, expenses and net totals are converted to the base currency.
+
+Net-worth history records the first observation of each day in the server timezone, on startup or the hourly check. Restarting the app does not duplicate that day. Historical days before collection began are not reconstructed.

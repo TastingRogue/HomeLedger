@@ -9,7 +9,7 @@ and keeping your accounts in one place. Run it on your own server or try the
 Windows desktop preview.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.4.0-22c55e.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.5.0-22c55e.svg)](CHANGELOG.md)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/irving1flores/homeledger)
 
 [Get started](#quick-start) · [Features](#features) · [Themes](#interface-themes) · [User manual](docs/USER_MANUAL.md)
@@ -23,7 +23,7 @@ Choose how you want to use HomeLedger:
 | Where | Get started | Status |
 | --- | --- | --- |
 | **Your server, NAS or homelab** | [Install with Docker](docs/INSTALLATION.md#docker-recommended-for-production) | Recommended for production |
-| **Your Windows PC** | [Download the Windows x64 installer](https://github.com/TastingRogue/HomeLedger/releases/tag/v1.4.0) | Unsigned preview; use synthetic data for testing |
+| **Your Windows PC** | [Download the Windows x64 installer](https://github.com/TastingRogue/HomeLedger/releases/tag/v1.5.0) | Unsigned preview; use synthetic data for testing |
 | **Home Assistant** | [Install the add-on or connect an existing instance](docs/HOME_ASSISTANT.md) | Add-on + HACS integration |
 
 The desktop preview needs no separate server or Docker. See its

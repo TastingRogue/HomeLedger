@@ -370,7 +370,7 @@
             <div class="alloc-row">
               <select bind:value={alloc.categoryId} class:invalid={!!validationErrors[`cat_${i}`]} aria-label={$t('a11y.budget_category_n', { n: i + 1 })}>
                 <option value="">{$t('budgets.category_placeholder')}</option>
-                {#each categories.filter(cat => cat.type !== 'Ingreso' || formAllocations.some(row => Number(row.categoryId) === cat.id)) as cat (cat.id)}
+                {#each categories as cat (cat.id)}
                   <option value={cat.id}>{cat.name}</option>
                 {/each}
               </select>

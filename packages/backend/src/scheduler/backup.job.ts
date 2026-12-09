@@ -6,6 +6,7 @@ import { registerJob, recordJobRun } from './status.js';
 
 const JOB_NAME = 'backup';
 let task: ScheduledTask | null = null;
+let running = false;
 
 /**
  * Automated database backup job.
@@ -14,6 +15,7 @@ let task: ScheduledTask | null = null;
  * oldest so only BACKUP_RETENTION snapshots are kept. Disabled via BACKUP_ENABLED=false.
  */
 export function startBackupJob(): ScheduledTask | null {
+  stopBackupJob();
   if (!isBackupEnabled()) {
     console.log('[Backup] Deshabilitado (BACKUP_ENABLED=false); job no programado');
     return null;
@@ -23,6 +25,8 @@ export function startBackupJob(): ScheduledTask | null {
   const cron = getBackupCron();
 
   const run = async (): Promise<void> => {
+    if (running) return;
+    running = true;
     const startTime = Date.now();
     console.log('[Backup] Creando snapshot de la base de datos...');
     try {
@@ -36,7 +40,7 @@ export function startBackupJob(): ScheduledTask | null {
       const elapsed = Date.now() - startTime;
       console.error(`[Backup] Error después de ${elapsed}ms:`, error);
       recordJobRun(JOB_NAME, 'error', elapsed, error instanceof Error ? error.message : String(error));
-    }
+    } finally { running = false; }
   };
 
   task = schedule(cron, () => { void run(); }, { timezone: getTimezone() });

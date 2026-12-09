@@ -1,4 +1,4 @@
-import { categorySpent } from './category-spending.js';
+import { categorySpent, categorySpending } from './category-spending.js';
 import { eq, and, or, gte, lte, sql } from 'drizzle-orm';
 import { getDb, getSqlite } from '../db/connection.js';
 import { budgets, budgetCategories, budgetTags, transactions, transactionSplits, transactionTags, tags, alerts, categories, accounts } from '../db/schema.js';
@@ -59,6 +59,52 @@ export class BudgetError extends Error {
 // ============================================
 
 export class BudgetService {
+  static getMonthActivity(userId: number, month: string, categoryId?: number) {
+    const end = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).toISOString().slice(0, 10);
+    const effectiveCategory = sql<number>`COALESCE(${transactionSplits.categoryId}, ${transactions.categoryId})`;
+    return getDb().select({ transactionId: transactions.id, splitId: transactionSplits.id, name: transactions.name,
+      date: transactions.date, account: accounts.name,
+      amount: sql<number>`COALESCE(${transactionSplits.amount}, ${transactions.amount}) * ${accounts.exchangeRate}`,
+    }).from(transactions).innerJoin(accounts, eq(accounts.id, transactions.accountId))
+      .leftJoin(transactionSplits, eq(transactionSplits.transactionId, transactions.id))
+      .where(and(eq(transactions.userId, userId), eq(transactions.type, categoryId !== undefined && BudgetService.isIncome(categoryId) ? 'Ingreso' : 'Gasto'),
+        gte(transactions.date, `${month}-01`), lte(transactions.date, `${end}T23:59:59.999Z`),
+        categoryId === undefined ? undefined : eq(effectiveCategory, categoryId)))
+      .orderBy(transactions.date, transactions.id).all().map(row => ({ ...row, amount: roundMoney(row.amount) }));
+  }
+
+  static getMonthOverview(userId: number, month: string): BudgetWithProgress {
+    const plans = BudgetService.getCurrent(userId, month);
+    const start = `${month}-01`;
+    const end = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).toISOString().slice(0, 10);
+    const income = categorySpending(userId, start, end, undefined, 'Ingreso');
+    const expenses = categorySpending(userId, start, end);
+    const cats = getDb().select().from(categories).where(eq(categories.userId, userId)).all();
+    const allocations = plans.flatMap(plan => plan.categories);
+    const overviewCategories = cats.map(cat => {
+      const assigned = allocations.filter(row => row.categoryId === cat.id);
+      const allocated = roundMoney(assigned.reduce((sum, row) => sum + row.allocated, 0));
+      const rollover = cat.type === 'Ingreso' ? 0 : roundMoney(assigned.reduce((sum, row) => sum + row.rollover, 0));
+      const spent = (cat.type === 'Ingreso' ? income : expenses).find(row => row.categoryId === cat.id)?.total ?? 0;
+      return { id: cat.id, budgetId: 0, categoryId: cat.id, allocated, rollover, spent, remaining: roundMoney(allocated + rollover - spent) };
+    });
+    const actual = getDb().select({ type: transactions.type, total: spentInBase }).from(transactions)
+      .innerJoin(accounts, eq(accounts.id, transactions.accountId))
+      .where(and(eq(transactions.userId, userId), gte(transactions.date, start), lte(transactions.date, `${end}T23:59:59.999Z`)))
+      .groupBy(transactions.type).all();
+    const totalAllocated = roundMoney(plans.reduce((sum, plan) => sum + plan.totalAllocated, 0));
+    const totalSpent = roundMoney(actual.find(row => row.type === 'Gasto')?.total ?? 0);
+    const rollover = overviewCategories.reduce((sum, row) => sum + row.rollover, 0) + plans.flatMap(p => p.tags).reduce((sum, row) => sum + row.rollover, 0);
+    return { id: 0, userId, name: month, period: BudgetPeriod.Mensual, startDate: start, endDate: end,
+      expectedIncome: plans.some(p => p.expectedIncome != null) ? roundMoney(plans.reduce((sum, p) => sum + (p.expectedIncome ?? 0), 0)) : null,
+      totalIncome: roundMoney(actual.find(row => row.type === 'Ingreso')?.total ?? 0), totalExpenses: totalSpent,
+      totalAllocated, totalSpent, rolloverEnabled: false, alertThreshold: 80, createdAt: '', updatedAt: '',
+      categories: overviewCategories, tags: plans.flatMap(p => p.tags), percentUsed: totalAllocated + rollover > 0 ? totalSpent / (totalAllocated + rollover) * 100 : 0 };
+  }
+  private static isIncome(categoryId: number): boolean {
+    return getDb().select({ type: categories.type }).from(categories).where(eq(categories.id, categoryId)).get()?.type === 'Ingreso';
+  }
+
   /**
    * Calcula la fecha de fin de un período de presupuesto basado en la fecha de inicio y el tipo de período.
    * Mensual: +1 mes calendario (último día del mes siguiente si el día no existe).
@@ -298,10 +344,11 @@ export class BudgetService {
         .all();
 
       for (const bc of budgetCats) {
+        if (BudgetService.isIncome(bc.categoryId)) continue;
         totalRollover += bc.rollover;
         totalAllocated += bc.allocated;
 
-        const spentResult = { total: categorySpent(userId, bc.categoryId, budget.startDate, budget.endDate) };
+        const spentResult = { total: BudgetService.isIncome(bc.categoryId) ? (categorySpending(userId, budget.startDate, budget.endDate, bc.categoryId, 'Ingreso')[0]?.total ?? 0) : categorySpent(userId, bc.categoryId, budget.startDate, budget.endDate) };
 
         totalSpent += Number(spentResult?.total ?? 0);
       }
@@ -414,6 +461,7 @@ export class BudgetService {
 
     sqlite.transaction(() => {
       for (const bc of budgetCats) {
+        if (BudgetService.isIncome(bc.categoryId)) continue;
         // Calculate spent for this category in the current period (base currency)
         const spentResult = { total: categorySpent(budget.userId, bc.categoryId, budget.startDate, budget.endDate) };
 
@@ -511,6 +559,7 @@ export class BudgetService {
           .all();
 
         for (const bc of budgetCats) {
+        if (BudgetService.isIncome(bc.categoryId)) continue;
           // Get category name for alert message
           const category = db
             .select({ name: categories.name })
@@ -521,7 +570,7 @@ export class BudgetService {
           const categoryName = category?.name ?? `Categoría ${bc.categoryId}`;
 
           // Calculate spent (base currency)
-          const spentResult = { total: categorySpent(userId, bc.categoryId, budget.startDate, budget.endDate) };
+          const spentResult = { total: BudgetService.isIncome(bc.categoryId) ? (categorySpending(userId, budget.startDate, budget.endDate, bc.categoryId, 'Ingreso')[0]?.total ?? 0) : categorySpent(userId, bc.categoryId, budget.startDate, budget.endDate) };
 
           const spent = Number(spentResult?.total ?? 0);
           const totalBudget = bc.allocated + bc.rollover;
@@ -652,7 +701,7 @@ export class BudgetService {
       amount: sql<number>`COALESCE(${transactionSplits.amount}, ${transactions.amount}) * ${accounts.exchangeRate}`,
     }).from(transactions).innerJoin(accounts, eq(accounts.id, transactions.accountId))
       .leftJoin(transactionSplits, eq(transactionSplits.transactionId, transactions.id))
-      .where(and(eq(transactions.userId, userId), eq(transactions.type, 'Gasto'),
+      .where(and(eq(transactions.userId, userId), eq(transactions.type, categoryId !== undefined && BudgetService.isIncome(categoryId) ? 'Ingreso' : 'Gasto'),
         gte(transactions.date, budget.startDate), lte(transactions.date, `${budget.endDate}T23:59:59.999Z`), matches))
       .orderBy(transactions.date, transactions.id).all().map(row => ({ ...row, amount: roundMoney(row.amount) }));
   }
@@ -678,10 +727,11 @@ export class BudgetService {
       .all();
 
     const categoriesWithSpent: BudgetCategoryType[] = budgetCats.map((bc) => {
-      const spentResult = { total: categorySpent(userId, bc.categoryId, budget.startDate, budget.endDate) };
+      const spentResult = { total: BudgetService.isIncome(bc.categoryId) ? (categorySpending(userId, budget.startDate, budget.endDate, bc.categoryId, 'Ingreso')[0]?.total ?? 0) : categorySpent(userId, bc.categoryId, budget.startDate, budget.endDate) };
 
       const spent = Number(spentResult?.total ?? 0);
-      const remaining = (bc.allocated + bc.rollover) - spent;
+      const rollover = BudgetService.isIncome(bc.categoryId) ? 0 : bc.rollover;
+      const remaining = (bc.allocated + rollover) - spent;
 
       return {
         id: bc.id,
@@ -689,7 +739,7 @@ export class BudgetService {
         categoryId: bc.categoryId,
         allocated: bc.allocated,
         spent,
-        rollover: bc.rollover,
+        rollover,
         remaining,
       };
     });
@@ -698,7 +748,7 @@ export class BudgetService {
     const tagsWithSpent = BudgetService.tagProgress(userId, budget.id, budget.startDate, budget.endDate);
 
     const totalAllocated = roundMoney(
-      categoriesWithSpent.reduce((s, c) => s + c.allocated, 0) +
+      categoriesWithSpent.filter(c => !BudgetService.isIncome(c.categoryId)).reduce((s, c) => s + c.allocated, 0) +
       tagsWithSpent.reduce((s, t) => s + t.allocated, 0)
     );
     const totalSpent = roundMoney(BudgetService.getActivity(id, userId).reduce((sum, row) => sum + row.amount, 0));
@@ -711,7 +761,7 @@ export class BudgetService {
         lte(transactions.date, `${budget.endDate}T23:59:59.999Z`)))
       .groupBy(transactions.type).all();
     return {
-      expectedIncome: budget.expectedIncome,
+      expectedIncome: categoriesWithSpent.some(c => BudgetService.isIncome(c.categoryId)) ? roundMoney(categoriesWithSpent.filter(c => BudgetService.isIncome(c.categoryId)).reduce((sum, c) => sum + c.allocated, 0)) : budget.expectedIncome,
       totalIncome: roundMoney(actual.find(row => row.type === 'Ingreso')?.total ?? 0),
       totalExpenses: roundMoney(actual.find(row => row.type === 'Gasto')?.total ?? 0),
       id: budget.id,
@@ -897,7 +947,7 @@ export class BudgetService {
         .where(eq(budgetCategories.budgetId, budget.id))
         .all();
 
-      const totalAllocated = budgetCats.reduce((s, c) => s + c.allocated, 0);
+      const totalAllocated = budgetCats.filter(c => !BudgetService.isIncome(c.categoryId)).reduce((s, c) => s + c.allocated, 0);
 
       return {
         id: budget.id,
