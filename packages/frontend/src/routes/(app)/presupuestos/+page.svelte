@@ -32,6 +32,7 @@
   // ─── State ───
   let budgets: BudgetWithProgress[] = $state([]);
   let month = $state(localDateString().slice(0, 7));
+  let initialCategoryId = $state<number | undefined>();
   let loadVersion = 0;
   let categories: Category[] = $state([]);
   let tags: Tag[] = $state([]);  // P4.3 Phase C: tag catalog for allocations
@@ -276,6 +277,11 @@
   }
 
   onMount(() => {
+    const query = new URLSearchParams(window.location.search);
+    const requestedMonth = query.get('month') ?? '';
+    if (/^(20\d{2}|21\d{2})-(0[1-9]|1[0-2])$/.test(requestedMonth)) month = requestedMonth;
+    const requestedCategory = Number(query.get('categoryId'));
+    if (Number.isSafeInteger(requestedCategory) && requestedCategory > 0) initialCategoryId = requestedCategory;
     loadData();
   });
 
@@ -303,7 +309,7 @@
       <button class="btn btn-secondary" onclick={loadData}>{$t('common.retry')}</button>
     </div>
   {:else}
-    <BudgetTracker {budgets} {categories} {month}
+    <BudgetTracker {budgets} {categories} {month} {initialCategoryId} oninitialcategoryopen={() => { initialCategoryId = undefined; }}
       onmonth={(value) => { month = value; void loadData(); }}
       oncreate={openCreateForm} onedit={openEditForm} ondelete={openDeleteConfirm} onupdated={loadData}
       oncopy={(source) => { openEditForm(source); editingBudget = null; formStartDate = `${month}-01`; formPeriod = 'Mensual'; }} />

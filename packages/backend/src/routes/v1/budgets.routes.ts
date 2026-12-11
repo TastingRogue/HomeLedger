@@ -3,6 +3,8 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { BudgetService, BudgetError } from '../../services/budget.service.js';
 import { createBudgetSchema, updateBudgetSchema } from '../../validators/budget.schema.js';
 import type { TokenPayload } from '../../services/auth.service.js';
+import { BudgetComparisonService } from '../../services/budget-comparison.service.js';
+import { AlertService } from '../../services/alert.service.js';
 
 /**
  * Maps BudgetError codes to HTTP status codes.
@@ -29,14 +31,33 @@ function handleBudgetError(error: BudgetError, reply: FastifyReply): FastifyRepl
  * Requirements: 7.2
  */
 export async function budgetRoutes(app: FastifyInstance): Promise<void> {
+  const comparisonMonth = z.string().regex(/^(20\d{2}|21\d{2})-(0[1-9]|1[0-2])$/);
+  app.get('/comparison', async request => {
+    const { month, mode, from, until } = z.object({ month: comparisonMonth, mode: z.enum(['full', 'elapsed']).default('full'), from: z.string().date().optional(), until: z.string().date().optional() }).refine(q => (!q.from && !q.until) || (!!q.from && !!q.until && q.from <= q.until && Date.parse(q.until) - Date.parse(q.from) <= 366 * 86400000)).parse(request.query);
+    return { success: true, data: BudgetComparisonService.compare((request.user as TokenPayload).userId, month, mode, undefined, from && until ? { start: from, end: until } : undefined) };
+  });
+  app.get('/comparison/history', async (request, reply) => {
+    const { month, categoryId } = z.object({ month: comparisonMonth, categoryId: z.coerce.number().int().positive() }).parse(request.query);
+    const data = BudgetComparisonService.history((request.user as TokenPayload).userId, categoryId, month);
+    if (!data) return reply.code(404).send({ success: false, error: { code: 'CATEGORY_NOT_FOUND', message: 'Category not found' } });
+    return { success: true, data };
+  });
+  app.get('/comparison/rules', async request => ({ success: true, data: BudgetComparisonService.rules((request.user as TokenPayload).userId) }));
+  app.put('/comparison/rules', async (request, reply) => {
+    const rule = z.object({ categoryId: z.number().int().positive(), enabled: z.boolean(), percentThreshold: z.number().finite().positive().max(10000), minimumDifference: z.number().finite().positive().max(999999999.99).multipleOf(0.01) }).strict().parse(request.body);
+    const userId = (request.user as TokenPayload).userId;
+    if (!BudgetComparisonService.saveRule(userId, rule)) return reply.code(400).send({ success: false, error: { code: 'CATEGORY_NOT_FOUND', message: 'Select one of your expense categories' } });
+    AlertService.evaluateBudgetChanges(userId);
+    return { success: true, data: rule };
+  });
   const monthQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/), categoryId: z.coerce.number().int().positive().optional() });
   app.get('/overview', async request => {
     const { month } = monthQuery.parse(request.query);
     return { success: true, data: BudgetService.getMonthOverview((request.user as TokenPayload).userId, month) };
   });
   app.get('/overview/activity', async request => {
-    const { month, categoryId } = monthQuery.parse(request.query);
-    return { success: true, data: BudgetService.getMonthActivity((request.user as TokenPayload).userId, month, categoryId) };
+    const { month, categoryId, until, from } = monthQuery.extend({ from: z.string().date().optional(), until: z.string().date().optional() }).refine(q => q.from ? !!q.until && q.from.slice(0, 7) === q.month && q.from <= q.until && Date.parse(q.until) - Date.parse(q.from) <= 366 * 86400000 : !q.until || q.until.slice(0, 7) === q.month).parse(request.query);
+    return { success: true, data: BudgetService.getMonthActivity((request.user as TokenPayload).userId, month, categoryId, until, from) };
   });
   /**
    * GET /api/v1/budgets/summary

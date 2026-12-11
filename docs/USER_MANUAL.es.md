@@ -327,6 +327,20 @@ La vista mensual predeterminada reúne todas las categorías y presupuestos, sep
 
 El diálogo de copia se abre de inmediato y muestra el mes de origen y el de destino. Si no hay un presupuesto mensual anterior, puedes elegir otro mes de origen o **Crear desde cero**. Los errores de carga se pueden reintentar desde el diálogo. Si ya existe un plan en el destino, se avisa que la copia añade otro plan al total mensual.
 
+### Comparar meses y vigilar aumentos
+
+Los selectores de mes usan el calendario de la app y se abren desde todo el campo. **Elegir un mes** permite otra referencia; **Elegir fechas** admite hasta un año o un solo día si inicio y fin coinciden. Los movimientos respetan ese rango. Los meses futuros indican **Aún no comienza**. La copia muestra las asignaciones, etiquetas, umbral de aviso y arrastre del plan antes de continuar; los avisos por categoría se configuran aparte.
+
+La vista mensual incluye **Mes anterior** y **Variación** junto a Real. El importe anterior abre sus movimientos; la variación abre seis meses de historial. En móvil aparecen debajo de cada categoría. No hace falta haber creado un presupuesto en el mes anterior.
+
+El mes en curso se compara hasta hoy, según la zona horaria del servidor. Los movimientos posteriores siguen en Real, pero no en la variación; se muestra **Hasta hoy** si los importes difieren. La referencia inicial es el mes anterior completo. **Mismos días del mes anterior** compara el mismo tramo, limitado al último día en meses más cortos. Los meses terminados se comparan completos. Los planes semanales o personalizados conservan sus fechas; la comparación calendario está en la vista mensual.
+
+Si el importe anterior es cero, se muestra **Sin importe anterior**, sin porcentaje infinito. Ingresos y gastos se mantienen separados. Se usan los tipos de cambio actuales de las cuentas: modificarlos también puede cambiar la comparación histórica, sin que eso signifique que el proveedor aumentó un cobro.
+
+En el historial de una categoría de gastos, abre **Avisos de aumento de gastos** y activa la vigilancia. Configura un porcentaje y una diferencia monetaria mínima en la moneda principal; deben cumplirse ambos y el importe anterior debe ser mayor que cero. El ejemplo permite revisar el umbral antes de guardar.
+
+Se evalúan el último mes terminado y el actual contra sus respectivos meses anteriores completos, al guardar y cada hora. El mes en curso solo avisa cuando ya supera el total anterior por ambos umbrales. No se avisa por reducciones ni facturas aún no pagadas. Se mantiene un aviso por categoría y mes: las correcciones actualizan o eliminan el aviso sin volver a marcarlo como no leído. Desactivar la regla elimina sus avisos al evaluarla. Cada aviso abre el historial de la categoría en ambos temas. Son avisos dentro de la app, no detección de cobros incorrectos ni un servicio nuevo de correo o notificaciones externas.
+
 ## 9. Préstamos
 
 Rastrea préstamos con amortización y registro de pagos.

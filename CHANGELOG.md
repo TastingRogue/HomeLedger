@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-10
+
+### Added
+
+- Previous-month amounts and monetary/percentage variations in the monthly budget overview, with matched elapsed-day comparisons and six-month category history (#30).
+- Optional category spending-change alerts with percentage and amount thresholds, hourly evaluation, deduplication, correction handling and direct links to the comparison.
+- Responsive comparison details and localized alerts in English, Spanish and Brazilian Portuguese for Normal and Cyberpunk.
+
+### Improved
+
+- Choose a comparison month or a custom date range, including a single day, with matching transaction drill-down.
+- Use the app's themed month picker from the whole field, including the copy dialog, and preview all planned allocations, tags, alert threshold and rollover settings before copying.
+- Separate category history and alert settings, label comparison periods clearly, and avoid false decreases for future months.
+- Consume alert deep links once so navigating months does not reopen the history dialog.
+
 ## [1.5.0] - 2026-12-09
 
 ### Added

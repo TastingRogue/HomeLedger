@@ -508,6 +508,14 @@ export const loanPayments = sqliteTable('loan_payments', {
 // ALERTS
 // ============================================
 
+export const budgetComparisonRules = sqliteTable('budget_comparison_rules', {
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  categoryId: integer('category_id').notNull().references(() => categories.id, { onDelete: 'cascade' }),
+  enabled: integer('enabled', { mode: 'boolean' }).notNull().default(false),
+  percentThreshold: real('percent_threshold').notNull().default(20),
+  minimumDifference: real('minimum_difference').notNull().default(10),
+}, table => [primaryKey({ columns: [table.userId, table.categoryId] })]);
+
 export const alerts = sqliteTable('alerts', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),

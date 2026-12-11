@@ -3,14 +3,95 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import BudgetTracker from './BudgetTracker.svelte';
 import { preferences } from '#lib/stores/preferences.ts';
 import type { BudgetWithProgress } from '#lib/api/budgets.ts';
-const mocks = vi.hoisted(() => ({ update: vi.fn(), list: vi.fn(), get: vi.fn() }));
+const mocks = vi.hoisted(() => ({ update: vi.fn(), list: vi.fn(), get: vi.fn(), put: vi.fn() }));
 vi.mock('#lib/api/budgets.ts', () => ({ updateBudget: mocks.update, listBudgets: mocks.list }));
-vi.mock('#lib/api/client.ts', () => ({ apiGet: mocks.get }));
+vi.mock('#lib/api/client.ts', () => ({ apiGet: mocks.get, apiPut: mocks.put }));
 vi.mock('#lib/motion/index.ts', () => ({ modalPanel: () => ({ duration: 0 }), scrim: () => ({ duration: 0 }) }));
+const comparison = { month: '2026-12', previousMonth: '2026-11', currentStart: '2026-12-01', currentEnd: '2026-12-10', previousStart: '2026-11-01', previousEnd: '2026-11-30', isCurrent: true, mode: 'full', rows: [{ categoryId: 1, actual: 40, previous: 20, difference: 20, percent: 100 }] };
 const budget: BudgetWithProgress = { id: 1, userId: 1, name: 'Household', period: 'Mensual', startDate: '2026-12-01', endDate: '2026-12-31', totalAllocated: 300, totalSpent: 90, expectedIncome: 1000, totalIncome: 900, totalExpenses: 120, rolloverEnabled: true, alertThreshold: 80, createdAt: '', updatedAt: '', percentUsed: 30, categories: [{ id: 1, budgetId: 1, categoryId: 1, allocated: 100, spent: 40, rollover: 25, remaining: 85 }], tags: [{ id: 2, budgetId: 1, tagId: 8, tagName: 'Home', allocated: 200, spent: 50, rollover: 0, remaining: 150 }] };
 function props() { return { budgets: [structuredClone(budget), { ...structuredClone(budget), id: 2, name: 'Separate plan', totalAllocated: 500 }], categories: [{ id: 1, name: 'Groceries' }], month: '2026-12', onmonth: vi.fn(), oncreate: vi.fn(), onedit: vi.fn(), ondelete: vi.fn(), oncopy: vi.fn(), onupdated: vi.fn().mockResolvedValue(undefined) }; }
-beforeEach(() => { vi.clearAllMocks(); preferences.set({ locale: 'en', currency: 'USD' }); mocks.update.mockResolvedValue(budget); mocks.list.mockResolvedValue([{ ...budget, startDate: '2026-11-01' }]); mocks.get.mockImplementation((url: string) => Promise.resolve(url.startsWith('/budgets/overview?') ? { ...structuredClone(budget), id: 0 } : [{ transactionId: 9, splitId: null, name: 'Market', date: '2026-12-07', account: 'Cash', amount: 40 }])); });
+beforeEach(() => { vi.clearAllMocks(); preferences.set({ locale: 'en', currency: 'USD' }); mocks.update.mockResolvedValue(budget); mocks.list.mockResolvedValue([{ ...budget, startDate: '2026-11-01' }]); mocks.get.mockImplementation((url: string) => Promise.resolve(url.startsWith('/budgets/comparison?') ? comparison : url.startsWith('/budgets/comparison/history?') ? [{ ...comparison.rows[0], month: '2026-11', start: '2026-11-01', end: '2026-11-30' }] : url === '/budgets/comparison/rules' ? [] : url.startsWith('/budgets/overview?') ? { ...structuredClone(budget), id: 0 } : [{ transactionId: 9, splitId: null, name: 'Market', date: '2026-12-07', account: 'Cash', amount: 40 }])); });
 describe('shared budget tracking', () => {
+  it('previews the selected source settings before opening the copy editor', async () => {
+    mocks.list.mockResolvedValue([{ ...budget, startDate: '2026-11-01' }, { ...budget, id: 5, name: 'Different plan', startDate: '2026-11-01', expectedIncome: 800, alertThreshold: 60, rolloverEnabled: false, categories: [{ ...budget.categories[0], allocated: 250 }] }]);
+    render(BudgetTracker, props());
+    await fireEvent.click(screen.getByRole('button', { name: 'Copy previous month' }));
+    const preview = await screen.findByRole('region', { name: 'What will be copied' });
+    expect(preview).toHaveTextContent('$100.00');
+    expect(preview).toHaveTextContent('#Home');
+    await fireEvent.change(within(screen.getByRole('dialog')).getByRole('combobox', { name: 'Budget' }), { target: { value: '5' } });
+    expect(preview).toHaveTextContent('$250.00');
+    expect(preview).toHaveTextContent('$800.00');
+    expect(preview).toHaveTextContent('60%');
+  });
+  it('requests a chosen comparison month and uses its exact range for activity', async () => {
+    const original = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((url: string) => url.includes('from=2026-09-01') && url.startsWith('/budgets/comparison?') ? Promise.resolve({ ...comparison, previousMonth: '2026-09', previousStart: '2026-09-01', previousEnd: '2026-09-30' }) : original(url));
+    render(BudgetTracker, props());
+    await fireEvent.change(await screen.findByRole('combobox', { name: 'Compare with' }), { target: { value: 'month' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Comparison period' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'September' }));
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/budgets/comparison?month=2026-12&mode=full&from=2026-09-01&until=2026-09-30'));
+    const activity = screen.getByRole('button', { name: 'Comparison period · Groceries' });
+    await waitFor(() => expect(activity).toBeEnabled());
+    await fireEvent.click(activity);
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/budgets/overview/activity?month=2026-09&categoryId=1&until=2026-09-30&from=2026-09-01'));
+  });
+  it('labels future months without a false decrease and disables same-day comparison', async () => {
+    const original = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((url: string) => url.startsWith('/budgets/comparison?') ? Promise.resolve({ ...comparison, month: '2027-01', previousMonth: '2026-12', isCurrent: false, isFuture: true, rows: [{ categoryId: 1, actual: 0, previous: 100, difference: -100, percent: -100 }] }) : original(url));
+    render(BudgetTracker, { ...props(), month: '2027-01' });
+    expect(await screen.findByText('Future month: no spending comparison yet.')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Same days of previous month' })).toBeDisabled();
+    expect(screen.queryByText('-100%')).not.toBeInTheDocument();
+    expect(screen.queryByText(/2027-01-01/)).not.toBeInTheDocument();
+  });
+  it('consumes alert navigation once and keeps alert settings separate from history', async () => {
+    const consume = vi.fn();
+    const view = render(BudgetTracker, { ...props(), initialCategoryId: 1, oninitialcategoryopen: consume });
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'History' })).toBeInTheDocument());
+    expect(consume).toHaveBeenCalledTimes(1);
+    expect(within(dialog).queryByRole('spinbutton')).not.toBeInTheDocument();
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await view.rerender({ ...props(), month: '2027-01', initialCategoryId: undefined, oninitialcategoryopen: consume });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    view.unmount();
+    render(BudgetTracker, { ...props(), budgets: [], month: '2026-11', initialCategoryId: undefined, oninitialcategoryopen: consume });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+  it.each(['normal', 'cyberpunk'])('compares months, opens history and saves an opt-in rule in %s', async theme => {
+    document.documentElement.dataset.ui = theme;
+    render(BudgetTracker, props());
+    const history = await screen.findByRole('button', { name: 'Monthly history · Groceries' });
+    await waitFor(() => expect(history).toBeEnabled());
+    expect(screen.getByText(/Month in progress versus/)).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole('button', { name: 'Previous month · Groceries' }));
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/budgets/overview/activity?month=2026-11&categoryId=1&until=2026-11-30'));
+    await fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await fireEvent.click(history);
+    const dialog = screen.getByRole('dialog');
+    await waitFor(() => expect(within(dialog).getByText('Spending change alerts')).toBeInTheDocument());
+    await fireEvent.click(within(dialog).getByText('Spending change alerts'));
+    await fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Watch this category' }));
+    await fireEvent.input(within(dialog).getByRole('spinbutton', { name: 'Minimum increase (%)' }), { target: { value: '25' } });
+    await fireEvent.submit(within(dialog).getByRole('button', { name: 'Save' }).closest('form')!);
+    await waitFor(() => expect(mocks.put).toHaveBeenCalledWith('/budgets/comparison/rules', { categoryId: 1, enabled: true, percentThreshold: 25, minimumDifference: 10 }));
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await fireEvent.change(await screen.findByRole('combobox', { name: 'Compare with' }), { target: { value: 'elapsed' } });
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/budgets/comparison?month=2026-12&mode=elapsed'));
+  });
+  it('opens the category linked from an alert and keeps comparison errors distinct from zeros', async () => {
+    const original = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((url: string) => url.startsWith('/budgets/comparison?') ? Promise.reject(new Error('Comparison unavailable')) : original(url));
+    render(BudgetTracker, { ...props(), initialCategoryId: 1 });
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Groceries');
+    await waitFor(() => expect(within(screen.getByRole('dialog')).queryByRole('status')).not.toBeInTheDocument());
+    await fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Comparison unavailable');
+    expect(screen.getByRole('button', { name: 'Previous month · Groceries' })).toBeDisabled();
+  });
+
   it.each(['normal', 'cyberpunk'])('shows one budget, remaining and advanced tag allocations in %s', async theme => {
     document.documentElement.dataset.ui = theme;
     render(BudgetTracker, props());
@@ -89,7 +170,8 @@ describe('shared budget tracking', () => {
     await waitFor(() => expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent('Connection failed'));
     await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Review copy' })).toBeInTheDocument());
-    await fireEvent.change(screen.getByLabelText('Copy from month'), { target: { value: '2026-10' } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Copy from month' }));
+    await fireEvent.click(screen.getByRole('button', { name: 'October' }));
     await waitFor(() => expect(mocks.list).toHaveBeenLastCalledWith('2026-10'));
   });
   it('does not reopen a dismissed copy dialog when its request finishes', async () => {

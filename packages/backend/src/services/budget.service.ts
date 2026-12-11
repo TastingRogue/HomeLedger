@@ -59,8 +59,8 @@ export class BudgetError extends Error {
 // ============================================
 
 export class BudgetService {
-  static getMonthActivity(userId: number, month: string, categoryId?: number) {
-    const end = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).toISOString().slice(0, 10);
+  static getMonthActivity(userId: number, month: string, categoryId?: number, until?: string, from?: string) {
+    const end = until ?? new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).toISOString().slice(0, 10);
     const effectiveCategory = sql<number>`COALESCE(${transactionSplits.categoryId}, ${transactions.categoryId})`;
     return getDb().select({ transactionId: transactions.id, splitId: transactionSplits.id, name: transactions.name,
       date: transactions.date, account: accounts.name,
@@ -68,7 +68,7 @@ export class BudgetService {
     }).from(transactions).innerJoin(accounts, eq(accounts.id, transactions.accountId))
       .leftJoin(transactionSplits, eq(transactionSplits.transactionId, transactions.id))
       .where(and(eq(transactions.userId, userId), eq(transactions.type, categoryId !== undefined && BudgetService.isIncome(categoryId) ? 'Ingreso' : 'Gasto'),
-        gte(transactions.date, `${month}-01`), lte(transactions.date, `${end}T23:59:59.999Z`),
+        gte(transactions.date, from ?? `${month}-01`), lte(transactions.date, `${end}T23:59:59.999Z`),
         categoryId === undefined ? undefined : eq(effectiveCategory, categoryId)))
       .orderBy(transactions.date, transactions.id).all().map(row => ({ ...row, amount: roundMoney(row.amount) }));
   }

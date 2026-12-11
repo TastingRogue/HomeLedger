@@ -299,6 +299,20 @@ Use budgets to compare your spending plan with recorded transactions. The Normal
 
 **Remaining** = allocations + carried-over funds − tracked spending. It is not a bank balance. Actual savings includes all expenses in the period, even categories without an allocation. Expected income is a forecast; it never creates a transaction.
 
+### Comparing months and watching changes
+
+The monthly overview includes **Previous month** and **Change** next to Actual. Click the previous amount to inspect its transactions, or the change to open six months of history. On narrow screens, these controls appear beneath each category. Historical activity works without a budget plan.
+
+The current month is compared through today in the server timezone, excluding later-dated entries from the variation. Those entries still appear in the existing monthly Actual total, with a separate **Through today** amount when needed. By default the baseline is the previous full month. Choose **Same days of previous month** for a matching elapsed-day comparison; shorter months are capped at their last day. Completed months default to full calendar months. **Choose a month** selects any baseline month; **Choose dates** accepts a range of up to one year, or a single day when both dates match. Transaction details use that same range. Future months show **Not started** rather than a misleading decrease. Individual weekly/custom plans retain their exact dates; switch to the monthly overview for calendar comparisons.
+
+A zero baseline shows **No prior amount**, never an infinite percentage. Income and expense categories remain separate. Totals use current account exchange rates, so currency-rate edits may also change historical comparisons; they do not imply a supplier changed its charge.
+
+In an expense category's history, select the **Spending change alerts** tab to opt in. Set both a minimum percentage increase and a minimum monetary difference in the instance currency. Both must be met and the previous amount must be greater than zero. The example previews the threshold before saving.
+
+Checks run on save and hourly, comparing the last completed month and current month against their preceding full months. An in-progress month only alerts once it exceeds the entire previous month's total by both thresholds. There is no alert for a reduction or an unpaid bill. One alert per category/month is maintained; subsequent edits update or clear it without resetting its read state. Disabling a category's rule clears its change alerts on evaluation. Alerts link back to that category's history, in either theme. These are in-app spending notices, not detection of incorrect bank charges or a new email/push service.
+
+The month fields use the themed calendar and open from the whole field. The copy dialog previews the selected plan's allocations, tags, alert threshold and rollover setting before review; category spending-change rules are managed separately.
+
 ### Creating or copying a plan
 
 Click **New**, enter a name, optionally forecast income, and assign amounts to income and expense categories. New monthly budgets start on the first day of the selected month. You can still choose weekly periods or a custom start date.

@@ -14,7 +14,8 @@ export type AlertType =
   | 'payment_overdue'
   | 'goal_completed'
   | 'budget_threshold'
-  | 'budget_exceeded';
+  | 'budget_exceeded'
+  | 'budget_change';
 
 export type AlertSeverity = 'warning' | 'critical' | 'info';
 

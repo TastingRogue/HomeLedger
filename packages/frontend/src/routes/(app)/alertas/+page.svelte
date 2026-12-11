@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getAlertTitle as localizedAlertTitle, getAlertMessage as localizedAlertMessage } from '#lib/utils/alert-copy.ts';
+  import { getBudgetComparisonLink, getAlertTitle as localizedAlertTitle, getAlertMessage as localizedAlertMessage } from '#lib/utils/alert-copy.ts';
   import { onMount } from 'svelte';
   import {
     listAlerts,
@@ -65,6 +65,7 @@
       color: '#f9a825',
       bgColor: '#fff8e1',
     },
+    budget_change: { label: $t('alerts.filter_budget_change'), icon: '📊', color: '#e65100', bgColor: '#fff3e0' },
     budget_exceeded: {
       label: $t('alerts.type_budget_exceeded'),
       icon: '🚨',
@@ -244,6 +245,7 @@
       <option value="payment_due">{$t('alerts.filter_payment_due')}</option>
       <option value="payment_overdue">{$t('alerts.filter_payment_overdue')}</option>
       <option value="budget_threshold">{$t('alerts.filter_budget_threshold')}</option>
+      <option value="budget_change">{$t('alerts.filter_budget_change')}</option>
       <option value="budget_exceeded">{$t('alerts.filter_budget_exceeded')}</option>
       <option value="goal_completed">{$t('alerts.filter_goal_completed')}</option>
     </select>
@@ -285,7 +287,7 @@
               <span class="alert-title">{getAlertTitle(alert)}</span>
               <span class="severity-tag {severity.className}">{severity.label}</span>
             </div>
-            <p class="alert-message">{getAlertMessage(alert)}</p>
+            <p class="alert-message">{getAlertMessage(alert)}</p>{#if getBudgetComparisonLink(alert)}<a href={getBudgetComparisonLink(alert)} onclick={e => e.stopPropagation()}>{$t('alerts.view_comparison')}</a>{/if}
             <div class="alert-footer">
               <span class="alert-time">{formatTimestamp(alert.createdAt)}</span>
               <span class="alert-type-label">{config.label}</span>

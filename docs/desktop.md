@@ -1,8 +1,8 @@
 # HomeLedger Desktop (development preview)
 
-HomeLedger Desktop runs the existing HomeLedger interface and database on your own computer. It does not need a separate server, Docker or a Node.js installation. Both themes and the language packs are shared with the web application when built from the same source revision. The published Windows preview was built from `e180175` and predates Brazilian Portuguese support; capabilities on `main` do not automatically update an existing installer.
+HomeLedger Desktop runs the existing HomeLedger interface and database on your own computer. It does not need a separate server, Docker or a Node.js installation. Both themes and the language packs are shared with the web application when built from the same source revision. The Windows preview attached to v1.6.0 includes both themes, Brazilian Portuguese and the latest budget comparisons. Updates require downloading and installing the new version.
 
-**Status:** [Windows x64 preview](https://github.com/TastingRogue/HomeLedger/releases/tag/v1.2.0), unsigned and intended for testing with synthetic data. Linux/macOS installer validation and stable-release signing remain pending. See [implementation status](DESKTOP_PLAN.md#17-registro-de-avances).
+**Status:** [Windows x64 preview](https://github.com/TastingRogue/HomeLedger/releases/tag/v1.6.0), unsigned and intended for testing with synthetic data. Linux/macOS installer validation and stable-release signing remain pending. See [implementation status](DESKTOP_PLAN.md#17-registro-de-avances).
 
 ## Target downloads
 

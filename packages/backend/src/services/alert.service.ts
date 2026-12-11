@@ -5,6 +5,7 @@ import { alerts, accounts, subscriptions, goals, budgets, budgetCategories, budg
 import { AccountService } from './account.service.js';
 import { SubscriptionService } from './subscription.service.js';
 import { WebhookService } from './webhook.service.js';
+import { BudgetComparisonService, calendarToday, shiftMonth } from './budget-comparison.service.js';
 
 /**
  * Error personalizado para operaciones del Motor de Alertas.
@@ -29,7 +30,8 @@ export type AlertType =
   | 'payment_overdue'
   | 'goal_completed'
   | 'budget_threshold'   // P4.3 Phase D: spending crossed the budget's warning %
-  | 'budget_exceeded';   // P4.3 Phase D: spending exceeded 100% of a budget line
+  | 'budget_exceeded'
+  | 'budget_change';
 
 /**
  * Severidades de alerta.
@@ -555,6 +557,47 @@ export class AlertService {
    * Ejecuta todas las evaluaciones de alertas para un usuario.
    * Útil para el scheduler (cron) y evaluaciones manuales.
    */
+  static evaluateBudgetChanges(userId: number, today = calendarToday()) {
+    const rules = BudgetComparisonService.rules(userId);
+    const existing = getDb().select().from(alerts).where(and(eq(alerts.userId, userId), eq(alerts.type, 'budget_change'))).all();
+    if (!rules.some(rule => rule.enabled)) {
+      for (const old of existing) this.removeAlertByHash(old.hash);
+      return [];
+    }
+    const month = today.slice(0, 7);
+    // Recheck existing observations after edits, including older months, without backfilling years of notifications.
+    const months = new Set([month, shiftMonth(month, -1)]);
+    for (const alert of existing) {
+      const data = alert.data as { month?: string } | null;
+      if (data?.month && /^\d{4}-\d{2}$/.test(data.month)) months.add(data.month);
+    }
+    const activeHashes = new Set<string>();
+    const created = [];
+    for (const period of months) {
+      const comparison = BudgetComparisonService.compare(userId, period, 'full', today);
+      for (const rule of rules.filter(row => row.enabled)) {
+        const row = comparison.rows.find(item => item.categoryId === rule.categoryId);
+        if (!row || row.percent === null || row.percent < rule.percentThreshold || row.difference < rule.minimumDifference) continue;
+        const hash = this.generateHash(`budget_change_${userId}_${rule.categoryId}_${period}`);
+        activeHashes.add(hash);
+        const category = getDb().select({ name: categories.name }).from(categories).where(eq(categories.id, rule.categoryId)).get();
+        const data = { ...row, categoryName: category?.name ?? '', month: period, previousMonth: comparison.previousMonth,
+          currentStart: comparison.currentStart, currentEnd: comparison.currentEnd, previousStart: comparison.previousStart,
+          previousEnd: comparison.previousEnd, inProgress: comparison.isCurrent };
+        const title = `Spending increased: ${data.categoryName}`;
+        const message = `${period}: ${row.actual}; ${comparison.previousMonth}: ${row.previous} (+${row.percent}%).`;
+        const old = existing.find(item => item.hash === hash);
+        if (old) getDb().update(alerts).set({ title, message, data }).where(eq(alerts.id, old.id)).run();
+        else {
+          const alert = this.createAlert(userId, 'budget_change', title, message, 'warning', hash, data);
+          if (alert) created.push(alert);
+        }
+      }
+    }
+    for (const old of existing) if (!activeHashes.has(old.hash)) this.removeAlertByHash(old.hash);
+    return created;
+  }
+
   static async evaluateAll(userId: number) {
     const balanceLow = await AlertService.evaluateBalanceLow(userId);
     const creditHigh = await AlertService.evaluateCreditHigh(userId);
@@ -562,6 +605,7 @@ export class AlertService {
     const paymentOverdue = AlertService.evaluatePaymentOverdue(userId);
     const goalCompleted = AlertService.evaluateGoalCompleted(userId);
     const budgetOverspend = AlertService.evaluateBudgetOverspend(userId); // P4.3 Phase D
+    const budgetChanges = AlertService.evaluateBudgetChanges(userId);
 
     return {
       balanceLow,
@@ -570,6 +614,7 @@ export class AlertService {
       paymentOverdue,
       goalCompleted,
       budgetOverspend,
+      budgetChanges,
     };
   }
 

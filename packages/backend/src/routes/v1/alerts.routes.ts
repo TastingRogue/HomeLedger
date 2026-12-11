@@ -85,7 +85,7 @@ export async function alertRoutes(app: FastifyInstance) {
 
     try {
       const result = await AlertService.evaluateAll(user.userId);
-      const total = result.balanceLow.length + result.creditHigh.length + result.paymentDue.length + result.paymentOverdue.length + result.goalCompleted.length;
+      const total = result.balanceLow.length + result.creditHigh.length + result.paymentDue.length + result.paymentOverdue.length + result.goalCompleted.length + result.budgetOverspend.length + result.budgetChanges.length;
       return reply.send({ success: true, data: { generated: total } });
     } catch {
       return reply.status(500).send({ success: false, error: { code: 'EVALUATION_ERROR', message: 'Error evaluating alerts' } });

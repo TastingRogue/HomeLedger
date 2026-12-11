@@ -1,7 +1,7 @@
 /** Keep keyboard navigation inside a budget dialog and restore its trigger. */
 export function budgetDialogFocus(node: HTMLElement) {
   const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  const focusable = () => [...node.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex="0"]')].filter(el => el.getClientRects().length > 0);
+  const focusable = () => [...node.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), summary, a[href], [tabindex="0"]')].filter(el => el.getClientRects().length > 0);
   const handle = (event: KeyboardEvent) => {
     if (event.key !== 'Tab') return;
     const controls = focusable(); const first = controls[0]; const last = controls.at(-1);

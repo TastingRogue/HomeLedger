@@ -141,6 +141,13 @@
       "when": 1796601600000,
       "tag": "0019_budget_expected_income",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796860800000,
+      "tag": "0020_budget_comparison_rules",
+      "breakpoints": true
     }
   ]
 }

@@ -5,7 +5,7 @@
 
   import { localDateString, toDatetimeLocal } from '#lib/utils/format.ts';
 
-  let { value = $bindable(), showTime = false }: { value: string; showTime?: boolean } = $props();
+  let { value = $bindable(), showTime = false, mode = 'date', label, onchange }: { value: string; showTime?: boolean; mode?: 'date' | 'month'; label?: string; onchange?: (value: string) => void } = $props();
 
   let open = $state(false);
   let viewYear = $state(new Date().getFullYear());
@@ -32,12 +32,14 @@
 
   let selectedDate = $derived.by(() => {
     if (!value) return null;
+    if (mode === 'month') return new Date(value + '-01T00:00');
     return new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? value + 'T00:00' : value);
   });
 
   let displayText = $derived.by(() => {
     if (!selectedDate) return $t('datepicker.select_date');
     const d = selectedDate;
+    if (mode === 'month') return new Intl.DateTimeFormat(localeTag, { month: 'long', year: 'numeric' }).format(d);
     const date = `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear()}`;
     if (showTime) {
       const time = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
@@ -89,23 +91,26 @@
       if (triggerEl) {
         const rect = triggerEl.getBoundingClientRect();
         const spaceBelow = window.innerHeight - rect.bottom;
+        const left = Math.max(8, Math.min(rect.left, window.innerWidth - 284));
         if (spaceBelow < 320) {
           // Open above
-          dropdownStyle = `bottom: ${window.innerHeight - rect.top + 4}px; left: ${rect.left}px;`;
+          dropdownStyle = `bottom: ${window.innerHeight - rect.top + 4}px; left: ${left}px;`;
         } else {
           // Open below
-          dropdownStyle = `top: ${rect.bottom + 4}px; left: ${rect.left}px;`;
+          dropdownStyle = `top: ${rect.bottom + 4}px; left: ${left}px;`;
         }
       }
     }
   }
 
   function prevMonth() {
+    if (mode === 'month') { viewYear--; return; }
     if (viewMonth === 0) { viewMonth = 11; viewYear--; }
     else viewMonth--;
   }
 
   function nextMonth() {
+    if (mode === 'month') { viewYear++; return; }
     if (viewMonth === 11) { viewMonth = 0; viewYear++; }
     else viewMonth++;
   }
@@ -116,15 +121,18 @@
       d.setHours(selectedDate.getHours(), selectedDate.getMinutes());
     }
     value = showTime ? toDatetimeLocal(d.toISOString()) : localDateString(d);
-    if (!showTime) open = false;
+    onchange?.(value);
+    if (!showTime) { open = false; triggerEl?.focus(); }
   }
 
   function setToday() {
     const now = new Date();
     value = showTime ? toDatetimeLocal(now.toISOString()) : localDateString(now);
+    if (mode === 'month') value = value.slice(0, 7);
     viewYear = now.getFullYear();
     viewMonth = now.getMonth();
-    if (!showTime) open = false;
+    onchange?.(value);
+    if (!showTime) { open = false; triggerEl?.focus(); }
   }
 
   function handleTimeChange(e: Event) {
@@ -142,10 +150,11 @@
   });
 </script>
 
-<svelte:window on:keydown={(e) => { if (e.key === 'Escape') open = false; }} />
 
-<div class="datepicker" class:open>
-  <button class="dp-trigger" onclick={toggle} type="button" bind:this={triggerEl}>
+
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="datepicker" class:open onkeydown={e => { if (e.key === 'Escape' && open) { e.stopPropagation(); open = false; triggerEl?.focus(); } }}>
+  <button class="dp-trigger" onclick={toggle} type="button" aria-label={label} aria-expanded={open} bind:this={triggerEl}>
     <span class="dp-text">{displayText}</span>
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
   </button>
@@ -154,11 +163,12 @@
     <div class="dp-backdrop" onclick={() => open = false} role="presentation"></div>
     <div class="dp-dropdown" style={dropdownStyle}>
       <div class="dp-nav">
-        <button type="button" onclick={prevMonth} class="dp-nav-btn">‹</button>
-        <span class="dp-month-label">{monthNames[viewMonth]} {viewYear}</span>
-        <button type="button" onclick={nextMonth} class="dp-nav-btn">›</button>
+        <button type="button" onclick={prevMonth} aria-label={$t(mode === 'month' ? 'datepicker.previous_year' : 'budgets.previous_month')} class="dp-nav-btn">‹</button>
+        <span class="dp-month-label">{mode === 'date' ? monthNames[viewMonth] : ''} {viewYear}</span>
+        <button type="button" onclick={nextMonth} aria-label={$t(mode === 'month' ? 'datepicker.next_year' : 'budgets.next_month')} class="dp-nav-btn">›</button>
       </div>
 
+      {#if mode === 'month'}<div class="dp-month-grid">{#each monthNames as name, index}<button type="button" class="dp-day" class:selected={value === `${viewYear}-${String(index + 1).padStart(2, '0')}`} onclick={() => { value = `${viewYear}-${String(index + 1).padStart(2, '0')}`; onchange?.(value); open = false; triggerEl?.focus(); }}>{name}</button>{/each}</div>{:else}
       <div class="dp-grid">
         {#each dayNames as day}
           <span class="dp-day-name">{day}</span>
@@ -177,6 +187,7 @@
         {/each}
       </div>
 
+      {/if}
       {#if showTime}
         <div class="dp-time">
           <label>{$t('datepicker.time')}
@@ -206,10 +217,10 @@
   .datepicker.open .dp-trigger { border-color: var(--accent-purple); }
   .dp-text { flex: 1; text-align: left; }
 
-  .dp-backdrop { position: fixed; inset: 0; z-index: 1099; }
+  .dp-backdrop { position: fixed; inset: 0; z-index: 1199; }
 
   .dp-dropdown {
-    position: fixed; z-index: 1100;
+    position: fixed; z-index: 1200;
     background: var(--bg-card); border: 1px solid var(--border-default);
     border-radius: var(--radius-md); padding: 0.75rem;
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); min-width: 260px;
@@ -220,6 +231,7 @@
   .dp-nav-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
   .dp-month-label { font-size: 0.8rem; font-weight: 600; color: var(--text-primary); }
 
+  .dp-month-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.4rem; max-width:260px; } .dp-month-grid .dp-day { min-height:40px; }
   .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
   .dp-day-name { font-size: 0.6rem; font-weight: 600; color: var(--text-muted); text-align: center; padding: 0.25rem 0; }
 

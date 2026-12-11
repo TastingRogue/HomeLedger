@@ -121,6 +121,7 @@ function daysFromToday(days: number): string {
 describe('AlertService', () => {
   beforeEach(() => {
     setupTestDb();
+    vi.spyOn(connectionModule, 'getSqlite').mockReturnValue(sqlite);
     vi.spyOn(connectionModule, 'getDb').mockReturnValue(testDb as any);
   });
 
