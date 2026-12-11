@@ -62,7 +62,7 @@ The **sidebar** on the left groups all pages into four sections:
 | **Navigation** | Dashboard, Search, Accounts, Transactions, Transfers, Subscriptions |
 | **Planning** | Goals, Budgets, Loans |
 | **Analysis** | Categories, Rules, Reports, Net Worth, Receipts, Alerts |
-| **Configuration** | Settings, Data & Import |
+| **Configuration** | Settings, Import bank file, Backups |
 
 On **mobile**, the sidebar collapses behind a hamburger (☰) button. A **floating
 "+" button** (bottom-right) is always visible and opens the [Quick Register](#19-quick-register)
@@ -91,13 +91,15 @@ Your financial home. Everything updates in real time as you add data.
 | **Available** | Total across checking and savings accounts |
 | **Monthly Income** | Sum of income transactions this month (% change vs. last month) |
 | **Monthly Expenses** | Sum of expense transactions this month (% change vs. last month) |
-| **Budget Remaining** | Allocated minus spent across active budgets; or income minus expenses if no budgets exist |
+| **Budget Remaining** | This month’s allocations plus rollover minus spending, using the All Categories overview (transactions counted once) |
 
 ### Charts
 
-- **Income vs. Expenses** — bar/combo chart. Use the period selector
-  (Today / Week / Month) to zoom in. "Today" groups by hour, "week" by weekday,
-  "month" by day.
+- **Cash flow** — cumulative income and expenses through today. Today groups
+  by hour, week by weekday, and month by day. In the monthly view, enable
+  **Forecast (dotted)** for future recorded transactions and upcoming subscription
+  payments, or **Previous month (dashed)** to compare totals by day of month.
+  Forecasts are estimates, not posted transactions; account exchange rates apply.
 - **Expenses by Category** — doughnut chart with its own period selector.
 
 ### Quick Actions
@@ -501,7 +503,7 @@ Import bank statements to bulk-add transactions.
 
 ### Supported Formats
 
-CSV, XLSX, OFX, QIF, JSON — with built-in parsers for **BBVA**, **Santander**,
+CSV, XLSX, XLS, OFX, QIF — with built-in parsers for **BBVA**, **Santander**,
 and **Nu Mexico**. A generic parser handles standard CSV layouts.
 
 ### Import Flow
@@ -609,6 +611,11 @@ page, or bookmark `/registro-rapido`.
 
 ## 20. Backup & Restore
 
+Open **Backups** from the sidebar in either theme. **My data · JSON** downloads
+or restores your own finances and receipt files. Administrators also see
+**All users · Database** for scheduled copies and whole-database recovery.
+Bank transaction uploads are separate under **Import bank file**.
+
 ### JSON Export / Import (per user)
 
 - **Export**: download your full data as a JSON file (accounts, transactions,
@@ -629,9 +636,11 @@ Admins can manage gzip snapshots of the entire SQLite database:
 - **Restore** — replaces the database for ALL users (destructive). Use with
   care.
 - **Download** a snapshot, or **Delete** selected/all listed snapshots after confirmation.
-- In **Settings → Backups**, enable or disable automation, choose hourly, daily (03:00), weekly (Sunday 03:00), or monthly (day 1, 03:00), and set retention (1–365 snapshots). The displayed timezone is used. Saved settings override the environment defaults; custom cron schedules still use `BACKUP_CRON`.
+- In **Backups → All users · Database**, enable or disable automation, choose hourly, daily (03:00), weekly (Sunday 03:00), or monthly (day 1, 03:00), and set retention (1–365 snapshots). The displayed timezone is used. Saved settings override the environment defaults; custom cron schedules still use `BACKUP_CRON`.
 - Snapshots contain the database for all users, **not attachment files**. Back up the whole data volume for disaster recovery. Portable JSON exports include the exporting user’s supported attachments.
 - An external backup tool can fetch `GET /api/v1/backup/snapshots` and download each listed file from `GET /api/v1/backup/snapshots/{name}/download` using an admin API key with `read:*`. Store the key as a secret and use HTTPS for remote access. This is a pull API, not an FTP or cloud-upload integration.
+
+To restore a downloaded `.db.gz`, open **Backups → All users · Database → Restore from file**. Select the file (maximum 64 MiB compressed); HomeLedger validates its integrity and compatibility and shows the user and account counts. No live data changes at this stage. Type `RESTORE` and confirm to replace the database. Canceling keeps the uploaded copy in the list. After restoring, use the users and passwords from the backup. Receipt files must be recovered separately.
 
 ---
 
@@ -648,7 +657,7 @@ Open **Settings** from the sidebar (gear icon).
 
 ### Data Tab
 
-- Links to the [Import](#15-bank-import) page and shows database info (SQLite,
+- Links to the [Backups](#20-backup--restore) page and shows database info (SQLite,
   version).
 
 ---

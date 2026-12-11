@@ -39,6 +39,22 @@ describe('backup controls', () => {
       expect(result.json().data.cron).toBe(getBackupCron());
     } finally { await app.close(); }
   });
+  it('accepts a multipart upload only for admins and never restores on upload', async () => {
+    const upload = vi.spyOn(SnapshotService, 'uploadSnapshot').mockResolvedValue({ snapshot: { name: 'homeledger-upload-test.db.gz', size: 4, createdAt: new Date().toISOString() }, users: 2, accounts: 3 });
+    const restore = vi.spyOn(SnapshotService, 'restoreSnapshot');
+    const payload = Buffer.from('--boundary\r\nContent-Disposition: form-data; name="file"; filename="download.db.gz"\r\nContent-Type: application/gzip\r\n\r\ndata\r\n--boundary--\r\n');
+    for (const role of ['user', 'admin']) {
+      const app = await appFor(role);
+      try {
+        const response = await app.inject({ method: 'POST', url: '/backup/snapshots/upload', headers: { 'content-type': 'multipart/form-data; boundary=boundary' }, payload });
+        expect(response.statusCode).toBe(role === 'admin' ? 201 : 403);
+        if (role === 'user') expect(upload).not.toHaveBeenCalled();
+        else expect(response.json().data.users).toBe(2);
+      } finally { await app.close(); }
+    }
+    expect(upload).toHaveBeenCalledWith(Buffer.from('data'));
+    expect(restore).not.toHaveBeenCalled();
+  });
   it('downloads a snapshot and deletes only confirmed selected files', async () => {
     const name = 'homeledger-test.db.gz';
     fs.writeFileSync(path.join(dir, 'backups', name), 'snapshot');
@@ -61,6 +77,43 @@ describe('backup controls', () => {
     expect(() => SnapshotService.deleteSnapshots([name, '../homeledger-other.db.gz'])).toThrow();
     expect(() => SnapshotService.snapshotPath('homeledger-..-test.db.gz')).toThrow();
     expect(SnapshotService.listSnapshots()).toHaveLength(1);
+  });
+  it('creates a real compressed snapshot and cleans up temporary files', async () => {
+    sqlite.exec('CREATE TABLE example (id INTEGER); INSERT INTO example VALUES (1)');
+    const app = await appFor();
+    try {
+      const result = await app.inject({ method: 'POST', url: '/backup/snapshots' });
+      expect(result.statusCode).toBe(201);
+      expect(fs.readdirSync(path.join(dir, 'backups'))).toEqual([result.json().data.snapshot.name]);
+    } finally { await app.close(); }
+  });
+  it.each(['EACCES', 'EPERM', 'EROFS', 'SQLITE_CANTOPEN'])('explains %s backup storage failures', async code => {
+    vi.spyOn(sqlite, 'backup').mockRejectedValueOnce(Object.assign(new Error('cannot open'), { code }));
+    const app = await appFor();
+    try {
+      const result = await app.inject({ method: 'POST', url: '/backup/snapshots' });
+      expect(result.statusCode).toBe(503);
+      expect(result.json().error.code).toBe('SNAPSHOT_STORAGE_ACCESS');
+      expect(fs.readdirSync(path.join(dir, 'backups'))).toEqual([]);
+    } finally { await app.close(); }
+  });
+  it('explains delete permission failures and preserves the selected snapshot', async () => {
+    const name = 'homeledger-test.db.gz';
+    fs.writeFileSync(path.join(dir, 'backups', name), 'snapshot');
+    vi.spyOn(fs, 'unlinkSync').mockImplementationOnce(() => { throw Object.assign(new Error('denied'), { code: 'EACCES' }); });
+    const app = await appFor();
+    try {
+      const result = await app.inject({ method: 'POST', url: '/backup/snapshots/delete', payload: { confirmed: true, names: [name] } });
+      expect(result.statusCode).toBe(503);
+      expect(result.json().error.code).toBe('SNAPSHOT_STORAGE_ACCESS');
+      expect(fs.existsSync(path.join(dir, 'backups', name))).toBe(true);
+    } finally { await app.close(); }
+  });
+  it('removes both staging files if the final rename fails', async () => {
+    sqlite.exec('CREATE TABLE example (id INTEGER)');
+    vi.spyOn(fs, 'renameSync').mockImplementationOnce(() => { throw Object.assign(new Error('full'), { code: 'ENOSPC' }); });
+    await expect(SnapshotService.createSnapshot()).rejects.toMatchObject({ code: 'SNAPSHOT_STORAGE_FULL' });
+    expect(fs.readdirSync(path.join(dir, 'backups'))).toEqual([]);
   });
   it('denies non-admin schedule, download and deletion requests', async () => {
     const app = await appFor('user');

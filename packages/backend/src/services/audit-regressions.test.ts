@@ -402,6 +402,24 @@ describe('restore regression coverage', () => {
     await expect(SnapshotService.restoreSnapshot(name)).rejects.toThrow();
     expect(connection.getSqlite().prepare('SELECT id FROM users').all()).toEqual([{ id: userId }]);
   });
+  it('uploads a downloaded backup without replacing data, then restores it after confirmation', async () => {
+    const snapshot = await SnapshotService.createSnapshot();
+    const bytes = fs.readFileSync(path.join(directory, 'backups', snapshot.name));
+    fs.unlinkSync(path.join(directory, 'backups', snapshot.name));
+    connection.getSqlite().prepare("UPDATE users SET name='Before upload' WHERE id=?").run(userId);
+    const uploaded = await SnapshotService.uploadSnapshot(bytes);
+    expect(uploaded.users).toBe(1);
+    expect(uploaded.accounts).toBe(2);
+    expect(connection.getSqlite().prepare('SELECT name FROM users').get()).toEqual({ name: 'Before upload' });
+    await SnapshotService.restoreSnapshot(uploaded.snapshot.name);
+    expect(connection.getSqlite().prepare('SELECT name FROM users').get()).toEqual({ name: 'Audit' });
+    expect(fs.existsSync(path.join(directory, 'homeledger.db.pre-restore'))).toBe(true);
+  });
+  it.each([Buffer.from('not gzip'), gzipSync(Buffer.from('not SQLite')), gzipSync(Buffer.from('SQLite format 3\0broken'))])('rejects corrupt uploads and leaves live data unchanged', async bytes => {
+    await expect(SnapshotService.uploadSnapshot(bytes)).rejects.toMatchObject({ code: 'INVALID_SNAPSHOT_CONTENT' });
+    expect(connection.getSqlite().prepare('SELECT name FROM users').get()).toEqual({ name: 'Audit' });
+    expect(SnapshotService.listSnapshots()).toEqual([]);
+  });
   it('restores a validated snapshot and retains a safety copy', async () => {
     const snapshot = await SnapshotService.createSnapshot();
     connection.getSqlite().prepare("UPDATE users SET name='After snapshot' WHERE id=?").run(userId);

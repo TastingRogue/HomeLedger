@@ -61,7 +61,7 @@ La **barra lateral** de la izquierda agrupa todas las páginas en cuatro seccion
 | **Navegación** | Panel, Buscar, Cuentas, Transacciones, Transferencias, Suscripciones |
 | **Planeación** | Metas, Presupuestos, Préstamos |
 | **Análisis** | Categorías, Reglas, Reportes, Patrimonio, Recibos, Alertas |
-| **Configuración** | Ajustes, Datos e Importar |
+| **Configuración** | Ajustes, Importar archivo bancario, Respaldos |
 
 En **móvil**, la barra lateral se oculta tras un botón de menú (☰). Un **botón
 flotante "+"** (abajo a la derecha) está siempre visible y abre la pantalla de
@@ -91,13 +91,16 @@ Tu inicio financiero. Todo se actualiza en tiempo real conforme agregas datos.
 | **Disponible** | Total en cuentas de cheques y ahorro |
 | **Ingresos del mes** | Suma de ingresos de este mes (% de cambio vs. el mes anterior) |
 | **Gastos del mes** | Suma de gastos de este mes (% de cambio vs. el mes anterior) |
-| **Presupuesto restante** | Asignado menos gastado en presupuestos activos; o ingresos menos gastos si no hay presupuestos |
+| **Presupuesto restante** | Asignaciones del mes más saldo acumulado menos gastos, según el resumen de todas las categorías (cada transacción se cuenta una vez) |
 
 ### Gráficas
 
-- **Ingresos vs. Gastos** — gráfica de barras. Usa el selector de periodo
-  (Hoy / Semana / Mes). "Hoy" agrupa por hora, "semana" por día de la semana,
-  "mes" por día.
+- **Flujo de efectivo** — ingresos y gastos acumulados hasta hoy. Hoy agrupa
+  por hora, semana por día de la semana y mes por día. En la vista mensual,
+  activa **Proyección (puntos)** para ver registros futuros y suscripciones
+  programadas, o **Mes anterior (guiones)** para comparar por día del mes.
+  La proyección es una estimación, no un gasto registrado; se aplican los tipos
+  de cambio de las cuentas.
 - **Gastos por categoría** — gráfica de dona con su propio selector de periodo.
 
 ### Acciones rápidas
@@ -512,7 +515,7 @@ Importa estados de cuenta para agregar transacciones en lote.
 
 ### Formatos soportados
 
-CSV, XLSX, OFX, QIF, JSON — con analizadores integrados para **BBVA**,
+CSV, XLSX, XLS, OFX, QIF — con analizadores integrados para **BBVA**,
 **Santander** y **Nu México**. Un analizador genérico maneja formatos CSV
 estándar.
 
@@ -626,6 +629,12 @@ todas las páginas, o guarda `/registro-rapido` en favoritos.
 
 ## 20. Respaldo y restauración
 
+Abre **Respaldos** desde el menú lateral de cualquiera de los temas.
+**Mis datos · JSON** descarga o restaura tus finanzas y archivos de recibos.
+Los administradores también ven **Todos los usuarios · Base de datos** para
+copias automáticas y recuperación de la base completa. Los movimientos
+bancarios se cargan por separado en **Importar archivo bancario**.
+
 ### Exportar / importar JSON (por usuario)
 
 - **Exportar**: descarga todos tus datos como un archivo JSON (cuentas,
@@ -647,9 +656,11 @@ Los administradores pueden gestionar instantáneas gzip de toda la base SQLite:
 - **Restaurar** — reemplaza la base de datos para TODOS los usuarios
   (destructivo). Úsalo con cuidado.
 - **Descargar** una instantánea o **Eliminar** una o todas las listadas tras confirmar.
-- En **Configuración → Respaldos**, activa la automatización, elige cada hora, diariamente (03:00), semanalmente (domingo 03:00) o mensualmente (día 1 a las 03:00), y conserva entre 1 y 365 instantáneas. Se utiliza la zona horaria mostrada. La configuración guardada sustituye los valores del entorno; los cron personalizados siguen usando `BACKUP_CRON`.
+- En **Respaldos → Todos los usuarios · Base de datos**, activa la automatización, elige cada hora, diariamente (03:00), semanalmente (domingo 03:00) o mensualmente (día 1 a las 03:00), y conserva entre 1 y 365 instantáneas. Se utiliza la zona horaria mostrada. La configuración guardada sustituye los valores del entorno; los cron personalizados siguen usando `BACKUP_CRON`.
 - Las instantáneas incluyen la base de todos los usuarios, **no los archivos adjuntos**. Respalda el volumen completo para recuperación total. La exportación JSON incluye los adjuntos compatibles del usuario que exporta.
 - Un sistema externo puede consultar `GET /api/v1/backup/snapshots` y descargar cada archivo mediante `GET /api/v1/backup/snapshots/{name}/download`, con una clave API de administrador y permiso `read:*`. Guarda la clave como secreto y utiliza HTTPS para acceso remoto. Esta API permite descargar; no envía archivos a FTP o servicios cloud.
+
+Para restaurar un `.db.gz` descargado, abre **Respaldos → Todos los usuarios · Base de datos → Restaurar desde archivo**. Selecciona el archivo (máximo 64 MiB comprimido); HomeLedger verifica su integridad y compatibilidad y muestra el número de usuarios y cuentas. Aún no se reemplazan datos. Escribe `RESTORE` y confirma para restaurar. Si cancelas, la copia cargada queda en la lista. Después de restaurar, utiliza los usuarios y contraseñas del respaldo. Los archivos de recibos se recuperan por separado.
 
 ---
 
@@ -666,7 +677,7 @@ Abre **Ajustes** desde la barra lateral (ícono de engrane).
 
 ### Pestaña Datos
 
-- Enlaces a la página de [Importar](#15-importar-del-banco) y muestra información
+- Enlaces a la página de [Respaldos](#20-respaldo-y-restauración) y muestra información
   de la base de datos (SQLite, versión).
 
 ---

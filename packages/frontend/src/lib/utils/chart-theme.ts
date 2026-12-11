@@ -43,22 +43,24 @@ export function createThemePalette<T extends ChartType = ChartType>(): Plugin<T>
 }
 
 /** Canvas colors do not inherit CSS; update chart chrome when either theme changes. */
-export function watchChartTheme(chart: Chart): () => void {
+export function watchChartTheme<T extends ChartType, TData, TLabel>(chart: Chart<T, TData, TLabel>): () => void {
   const apply = () => {
     if (chart.canvas === null || (chart.canvas && !chart.canvas.isConnected)) return;
     const css = getComputedStyle(document.documentElement);
     const token = (name: string) => css.getPropertyValue(name).trim();
-    chart.options.color = token('--text-secondary');
-    const tooltip = chart.options.plugins?.tooltip;
+    // Only shared chart chrome is changed here, independent of dataset geometry.
+    const options = chart.options as Chart['options'];
+    options.color = token('--text-secondary');
+    const tooltip = options.plugins?.tooltip;
     if (tooltip) {
       tooltip.backgroundColor = token('--bg-elevated');
       tooltip.borderColor = token('--border-default');
       tooltip.titleColor = token('--text-primary');
       tooltip.bodyColor = token('--text-primary');
     }
-    const legend = chart.options.plugins?.legend;
+    const legend = options.plugins?.legend;
     if (legend?.labels) legend.labels.color = token('--text-secondary');
-    for (const scale of Object.values(chart.options.scales ?? {})) {
+    for (const scale of Object.values(options.scales ?? {})) {
       if (scale?.ticks) scale.ticks.color = token('--text-muted');
       if (scale?.grid) scale.grid.color = token('--border-subtle');
     }

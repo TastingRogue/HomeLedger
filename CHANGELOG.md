@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-11
+
+### Added
+
+- Cumulative income and expense lines on the Dashboard, with optional dotted forecasts from future transactions and scheduled subscriptions, and dashed previous-month comparisons (#38).
+- Restore downloaded `.db.gz` backups directly from the app, with integrity and compatibility checks, user/account counts and explicit confirmation before replacing all users' data.
+
+### Improved
+
+- One Backups destination for personal JSON exports/restores and administrator database snapshots; bank-file imports remain separate, and the duplicate Settings tab is removed.
+- Clearer backup scope, scheduling and restoration guidance in English, Spanish and Brazilian Portuguese.
+
+### Fixed
+
+- Dashboard budget totals now use the all-categories monthly overview, including rollover and overspending (#39).
+- Docker startup prepares backup-directory ownership for bind mounts while the application runs as a non-root user; storage errors are actionable (#40).
+- About and backup metadata read the packaged application version instead of a stale hard-coded value (#41).
+
 ## [1.6.0] - 2026-12-10
 
 ### Added

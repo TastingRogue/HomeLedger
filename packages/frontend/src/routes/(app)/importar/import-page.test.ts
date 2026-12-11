@@ -18,7 +18,6 @@ vi.mock('#lib/api/imports.ts', () => ({
 }));
 
 const payload = { version: '1.2.0', exportedAt: '2026-11-04T12:00:00Z', data: { accounts: [], transactions: [] } };
-const preview: ImportPreview = { version: '1.2.0', exportedAt: payload.exportedAt, backupCounts: {}, currentCounts: {}, warnings: [] };
 function jsonFile(value: unknown = payload, name = 'test-backup.json') {
   const file = new File([JSON.stringify(value)], name, { type: 'application/json' });
   Object.defineProperty(file, 'text', { value: async () => JSON.stringify(value) });
@@ -30,7 +29,7 @@ function deferredPreview<T = ImportPreview>() {
   return { promise, resolve };
 }
 
-describe('JSON restore review', () => {
+describe('bank import and backup separation', () => {
   beforeEach(() => {
     preferences.set({ locale: 'en', currency: 'MXN' });
     previewBackup.mockReset();
@@ -38,52 +37,15 @@ describe('JSON restore review', () => {
     bank.upload.mockReset(); bank.preview.mockReset(); bank.confirm.mockReset();
   });
 
-  it('warns about replacement and waits for server validation before enabling restore', async () => {
-    const pending = deferredPreview();
-    previewBackup.mockReturnValue(pending.promise);
-    const { container } = render(ImportPage);
-    const input = container.querySelector('input[type=file]') as HTMLInputElement;
-    await fireEvent.change(input, { target: { files: [jsonFile()] } });
-    expect(await screen.findByRole('alert')).toHaveTextContent('All your current data will be replaced.');
-    const restore = screen.getByRole('button', { name: 'Import Backup' });
-    expect(restore).toBeDisabled();
-    expect(apiPost).not.toHaveBeenCalled();
-    pending.resolve(preview);
-    await waitFor(() => expect(restore).toBeEnabled());
-    expect(screen.getByText('📊 Content summary')).toBeInTheDocument();
-    expect(screen.getByText('Version')).toBeInTheDocument();
-    expect(screen.queryByText('Resumen del contenido')).not.toBeInTheDocument();
-    await fireEvent.click(restore);
-    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/backup/import', { backup: payload, confirmed: true }));
-  });
-
-  it('blocks restoration when server validation fails', async () => {
-    previewBackup.mockRejectedValue(new Error('Unsupported backup version'));
+  it('directs JSON backups to the single backup center without importing them', async () => {
     const { container } = render(ImportPage);
     await fireEvent.change(container.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [jsonFile()] } });
-    expect(await screen.findByText('Unsupported backup version')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Import Backup' })).toBeDisabled();
+    expect(await screen.findByText('This is a JSON backup. Open Backups to preview and restore it safely.')).toBeVisible();
+    expect(screen.getByRole('link', { name: /Open Backups/ })).toHaveAttribute('href', '/respaldo');
     expect(apiPost).not.toHaveBeenCalled();
-  });
-
-  it('does not let an earlier file validation authorize a newly selected file', async () => {
-    const first = deferredPreview(), second = deferredPreview();
-    previewBackup.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-    const { container } = render(ImportPage);
-    const input = container.querySelector('input[type=file]') as HTMLInputElement;
-    await fireEvent.change(input, { target: { files: [jsonFile(payload, 'first.json')] } });
-    await waitFor(() => expect(previewBackup).toHaveBeenCalledTimes(1));
-    await fireEvent.click(screen.getByRole('button', { name: 'Change' }));
-    const secondPayload = { ...payload, data: { accounts: [{ id: 2 }], transactions: [] } };
-    await fireEvent.change(container.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [jsonFile(secondPayload, 'second.json')] } });
-    await waitFor(() => expect(previewBackup).toHaveBeenCalledTimes(2));
-    first.resolve(preview);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Import Backup' })).toBeDisabled());
-    expect(apiPost).not.toHaveBeenCalled();
-    second.resolve(preview);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Import Backup' })).toBeEnabled());
-    await fireEvent.click(screen.getByRole('button', { name: 'Import Backup' }));
-    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/backup/import', { backup: secondPayload, confirmed: true }));
+    expect(previewBackup).not.toHaveBeenCalled();
+    expect(bank.upload).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument();
   });
 
   it('ignores a stale bank preview and confirms only the current file session', async () => {

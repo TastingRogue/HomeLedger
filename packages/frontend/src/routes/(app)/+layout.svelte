@@ -98,7 +98,8 @@
       color: 'var(--text-muted)',
       items: [
         { href: '/configuracion', label: $t('nav.settings'), icon: 'settings' },
-        { href: '/importar', label: $t('nav.data'), icon: 'save' },
+        { href: '/importar', label: $t('nav.import'), icon: 'upload' },
+        { href: '/respaldo', label: $t('nav.backups'), icon: 'save' },
       ],
     },
   ]);

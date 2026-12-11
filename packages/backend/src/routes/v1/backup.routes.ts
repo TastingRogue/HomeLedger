@@ -5,6 +5,7 @@ import { SnapshotService, SnapshotError } from '../../services/snapshot.service.
 import { requireRole } from '../../middleware/auth.middleware.js';
 import type { TokenPayload } from '../../services/auth.service.js';
 import fs from 'node:fs';
+import multipart from '@fastify/multipart';
 import { z } from 'zod';
 import { getBackupSchedule, saveBackupSchedule, getBackupCron } from '../../config/backup.js';
 import { startBackupJob } from '../../scheduler/backup.job.js';
@@ -37,6 +38,16 @@ function handleBackupError(error: BackupError, reply: FastifyReply): FastifyRepl
  * Requirements: 13.3, 13.4
  */
 export async function backupRoutes(app: FastifyInstance): Promise<void> {
+  await app.register(multipart, { limits: { fileSize: 64 * 1024 * 1024, files: 1, fields: 0, parts: 1 } });
+  app.post('/snapshots/upload', { preHandler: [requireRole(['admin'])] }, async (request, reply) => {
+    const file = await request.file();
+    if (!file || !file.filename.toLowerCase().endsWith('.db.gz')) {
+      throw new SnapshotError('Choose a HomeLedger .db.gz backup.', 'INVALID_SNAPSHOT_CONTENT');
+    }
+    const bytes = await file.toBuffer();
+    const result = await SnapshotService.uploadSnapshot(bytes);
+    return reply.status(201).send({ success: true, data: result });
+  });
   app.get('/schedule', { preHandler: [requireRole(['admin'])] }, async () => ({ success: true, data: { ...getBackupSchedule(), cron: getBackupCron(), timezone: getTimezone() } }));
   app.put('/schedule', { preHandler: [requireRole(['admin'])] }, async request => {
     const schedule = z.object({ enabled: z.boolean(), frequency: z.enum(['hourly', 'daily', 'weekly', 'monthly', 'custom']), retention: z.number().int().min(1).max(365) }).parse(request.body);
@@ -54,7 +65,8 @@ export async function backupRoutes(app: FastifyInstance): Promise<void> {
     return { success: true, data: { deleted: SnapshotService.deleteSnapshots(names) } };
   });
   app.setErrorHandler((error, _request, reply) => {
-    if (error instanceof SnapshotError) return reply.status(error.code === 'SNAPSHOT_NOT_FOUND' ? 404 : 400).send({ success: false, error: { code: error.code, message: error.message } });
+    if (error instanceof Error && 'code' in error && error.code === 'FST_REQ_FILE_TOO_LARGE') return reply.status(413).send({ success: false, error: { code: 'SNAPSHOT_UPLOAD_TOO_LARGE', message: 'Maximum upload size is 64 MiB.' } });
+    if (error instanceof SnapshotError) return reply.status(error.code.startsWith('SNAPSHOT_STORAGE_') ? 503 : error.code === 'SNAPSHOT_NOT_FOUND' ? 404 : 400).send({ success: false, error: { code: error.code, message: error.message } });
     if (error instanceof Error && 'code' in error && error.code === 'FST_ERR_CTP_BODY_TOO_LARGE') {
       return handleBackupError(new BackupError('El respaldo JSON supera el límite de 32 MiB. Use un respaldo completo del volumen.', 'BACKUP_TOO_LARGE'), reply);
     }

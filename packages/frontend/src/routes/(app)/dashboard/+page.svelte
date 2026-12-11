@@ -5,9 +5,13 @@
   let dashboardAlerts = $state<AlertData[]>([]);
   import { accountSummary, allTransactions, inBaseCurrency } from "#lib/utils/financial-data.ts";
   import { getViewCharts } from '#lib/themes/view-actions.ts';
-  import { dashboardSeries, dashboardCategories } from '#lib/utils/dashboard-period.ts';
+  import { dashboardCategories } from '#lib/utils/dashboard-period.ts';
   const viewCharts=getViewCharts();
-  const CashFlow=viewCharts?.cashFlow;
+  import { dashboardCashFlow } from '#lib/utils/dashboard-cash-flow.ts';
+  import type { BudgetWithProgress } from '@homeledger/shared';
+  import CashFlowChart from '#lib/components/CashFlowChart.svelte';
+  let showForecast = $state(true);
+  let showPrevious = $state(false);
   const chartMoney=(value:number)=>viewCharts?new Intl.NumberFormat(getIntlTag($preferences.locale),{style:'currency',currency:$preferences.currency,currencyDisplay:'narrowSymbol',minimumFractionDigits:0,maximumFractionDigits:2}).format(value):formatCurrency(value);
   import { onMount } from 'svelte';
   import { apiGet, apiPost, apiPut, apiDelete } from '#lib/api/client.ts';
@@ -15,9 +19,7 @@
   import { createGoal, type GoalType } from '#lib/api/goals.ts';
   import { uploadAttachment, downloadAttachment as apiDownloadAttachment } from '#lib/api/attachments.ts';
   import { formatCurrency, formatDateShort, formatDaysRemaining, toDatetimeLocal } from '#lib/utils/format.ts';
-  import BarChart from '#lib/components/BarChart.svelte';
   import DoughnutChart from '#lib/components/DoughnutChart.svelte';
-  import ComboChart from '#lib/components/ComboChart.svelte';
   import Dropdown from '#lib/components/Dropdown.svelte';
   import DatePicker from '#lib/components/DatePicker.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -51,7 +53,7 @@
   let categories: Category[] = $state([]);
   let trends: TrendEntry[] = $state([]);
   let transfers: TransferData[] = $state([]);
-  let budgets: { name: string; categories: { categoryId: number; allocated: number; spent: number; remaining: number }[]; totalAllocated: number; totalSpent: number; percentUsed: number }[] = $state([]);
+  let budgetOverview: BudgetWithProgress | null = $state(null);
 
   // Quick Transaction Modal
   let showQuickModal = $state(false);
@@ -155,14 +157,12 @@
   let savings = $derived(totalIncome - totalExpenses);
   let activeGoals = $derived(goals.filter(g => g.status === 'Activa'));
 
-  // Budget remaining: sum of all budgets (allocated - spent), fallback to income - expenses
-  let budgetTotalAllocated = $derived(budgets.reduce((s, b) => s + (b.totalAllocated ?? 0), 0));
-  let budgetTotalSpent = $derived(budgets.reduce((s, b) => s + (b.totalSpent ?? 0), 0));
-  let budgetRemaining = $derived(budgets.length > 0 ? budgetTotalAllocated - budgetTotalSpent : savings);
-  let budgetPct = $derived(budgets.length > 0
-    ? (budgetTotalAllocated > 0 ? Math.round(((budgetTotalAllocated - budgetTotalSpent) / budgetTotalAllocated) * 100) : 0)
-    : (totalIncome > 0 ? Math.round(((totalIncome - totalExpenses) / totalIncome) * 100) : 0)
-  );
+  // Use the same monthly overview as Budgets: actual spending is counted once.
+  let budgetTotalAllocated = $derived.by(() => budgetOverview?.totalAllocated ?? 0);
+  let budgetAvailable = $derived.by(() => budgetTotalAllocated + [...(budgetOverview?.categories ?? []), ...(budgetOverview?.tags ?? [])].reduce((sum, row) => sum + row.rollover, 0));
+  let budgetRemaining = $derived.by(() => budgetAvailable - (budgetOverview?.totalSpent ?? 0));
+  let budgetPct = $derived.by(() => budgetAvailable > 0 ? Math.round(budgetRemaining / budgetAvailable * 100) : 0);
+  let budgetCategories = $derived.by(() => (budgetOverview?.categories ?? []).filter(row => categories.find(c => c.id === row.categoryId)?.type !== 'Ingreso' && (row.allocated !== 0 || row.spent !== 0 || row.rollover !== 0)).sort((a, b) => b.spent - a.spent));
 
   // Previous month comparison from trends data
   let prevMonthIncome = $derived.by(() => {
@@ -224,13 +224,22 @@
   });
 
   // Chart data filtered by period
-  const periodSeries=$derived(dashboardSeries(inBaseCurrency(transactions,accounts),chartPeriod));
-  const chartIncomeData=$derived(periodSeries.income);
-  const chartExpenseData=$derived(periodSeries.expenses);
+  const flow = $derived(dashboardCashFlow(inBaseCurrency(transactions, accounts), inBaseCurrency(calendar, accounts).map(sub => ({ ...sub, type: categories.find(c => c.id === sub.categoryId)?.type === 'Ingreso' ? 'Ingreso' : 'Gasto' })), chartPeriod));
+  let periodIncome = $derived(flow.totalIncome);
+  let periodExpenses = $derived(flow.totalExpenses);
+  const flowDatasets = $derived([
+    { label: $t('dashboard.income'), data: flow.income, borderColor: '#28bfa7' },
+    { label: $t('dashboard.expenses'), data: flow.expenses, borderColor: '#ff6068' },
+    ...(chartPeriod === 'month' && showForecast ? [
+      { label: `${$t('dashboard.income')} · ${$t('dashboard.forecast')}`, data: flow.forecastIncome, borderColor: '#28bfa7', borderDash: [3, 5] },
+      { label: `${$t('dashboard.expenses')} · ${$t('dashboard.forecast')}`, data: flow.forecastExpenses, borderColor: '#ff6068', borderDash: [3, 5] },
+    ] : []),
+    ...(chartPeriod === 'month' && showPrevious ? [
+      { label: `${$t('dashboard.income')} · ${$t('dashboard.previous_month')}`, data: flow.previousIncome, borderColor: '#28bfa780', borderDash: [8, 4] },
+      { label: `${$t('dashboard.expenses')} · ${$t('dashboard.previous_month')}`, data: flow.previousExpenses, borderColor: '#ff606880', borderDash: [8, 4] },
+    ] : []),
+  ]);
 
-  // Filtered totals for chart period
-  let periodIncome = $derived(chartIncomeData.reduce((s, v) => s + v, 0));
-  let periodExpenses = $derived(chartExpenseData.reduce((s, v) => s + v, 0));
 
   // Category data filtered by donut period
   const periodCatData=$derived(dashboardCategories(inBaseCurrency(transactions,accounts),donutPeriod,$t('dashboard.other_category')));
@@ -569,7 +578,7 @@
         apiGet<Category[]>('/categories'),
         apiGet<{ entries: TrendEntry[] }>('/reports/trends', { months: 2 }),
         apiGet<TransferData[]>('/transfers'),
-        apiGet<any[]>('/budgets'),
+        apiGet<BudgetWithProgress>('/budgets/overview', { month: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}` }),
         listAlerts(),
       ]);
       if (dashRes.status === 'fulfilled') dashboard = dashRes.value;
@@ -582,7 +591,7 @@
       if (catsRes.status === 'fulfilled') { const raw = catsRes.value; categories = Array.isArray(raw) ? raw : (raw as any).data ?? []; }
       if (trendsRes.status === 'fulfilled') { const raw = trendsRes.value as any; trends = raw?.entries ?? (Array.isArray(raw) ? raw : []); }
       if (transfersRes.status === 'fulfilled') { const raw = transfersRes.value; transfers = Array.isArray(raw) ? raw : (raw as any).data ?? (raw as any).items ?? []; }
-      if (budgetsRes.status === 'fulfilled') { const raw = budgetsRes.value; budgets = Array.isArray(raw) ? raw : (raw as any).data ?? []; }
+      if (budgetsRes.status === 'fulfilled') budgetOverview = budgetsRes.value;
     } catch {} finally { loading = false; }
   }
 
@@ -645,7 +654,7 @@
     <div class="summary-card" title={$t('dashboard.budget_tooltip')}>
       <div class="sc-content">
         <span class="sc-label">{$t('dashboard.budget_remaining')}</span>
-        <span class="sc-value">{formatCurrency(Math.max(0, budgetRemaining))}</span>
+        <span class="sc-value">{formatCurrency(budgetRemaining)}</span>
         <span class="sc-meta">{budgetPct}% {$t('dashboard.of_budget')}</span>
       </div>
       <div class="pct-ring-circle">
@@ -727,7 +736,7 @@
         <!-- Gastos vs Ingresos Chart -->
         <div class="card chart-card">
           <div class="card-header">
-            <h3 class="card-title"><Icon name="bar-chart" size={14} /> {$t(CashFlow?'dashboard.cash_flow':'dashboard.expenses_vs_income')}</h3>
+            <h3 class="card-title"><Icon name="bar-chart" size={14} /> {$t('dashboard.cash_flow')}</h3>
             <Dropdown bind:value={chartPeriod} options={periodOptions} />
           </div>
           <div class="chart-totals">
@@ -738,12 +747,14 @@
             <span class="legend-item"><span class="legend-dot green"></span>{$t('dashboard.income')}</span>
             <span class="legend-item"><span class="legend-dot red"></span>{$t('dashboard.expenses')}</span>
           </div>
-          {#if CashFlow}<CashFlow labels={chartLabels} income={chartIncomeData} expenses={chartExpenseData} incomeLabel={$t('dashboard.income')} expenseLabel={$t('dashboard.expenses')} height={185}/>{:else}<ComboChart
-            labels={chartLabels}
-            barDataset={{ label: $t('dashboard.income'), data: chartIncomeData, backgroundColor: 'rgba(34, 197, 94, 0.7)' }}
-            lineDataset={{ label: $t('dashboard.expenses'), data: chartExpenseData, borderColor: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.05)' }}
-            height={200}
-          />{/if}
+          {#if chartPeriod === 'month'}
+            <div class="flow-options">
+              <label><input type="checkbox" bind:checked={showForecast} /> {$t('dashboard.forecast')}</label>
+              <label><input type="checkbox" bind:checked={showPrevious} /> {$t('dashboard.previous_month')}</label>
+            </div>
+          {/if}
+          <p class="flow-caption">{$t(chartPeriod === 'month' && showForecast ? 'dashboard.cumulative_hint' : 'dashboard.cumulative_actual')}</p>
+          <CashFlowChart labels={chartLabels} datasets={flowDatasets} height={viewCharts ? 185 : 200} formatValue={chartMoney} description={$t(chartPeriod === 'month' && showForecast ? 'dashboard.cumulative_hint' : 'dashboard.cumulative_actual')} />
         </div>
 
         <!-- Gastos por categoría donut -->
@@ -854,18 +865,18 @@
             <a href="/presupuestos" class="card-link">{$t('dashboard.view_all_budgets')}</a>
           </div>
           <div class="budget-list">
-            {#if budgets.length > 0}
-              {@const activeBudget = budgets[0]}
-              {#each (activeBudget.categories ?? []).slice(0, 4) as bc}
+            {#if budgetOverview}
+              <div class="budget-overview-total"><strong>{$t('categories.all_categories')}</strong><span>{formatCurrency(budgetOverview.totalSpent)} / {formatCurrency(budgetAvailable)}</span></div>
+              {#each budgetCategories.slice(0, 4) as bc}
                 {@const catName = categories.find(c => c.id === bc.categoryId)?.name ?? '—'}
-                {@const pct = bc.allocated > 0 ? Math.min((bc.spent / bc.allocated) * 100, 100) : 0}
+                {@const pct = bc.allocated + bc.rollover > 0 ? (bc.spent / (bc.allocated + bc.rollover)) * 100 : bc.spent > 0 ? 100 : 0}
                 <div class="budget-item">
                   <div class="bi-top">
                     <span class="bi-name">{catName}</span>
-                    <span class="bi-values">{formatCurrency(bc.spent)} / {formatCurrency(bc.allocated)}</span>
+                    <span class="bi-values">{formatCurrency(bc.spent)} / {formatCurrency(bc.allocated + bc.rollover)}</span>
                   </div>
                   <div class="bi-bar">
-                    <div class="bi-bar-fill" style="width: {pct}%; background: {pct > 90 ? 'var(--accent-red)' : pct > 70 ? 'var(--accent-orange)' : 'var(--accent-green)'}"></div>
+                    <div class="bi-bar-fill" style="width: {Math.min(100, Math.max(0, pct))}%; background: {pct > 90 ? 'var(--accent-red)' : pct > 70 ? 'var(--accent-orange)' : 'var(--accent-green)'}"></div>
                   </div>
                   <span class="bi-pct">{pct.toFixed(0)}%</span>
                 </div>
@@ -1307,6 +1318,12 @@
 {/if}
 
 <style>
+  .flow-options { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 11px; color: var(--text-secondary); }
+  .flow-options label { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; white-space: nowrap; cursor: pointer; }
+  .flow-options input { width: 14px; height: 14px; flex: 0 0 14px; padding: 0; margin: 0; accent-color: var(--accent-blue); }
+  .flow-caption { margin: 6px 0; font-size: 11px; color: var(--text-secondary); }
+  .budget-overview-total { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 10px; font-size: 12px; border-bottom: 1px solid var(--border-subtle); }
+
   /* ═══════════ PANEL PRINCIPAL ═══════════ */
   .panel { display: flex; flex-direction: column; gap: 1.25rem; }
 

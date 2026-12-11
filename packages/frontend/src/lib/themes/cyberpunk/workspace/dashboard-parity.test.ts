@@ -15,8 +15,33 @@ beforeEach(() => {
     if (path === '/categories') return [{ id: 2, name: 'Salary', type: 'Ingreso' }];
     if (path === '/transactions') return { items: [] };
     if (path === '/reports/trends') return { entries: [] };
+    if (path === '/budgets/overview') return { totalAllocated: 0, totalSpent: 0, categories: [], tags: [] };
     return [];
   });
+});
+
+it.each(['normal', 'cyberpunk'] as const)('uses the all-category monthly overview with rollover and uncapped overspending in %s (#39)', async theme => {
+  const fallback = vi.mocked(apiGet).getMockImplementation()!;
+  vi.mocked(apiGet).mockImplementation(async (path, ...args) => {
+    if (path === '/categories') return [{ id: 2, name: 'Salary', type: 'Ingreso' }, { id: 3, name: 'Food', type: 'Gasto' }, { id: 4, name: 'Bills', type: 'Gasto' }];
+    if (path === '/budgets/overview') return { totalAllocated: 300, totalSpent: 400, tags: [], categories: [
+      { categoryId: 2, allocated: 1000, spent: 1000, rollover: 0 },
+      { categoryId: 3, allocated: 100, spent: 150, rollover: 25 },
+      { categoryId: 4, allocated: 200, spent: 250, rollover: 25 },
+    ] };
+    return fallback(path, ...args);
+  });
+  const { container } = theme === 'normal' ? render(Dashboard) : render(Harness);
+  await waitFor(() => expect(container.querySelector('.budget-overview-total')).toHaveTextContent('All Categories'));
+  expect(container.querySelector('.budget-overview-total')).toHaveTextContent('400.00');
+  expect(container.querySelector('.budget-overview-total')).toHaveTextContent('350.00');
+  expect([...container.querySelectorAll('.bi-name')].map(el => el.textContent)).toEqual(['Bills', 'Food']);
+  expect(container.querySelectorAll('.sc-value')[4]).toHaveTextContent('-');
+  expect(apiGet).toHaveBeenCalledWith('/budgets/overview', { month: expect.stringMatching(/^\d{4}-\d{2}$/) });
+  expect(apiGet).not.toHaveBeenCalledWith('/budgets');
+  expect(screen.getByRole('checkbox', { name: 'Forecast (dotted)' })).toBeChecked();
+  await fireEvent.click(screen.getByRole('checkbox', { name: 'Previous month (dashed)' }));
+  expect(screen.getByRole('checkbox', { name: 'Previous month (dashed)' })).toBeChecked();
 });
 describe('Cyberpunk dashboard functional parity', () => {
   it.each(['normal', 'cyberpunk'] as const)('keeps native EUR cards and converted GBP totals in %s (#24)', async (theme) => {

@@ -1,6 +1,9 @@
 <script lang="ts">
   import { formatDateTime } from '#lib/utils/format.ts';
-  import { onMount } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
+  import { userProfile } from '#lib/stores/user.ts';
+  import DatabaseBackups from '#lib/components/DatabaseBackups.svelte';
+  let backupScope = $state<'personal' | 'database'>('personal');
   import {
     exportBackup,
     importBackup,
@@ -12,6 +15,9 @@
   import { ApiError } from '#lib/api/client.ts';
   import { t } from '#lib/i18n/index.ts';
   import { modalPanel, scrim } from '#lib/motion/index.ts';
+
+  let fileRevision = 0;
+  onDestroy(() => { fileRevision++; });
 
   // ─── State ───
   let history: BackupHistoryEntry[] = $state([]);
@@ -91,6 +97,7 @@
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
+      await loadHistory();
       exportSuccess = $t('backup.export_success');
       setTimeout(() => (exportSuccess = null), 4000);
     } catch (e: unknown) {
@@ -106,15 +113,20 @@
     const file = input.files?.[0];
     if (!file) return;
 
+    const revision = ++fileRevision;
     importError = null;
     importSuccess = null;
+    preview = null;
+    parsedBackup = null;
     selectedFile = file;
 
     const reader = new FileReader();
     reader.onload = async (e) => {
+      if (revision !== fileRevision) return;
+      let candidate: unknown;
       try {
         const content = e.target?.result as string;
-        parsedBackup = JSON.parse(content);
+        candidate = JSON.parse(content);
       } catch {
         importError = $t('backup.invalid_json');
         selectedFile = null;
@@ -127,8 +139,12 @@
       preview = null;
       previewLoading = true;
       try {
-        preview = await previewImport(parsedBackup);
+        const result = await previewImport(candidate);
+        if (revision !== fileRevision) return;
+        preview = result;
+        parsedBackup = candidate;
       } catch (err: unknown) {
+        if (revision !== fileRevision) return;
         // A validation failure here means the file isn't a usable backup — surface
         // it and close the dialog rather than letting the user confirm a bad import.
         importError = err instanceof ApiError ? err.message : $t('backup.invalid_json');
@@ -136,7 +152,7 @@
         selectedFile = null;
         parsedBackup = null;
       } finally {
-        previewLoading = false;
+        if (revision === fileRevision) previewLoading = false;
       }
     };
     reader.readAsText(file);
@@ -145,6 +161,8 @@
   }
 
   function cancelImport() {
+    if (importing) return;
+    fileRevision++;
     showConfirmDialog = false;
     selectedFile = null;
     parsedBackup = null;
@@ -153,7 +171,7 @@
   }
 
   async function confirmImport() {
-    if (!parsedBackup) return;
+    if (!parsedBackup || !preview || previewLoading || importing) return;
 
     importing = true;
     importError = null;
@@ -188,8 +206,26 @@
 <div class="page">
   <header class="page-header">
     <h1>{$t('backup.title')}</h1>
+    <p class="center-intro">{$t('backup.center_intro')}</p>
   </header>
 
+  <nav class="scope-picker" aria-label={$t('backup.choose_scope')}>
+    <button class:chosen={backupScope === 'personal'} aria-pressed={backupScope === 'personal'} onclick={() => backupScope = 'personal'}>
+      <strong>{$t('backup.personal_title')}</strong><span>{$t('backup.personal_short')}</span>
+    </button>
+    {#if $userProfile?.role === 'admin'}
+      <button class:chosen={backupScope === 'database'} aria-pressed={backupScope === 'database'} onclick={() => backupScope = 'database'}>
+        <strong>{$t('backup.database_title')}</strong><span>{$t('backup.database_short')}</span>
+      </button>
+    {/if}
+  </nav>
+  {#if backupScope === 'database' && $userProfile?.role === 'admin'}
+    <DatabaseBackups />
+  {:else}
+    <section class="scope-explanation">
+      <h2>{$t('backup.personal_title')}</h2>
+      <p>{$t('backup.personal_scope')}</p>
+    </section>
   {#if error}
     <div class="alert alert-error" role="alert">
       <span>{error}</span>
@@ -275,7 +311,7 @@
 
         <div class="form-buttons">
           <button class="btn btn-secondary" onclick={cancelImport} disabled={importing}>{$t('common.cancel')}</button>
-          <button class="btn btn-danger" onclick={confirmImport} disabled={importing || previewLoading}>
+          <button class="btn btn-danger" onclick={confirmImport} disabled={importing || previewLoading || !preview}>
             {importing ? $t('backup.confirming') : $t('common.confirm')}
           </button>
         </div>
@@ -303,9 +339,19 @@
       </div>
     {/if}
   </section>
+  {/if}
 </div>
 
 <style>
+  .center-intro, .scope-explanation p { color: var(--text-secondary); font-size: 13px; line-height: 1.6; max-width: 80ch; }
+  .scope-picker { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+  .scope-picker button { display: grid; gap: 6px; padding: 16px 20px; text-align: left; color: var(--text-primary); border: 1px solid var(--border-default); background: var(--bg-card); border-radius: var(--radius-md); cursor: pointer; flex: 1 1 240px; }
+  .scope-picker button.chosen { border-color: var(--accent-purple); box-shadow: inset 3px 0 var(--accent-purple); }
+  .scope-picker strong { font-size: 15px; }
+  .scope-picker span { color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+  .scope-explanation { margin: 24px 0 16px; }
+  .scope-explanation h2 { font-size: 16px; margin-bottom: 8px; }
+
   .page { width: 100%; margin: 0; }
 
   .page-header { margin-bottom: 1.25rem; }

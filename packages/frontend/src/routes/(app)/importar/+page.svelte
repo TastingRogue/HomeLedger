@@ -1,11 +1,9 @@
 <script lang="ts">
   import { formatNumber } from '#lib/utils/format.ts';
-  import { apiPost } from '#lib/api/client.ts';
   import { onMount } from 'svelte';
   import { t } from '#lib/i18n/index.ts';
   import { getIntlTag } from '#lib/i18n/registry.ts';
   import { preferences } from '#lib/stores/preferences.ts';
-  import { previewImport as previewBackup, type ImportPreview as BackupPreview } from '#lib/api/backup.ts';
   import { listAccounts, type AccountData } from '#lib/api/accounts.ts';
   import {
     uploadImport,
@@ -19,7 +17,6 @@
   } from '#lib/api/imports.ts';
 
   let step = $state(1);
-  let activeTab: 'import' | 'export' = $state('import');
   let file: File | null = $state(null);
   let dragging = $state(false);
   let importing = $state(false);
@@ -33,27 +30,17 @@
   let sessionId = $state<number | null>(null);
   let skipDuplicates = $state(true);
   let bankResult = $state<ImportResult | null>(null);
-  let backupPreview = $state<BackupPreview | null>(null);
-  let reviewedBackup = $state<unknown>(null);
 
   // Import history + undo
   let history = $state<ImportSession[]>([]);
   let undoingId = $state<number | null>(null);
 
   // Export state
-  let exporting = $state(false);
-  let exportSuccess = $state(false);
-  let exportError = $state<string | null>(null);
-
-  function computeIsBankFile(f: File | null): boolean {
-    return f != null && !f.name.toLowerCase().endsWith('.json');
-  }
-  const isBankFile = $derived(computeIsBankFile(file));
 
   onMount(async () => {
     try {
       accounts = await listAccounts();
-    } catch { /* accounts optional for the JSON path */ }
+    } catch { /* the form explains that an account is required */ }
     await loadHistory();
   });
 
@@ -97,8 +84,9 @@
   }
 
   function selectFile(f: File) {
-    const validExtensions = ['.csv', '.xlsx', '.xls', '.ofx', '.qif', '.json'];
+    const validExtensions = ['.csv', '.xlsx', '.xls', '.ofx', '.qif'];
     const ext = '.' + f.name.split('.').pop()?.toLowerCase();
+    if (ext === '.json') { importError = $t('backup.json_here'); return; }
     if (!validExtensions.includes(ext)) {
       importError = $t('import.format_error', { ext });
       return;
@@ -109,11 +97,9 @@
     bankPreview = null;
     bankResult = null;
     sessionId = null;
-    backupPreview = null;
-    reviewedBackup = null;
     step = 2;
-    // Bank files use the real upload→preview pipeline; JSON stays client-side.
-    if (isBankFile) void runBankPreview();
+    // Only bank files are handled here; backups live in the backup center.
+    void runBankPreview();
   }
 
   function reset() {
@@ -126,8 +112,6 @@
     bankResult = null;
     sessionId = null;
     selectedAccountId = null;
-    backupPreview = null;
-    reviewedBackup = null;
   }
 
   /**
@@ -155,87 +139,12 @@
     }
   }
 
-  async function previewFile(): Promise<{ stats: { label: string; value: string | number }[]; columns: string[]; sample: Record<string, any>[]; warnings: string[] } | null> {
-    if (!file) return null;
-    const selectedFile = file;
-    const text = await selectedFile.text();
-    const ext = selectedFile.name.split('.').pop()?.toLowerCase();
-
-    if (ext === 'json') {
-      try {
-        const data = JSON.parse(text);
-        const validated = await previewBackup(data);
-        if (file !== selectedFile) return null;
-        backupPreview = validated;
-        reviewedBackup = data;
-        const stats: { label: string; value: string | number }[] = [];
-        const warnings: string[] = validated.warnings;
-
-        // The backup structure is { version, exportedAt, data: { accounts, transactions, ... } }
-        const inner = data.data ?? data;
-
-        if (data.version) stats.push({ label: $t('import.version'), value: data.version });
-        if (data.exportedAt) stats.push({ label: $t('import.export_date'), value: new Date(data.exportedAt).toLocaleDateString(getIntlTag($preferences.locale)) });
-        if (inner.accounts) stats.push({ label: $t('import.accounts_count'), value: inner.accounts.length });
-        if (inner.transactions) stats.push({ label: $t('import.transactions_count'), value: inner.transactions.length });
-        if (inner.transfers) stats.push({ label: $t('import.transfers_count'), value: inner.transfers.length });
-        if (inner.subscriptions) stats.push({ label: $t('import.subscriptions_count'), value: inner.subscriptions.length });
-        if (inner.goals) stats.push({ label: $t('import.goals_count'), value: inner.goals.length });
-        if (inner.categories) stats.push({ label: $t('import.categories_count'), value: inner.categories.length });
-        if (inner.budgets) stats.push({ label: $t('import.budgets_count'), value: inner.budgets.length });
-
-        return { stats, columns: [], sample: [], warnings };
-      } catch (e) {
-        if (file === selectedFile) {
-          backupPreview = null;
-          reviewedBackup = null;
-          importError = e instanceof SyntaxError ? $t('backup.invalid_json') : e instanceof Error ? e.message : $t('import.analyze_error');
-        }
-        return null;
-      }
-    }
-
-    if (ext === 'csv') {
-      const lines = text.split('\n').filter(l => l.trim());
-      if (lines.length === 0) return { stats: [], columns: [], sample: [], warnings: ['Archivo vacío'] };
-
-      const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
-      const sample: Record<string, any>[] = [];
-
-      for (let i = 1; i < Math.min(lines.length, 6); i++) {
-        const values = lines[i].split(',').map(v => v.trim().replace(/^"|"$/g, ''));
-        const row: Record<string, any> = {};
-        headers.forEach((h, idx) => { row[h] = values[idx] ?? ''; });
-        sample.push(row);
-      }
-
-      const stats = [
-        { label: 'Total de filas', value: lines.length - 1 },
-        { label: 'Columnas', value: headers.length },
-      ];
-
-      const warnings: string[] = [];
-      if (!headers.some(h => /fecha|date/i.test(h))) warnings.push($t('import.no_date_col'));
-      if (!headers.some(h => /monto|amount|importe/i.test(h))) warnings.push($t('import.no_amount_col'));
-
-      return { stats, columns: headers.slice(0, 5), sample, warnings };
-    }
-
-    return { stats: [{ label: $t('common.type'), value: ext?.toUpperCase() ?? '—' }, { label: $t('import.size_label'), value: `${formatNumber(file.size / 1024)} KB` }], columns: [], sample: [], warnings: [] };
-  }
-
   async function startImport() {
     if (!file) return;
-    if (!isBankFile && (!backupPreview || !reviewedBackup)) return;
     importing = true;
     importError = null;
 
     try {
-      if (file.name.toLowerCase().endsWith('.json')) {
-        // Restore only the exact payload accepted by the non-destructive preview.
-        await apiPost('/backup/import', { backup: reviewedBackup, confirmed: true });
-        importResult = { imported: 1, skipped: 0, errors: 0 };
-      } else {
         // Bank file: confirm the previewed session.
         if (sessionId == null) throw new Error($t('import.error_importing'));
         if (selectedAccountId == null) throw new Error($t('import.select_account_required'));
@@ -259,7 +168,6 @@
           errors: result.skippedCount,
         };
         await loadHistory();
-      }
       step = 3;
     } catch (e: unknown) {
       importError = e instanceof Error ? e.message : $t('import.error_importing');
@@ -268,30 +176,6 @@
     }
   }
 
-  async function handleExport() {
-    exporting = true;
-    exportError = null;
-    exportSuccess = false;
-    try {
-      const backup = await apiPost<unknown>('/backup/export', {});
-      const json = JSON.stringify(backup, null, 2);
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `homeledger-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      exportSuccess = true;
-      setTimeout(() => exportSuccess = false, 4000);
-    } catch (e: unknown) {
-      exportError = e instanceof Error ? e.message : 'Error al exportar';
-    } finally {
-      exporting = false;
-    }
-  }
 </script>
 
 <svelte:head><title>{$t('import.title')} - HomeLedger</title></svelte:head>
@@ -304,31 +188,7 @@
     </div>
   </header>
 
-  <!-- Tabs -->
-  <div class="tabs">
-    <button class="tab" class:active={activeTab === 'import'} onclick={() => { activeTab = 'import'; reset(); }}>{$t('import.tab_import')}</button>
-    <button class="tab" class:active={activeTab === 'export'} onclick={() => activeTab = 'export'}>{$t('import.tab_export')}</button>
-  </div>
-
-  {#if activeTab === 'export'}
-    <!-- Export Section -->
-    <div class="export-card">
-      <div class="export-icon">💾</div>
-      <h3>{$t('import.export_title')}</h3>
-      <p class="export-desc">{$t('import.export_desc')}</p>
-      <button class="btn-export" onclick={handleExport} disabled={exporting} title={$t('import.export_tooltip')}>
-        {exporting ? $t('import.exporting') : $t('import.export_btn')}
-      </button>
-      {#if exportSuccess}
-        <p class="export-status success">{$t('import.export_success')}</p>
-      {/if}
-      {#if exportError}
-        <p class="export-status error">{exportError}</p>
-      {/if}
-      <p class="export-hint">{$t('import.export_hint')}</p>
-    </div>
-
-  {:else}
+  <p class="backup-link">{$t('backup.bank_import_hint')} <a href="/respaldo">{$t('backup.open_center')} →</a></p>
 
   <!-- Steps indicator -->
   <div class="steps">
@@ -364,7 +224,7 @@
       <p class="drop-subtitle">{$t('import.drop_subtitle')}</p>
       <label class="file-btn">
         {$t('import.select_file')}
-        <input type="file" accept=".csv,.xlsx,.xls,.ofx,.qif,.json" onchange={handleFileInput} hidden />
+        <input type="file" accept=".csv,.xlsx,.xls,.ofx,.qif" onchange={handleFileInput} hidden />
       </label>
       <p class="drop-formats">{$t('import.formats')}</p>
     </div>
@@ -379,7 +239,6 @@
         <li>{$t('import.tip_columns')}</li>
         <li>{$t('import.tip_duplicates')}</li>
         <li>{$t('import.tip_safe')}</li>
-        <li>{$t('import.tip_restore')}</li>
       </ul>
     </div>
 
@@ -396,7 +255,6 @@
         <button class="btn-change" onclick={reset}>{$t('import.change_file')}</button>
       </div>
 
-      {#if isBankFile}
         <!-- Bank file: real upload→preview with per-row classification (P4.4) -->
         {#if importing && !bankPreview}
           <div class="preview-loading">{$t('import.analyzing')}</div>
@@ -467,63 +325,9 @@
           </div>
         {/if}
 
-      <!-- JSON backup: client-side preview -->
-      {:else}
-      {#await previewFile()}
-        <div class="preview-loading">{$t('import.analyzing')}</div>
-      {:then preview}
-        {#if preview}
-          <div class="preview-section">
-            <h4>{$t('import.content_summary')}</h4>
-            <div class="preview-stats">
-              {#each preview.stats as stat}
-                <div class="preview-stat">
-                  <span class="ps-value">{stat.value}</span>
-                  <span class="ps-label">{stat.label}</span>
-                </div>
-              {/each}
-            </div>
-            {#if preview.sample.length > 0}
-              <h4 style="margin-top: 1rem">{$t('import.preview_title')}</h4>
-              <div class="preview-table-wrap">
-                <table class="preview-table">
-                  <thead>
-                    <tr>
-                      {#each preview.columns as col}
-                        <th>{col}</th>
-                      {/each}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {#each preview.sample as row}
-                      <tr>
-                        {#each preview.columns as col}
-                          <td>{row[col] ?? '—'}</td>
-                        {/each}
-                      </tr>
-                    {/each}
-                  </tbody>
-                </table>
-              </div>
-            {/if}
-            {#if preview.warnings.length > 0}
-              <div class="preview-warnings">
-                <h4>{$t('import.warnings_title')}</h4>
-                {#each preview.warnings as warn}
-                  <span class="pw-item">{warn}</span>
-                {/each}
-              </div>
-            {/if}
-          </div>
-        {/if}
-      {:catch}
-        <p class="preview-note">{$t('import.analyze_error')}</p>
-      {/await}
-      {/if}
-
-      <div class="review-notice" class:review-destructive={!isBankFile} role={isBankFile ? 'status' : 'alert'}>
-        <span class="notice-icon">{isBankFile ? '🔒' : '⚠️'}</span>
-        <span>{$t(isBankFile ? 'import.review_notice' : 'backup.confirm_warning')}</span>
+      <div class="review-notice" role="status">
+        <span class="notice-icon">🔒</span>
+        <span>{$t('import.review_notice')}</span>
       </div>
 
       {#if importError}
@@ -535,9 +339,9 @@
         <button
           class="btn-primary"
           onclick={startImport}
-          disabled={importing || (isBankFile ? (!bankPreview || selectedAccountId == null) : (!backupPreview || !reviewedBackup))}
+          disabled={importing || (!bankPreview || selectedAccountId == null)}
         >
-          {importing ? $t('import.importing') : $t(isBankFile ? 'import.confirm_btn' : 'backup.import_btn')}
+          {importing ? $t('import.importing') : $t('import.confirm_btn')}
         </button>
       </div>
     </div>
@@ -598,33 +402,15 @@
       </div>
     </div>
   {/if}
-  {/if}
 </div>
 
 <style>
+  .backup-link { font-size: 13px; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.6; }
+  .backup-link a { color: var(--accent-blue); }
   .page { width: 100%; margin: 0; }
   .page-header { margin-bottom: 1.25rem; }
   .page-header h1 { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }
   .page-subtitle { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem; }
-
-  /* Tabs */
-  .tabs { display: flex; gap: 0; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-default); }
-  .tab { padding: 0.5rem 1rem; font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; transition: all 0.15s; }
-  .tab:hover { color: var(--text-primary); }
-  .tab.active { color: var(--accent-purple); border-bottom-color: var(--accent-purple); }
-
-  /* Export */
-  .export-card { background: var(--bg-card); border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: 2.5rem; text-align: center; }
-  .export-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
-  .export-card h3 { font-size: 1.1rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.5rem; }
-  .export-desc { font-size: 0.8rem; color: var(--text-secondary); max-width: 400px; margin: 0 auto 1.25rem; line-height: 1.5; }
-  .btn-export { padding: 0.6rem 1.25rem; background: var(--accent-green); color: #fff; border: none; border-radius: var(--radius-md); font-size: 0.85rem; font-weight: 600; cursor: pointer; display: block; margin: 0 auto; }
-  .btn-export:disabled { opacity: 0.5; cursor: not-allowed; }
-  .btn-export:hover:not(:disabled) { opacity: 0.9; }
-  .export-status { font-size: 0.78rem; margin-top: 0.75rem; text-align: center; }
-  .export-status.success { color: var(--accent-green); }
-  .export-status.error { color: var(--accent-red); }
-  .export-hint { font-size: 0.68rem; color: var(--text-muted); margin-top: 1rem; }
 
   /* Steps */
   .steps { display: flex; align-items: center; justify-content: center; gap: 0; margin-bottom: 2rem; }
@@ -684,7 +470,6 @@
   .preview-table th { text-align: left; padding: 0.35rem 0.5rem; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--border-default); white-space: nowrap; }
   .preview-table td { padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
   .preview-warnings { margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: rgba(245, 158, 11, 0.08); border-radius: var(--radius-md); }
-  .preview-warnings h4 { color: var(--accent-orange); }
   .pw-item { display: block; font-size: 0.72rem; color: var(--accent-orange); padding: 0.15rem 0; }
 
   .review-actions { display: flex; gap: 0.5rem; justify-content: flex-end; }

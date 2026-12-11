@@ -17,7 +17,7 @@ WORKDIR /app
 #    Image pre-processing before OCR uses `sharp`, which pulls its own prebuilt
 #    musl libvips binary (@img/sharp-libvips-linuxmusl-*) during npm ci;
 #    no `vips` apk package is required.
-RUN apk add --no-cache python3 make g++ tini curl poppler-utils
+RUN apk add --no-cache python3 make g++ tini curl poppler-utils su-exec
 
 # Copy workspace manifests first for dependency caching.
 COPY package.json package-lock.json ./
@@ -73,14 +73,15 @@ ENV ALLOW_INSECURE_DEFAULTS=false
 RUN mkdir -p /data && chown node:node /data \
   && chown -R node:node /app/packages/frontend/.svelte-kit
 
-USER node
+COPY docker-entrypoint.sh /usr/local/bin/homeledger-entrypoint
+RUN sed -i 's/\r$//' /usr/local/bin/homeledger-entrypoint && chmod 755 /usr/local/bin/homeledger-entrypoint
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD curl --fail --silent http://127.0.0.1:${PORT}/api/v1/health || exit 1
 
 EXPOSE 3000
 
-ENTRYPOINT ["/sbin/tini", "--"]
+ENTRYPOINT ["/sbin/tini", "--", "/usr/local/bin/homeledger-entrypoint"]
 
 # Default command: start the API, which also serves the built frontend on the
 # same port. Compose overrides this for development (tsx watch / vite dev).

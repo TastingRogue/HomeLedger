@@ -46,7 +46,7 @@ const UPLOAD_DIR = path.join(DATA_DIR, 'attachments');
  * the `tags` + `transactionTags` arrays to the backup (older backups simply omit
  * them and restore with no tags).
  */
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION: string = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 
 /**
  * Error personalizado para operaciones de respaldo.

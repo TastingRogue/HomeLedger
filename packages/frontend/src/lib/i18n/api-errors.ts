@@ -1,6 +1,8 @@
 import type { Translate } from './labels';
 
 const messages: Record<string, string> = {
+  SNAPSHOT_STORAGE_ACCESS: 'api_error.snapshot_storage_access',
+  SNAPSHOT_STORAGE_FULL: 'api_error.snapshot_storage_full',
   UNKNOWN_ERROR: 'api_error.unknown',
   INTERNAL_ERROR: 'api_error.unknown',
   API_KEY_ERROR: 'api_error.unknown',
@@ -93,6 +95,7 @@ const messages: Record<string, string> = {
   TOTP_REQUIRED: 'auth.totp_required_error',
   TOTP_INVALID: 'auth.totp_invalid',
   NO_TRANSACTIONS: 'import.no_transactions',
+  SNAPSHOT_UPLOAD_TOO_LARGE: 'backup.upload_large',
   VALIDATION_ERROR: 'common.validation_error',
   BAD_REQUEST: 'common.validation_error',
   INVALID_BODY: 'common.validation_error',

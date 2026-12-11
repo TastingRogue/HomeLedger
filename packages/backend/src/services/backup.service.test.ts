@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { BackupService, BackupError, APP_VERSION } from './backup.service.js';
 import { getDb, getSqlite, closeDatabase } from '../db/connection.js';
@@ -1054,4 +1055,8 @@ describe('BackupService', () => {
       expect(accs.map((a) => a.name)).not.toContain('NewAcc');
     });
   });
+});
+
+it('uses the packaged application version for config and backup metadata', () => {
+  expect(APP_VERSION).toBe(JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version);
 });

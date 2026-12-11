@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { formatNumber } from '#lib/utils/format.ts';
   import { formatDateTime } from '#lib/utils/format.ts';
   import { onMount } from 'svelte';
-  import { apiFetchBlob, apiGet, apiPut, apiPost, clearTokens } from '#lib/api/client.ts';
+  import { apiGet, apiPut, apiPost, clearTokens } from '#lib/api/client.ts';
   import Icon from '#lib/components/Icon.svelte';
   import AppearancePicker from '#lib/components/AppearancePicker.svelte';
   import Dropdown from '#lib/components/Dropdown.svelte';
@@ -18,10 +17,7 @@
     getRegistration, setRegistration, getInstanceCurrency, setInstanceCurrency,
     type AdminUser, type RegistrationMode,
   } from '#lib/api/users.ts';
-  import {
-    listSnapshots, createSnapshot, restoreSnapshot,
-    type SnapshotInfo,
-  } from '#lib/api/backup.ts';
+
   import {
     getTotpStatus, enrollTotp, confirmTotp, disableTotp,
     listSessions, revokeSession,
@@ -213,83 +209,6 @@
     } finally { currencySaving = false; }
   }
 
-  // ─── Admin: whole-DB snapshots (P1.8) ───
-  let backupSchedule = $state({ enabled: true, frequency: 'daily', retention: 7, cron: '', timezone: '' });
-  let backupBusy = $state(false);
-  async function saveBackupSettings() {
-    backupBusy = true; snapsError = ''; snapsMsg = '';
-    try { backupSchedule = await apiPut<typeof backupSchedule>('/backup/schedule', backupSchedule); snapsMsg = $t('admin.saved'); }
-    catch(e) { snapsError = e instanceof Error ? e.message : String(e); }
-    finally { backupBusy = false; }
-  }
-  async function downloadSnapshot(name: string) {
-    backupBusy = true; snapsError = '';
-    try { const blob = await apiFetchBlob(`/backup/snapshots/${encodeURIComponent(name)}/download`); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
-    catch(e) { snapsError = e instanceof Error ? e.message : String(e); }
-    finally { backupBusy = false; }
-  }
-  async function deleteSnapshots(names: string[]) {
-    if (!window.confirm($t('backup.delete_confirm', { n: names.length }))) return;
-    backupBusy = true; snapsError = '';
-    try { await apiPost('/backup/snapshots/delete', { names, confirmed: true }); await loadSnapshots(); }
-    catch(e) { snapsError = e instanceof Error ? e.message : String(e); }
-    finally { backupBusy = false; }
-  }
-  let snapshots = $state<SnapshotInfo[]>([]);
-  let snapsLoading = $state(false);
-  let snapsError = $state('');
-  let snapsMsg = $state('');
-  let creatingSnap = $state(false);
-  let snapsLoaded = false;
-  // restore modal
-  let restoreTarget = $state<SnapshotInfo | null>(null);
-  let restoreConfirmText = $state('');
-  let restoring = $state(false);
-  let restoreError = $state('');
-  let restoreDone = $state('');
-
-  async function loadSnapshots() {
-    snapsLoading = true; snapsError = '';
-    try {
-      [snapshots, backupSchedule] = await Promise.all([listSnapshots(), apiGet<typeof backupSchedule>('/backup/schedule')]);
-      snapsLoaded = true;
-    } catch (e) {
-      snapsError = e instanceof ApiError ? e.message : $t('common.error');
-    } finally { snapsLoading = false; }
-  }
-
-  async function handleCreateSnapshot() {
-    creatingSnap = true; snapsError = ''; snapsMsg = '';
-    try {
-      const res = await createSnapshot();
-      snapsMsg = res.rotatedOut > 0
-        ? $t('admin.snap_created_rotated', { n: res.rotatedOut })
-        : $t('admin.snap_created');
-      await loadSnapshots();
-      setTimeout(() => { snapsMsg = ''; }, 4000);
-    } catch (e) {
-      snapsError = e instanceof ApiError ? e.message : $t('common.error');
-    } finally { creatingSnap = false; }
-  }
-
-  function openRestore(s: SnapshotInfo) { restoreTarget = s; restoreConfirmText = ''; restoreError = ''; restoreDone = ''; }
-  async function submitRestore() {
-    if (!restoreTarget) return;
-    restoring = true; restoreError = '';
-    try {
-      await restoreSnapshot(restoreTarget.name, true);
-      restoreDone = $t('admin.restore_done');
-    } catch (e) {
-      restoreError = e instanceof ApiError ? e.message : $t('common.error');
-    } finally { restoring = false; }
-  }
-
-  function fmtBytes(n: number): string {
-    if (n < 1024) return `${n} B`;
-    if (n < 1024 * 1024) return `${formatNumber(n / 1024)} KB`;
-    return `${formatNumber(n / (1024 * 1024))} MB`;
-  }
-
   // Lazy-load each admin dataset the first time its tab is opened.
   $effect(() => {
     if (activeTab === 'seguridad') {
@@ -308,7 +227,6 @@
       if (!regLoaded) loadRegistration();
       if (!currencyLoaded) loadCurrency();
     }
-    if (activeTab === 'respaldos' && !snapsLoaded) loadSnapshots();
   });
 
   // Preferences (reactive). Initialize synchronously from the persisted store
@@ -703,7 +621,6 @@
 <svelte:window onkeydown={(e) => {
   if (e.key !== 'Escape') return;
   if (showMcpModal) closeMcpModal();
-  else if (restoreTarget) restoreTarget = null;
   else if (deleteTarget) deleteTarget = null;
   else if (resetTarget) resetTarget = null;
   else if (showPasswordModal) showPasswordModal = false;
@@ -741,9 +658,7 @@
         <button class="tab-item" class:active={activeTab === 'registro'} onclick={() => activeTab = 'registro'}>
           <Icon name="settings" size={15} /> {$t('admin.tab_registration')}
         </button>
-        <button class="tab-item" class:active={activeTab === 'respaldos'} onclick={() => activeTab = 'respaldos'}>
-          <Icon name="save" size={15} /> {$t('admin.tab_snapshots')}
-        </button>
+
       {/if}
     </nav>
 
@@ -962,10 +877,10 @@
           <h3 class="card-title">{$t('settings.data_management')}</h3>
           <div class="pref-row">
             <div class="pref-info">
-              <span class="pref-label">{$t('settings.import_export')}</span>
-              <span class="pref-desc">{$t('settings.import_export_desc')}</span>
+              <span class="pref-label">{$t('backup.title')}</span>
+              <span class="pref-desc">{$t('backup.center_intro')}</span>
             </div>
-            <a href="/importar" class="btn-action-sm">{$t('settings.go_to_data')}</a>
+            <a href="/respaldo" class="btn-action-sm">{$t('backup.open_center')}</a>
           </div>
           <div class="pref-row">
             <div class="pref-info">
@@ -1162,49 +1077,6 @@
           </div>
         </div>
 
-      {:else if activeTab === 'respaldos' && isAdmin}
-        <!-- ─── Admin: DB snapshots (P1.8) ─── -->
-        <div class="card">
-          <div class="snap-head">
-            <h3 class="card-title" style="margin:0">{$t('admin.snapshots_title')}</h3>
-            <button class="btn-save" onclick={handleCreateSnapshot} disabled={creatingSnap}>
-              {creatingSnap ? $t('common.saving') : $t('admin.create_snapshot')}
-            </button>
-          </div>
-          <p class="pref-desc snap-desc">{$t('backup.snapshot_scope')}</p>
-          <div class="backup-schedule">
-            <label class="backup-toggle"><input type="checkbox" bind:checked={backupSchedule.enabled} /> {$t('backup.automatic')}</label>
-            <label>{$t('backup.frequency')}<select bind:value={backupSchedule.frequency}><option value="hourly">{$t('backup.hourly')}</option><option value="daily">{$t('subscriptions.daily')}</option><option value="weekly">{$t('subscriptions.weekly')}</option><option value="monthly">{$t('subscriptions.monthly')}</option>{#if backupSchedule.frequency === 'custom'}<option value="custom">{$t('backup.custom_schedule')}</option>{/if}</select></label>
-            <label>{$t('backup.retention')}<input type="number" min="1" max="365" bind:value={backupSchedule.retention} /></label>
-            <button class="btn-save" disabled={backupBusy} onclick={saveBackupSettings}>{$t('settings.save_changes')}</button>
-          </div>
-          <p class="pref-desc">{backupSchedule.cron} · {backupSchedule.timezone}</p>
-          <p class="pref-desc">{$t('backup.remote_hint')}</p>
-          {#if snapshots.length}<button class="btn-action-sm danger" disabled={backupBusy || creatingSnap} onclick={() => deleteSnapshots(snapshots.map(s => s.name))}>{$t('backup.delete_all')}</button>{/if}
-          {#if snapsMsg}<div class="card-msg">{snapsMsg}</div>{/if}
-          {#if snapsError}<div class="form-alert" role="alert">{snapsError}</div>{/if}
-          {#if snapsLoading}
-            <div class="loading-state">{$t('common.loading')}</div>
-          {:else if snapshots.length === 0}
-            <div class="loading-state">{$t('admin.no_snapshots')}</div>
-          {:else}
-            <div class="admin-table">
-              {#each snapshots as s (s.name)}
-                <div class="admin-row">
-                  <div class="admin-user">
-                    <span class="admin-name snap-name">{s.name}</span>
-                    <span class="admin-email">{formatDateTime(s.createdAt)} · {fmtBytes(s.size)}</span>
-                  </div>
-                  <div class="admin-actions">
-                    <button class="btn-action-sm" disabled={backupBusy} onclick={() => downloadSnapshot(s.name)}>{$t('common.download')}</button>
-                    <button class="btn-action-sm danger" disabled={backupBusy || creatingSnap} onclick={() => deleteSnapshots([s.name])}>{$t('common.delete')}</button>
-                    <button class="btn-action-sm danger" onclick={() => openRestore(s)}>{$t('admin.restore')}</button>
-                  </div>
-                </div>
-              {/each}
-            </div>
-          {/if}
-        </div>
       {/if}
     </div>
   </div>
@@ -1530,47 +1402,7 @@
   </div>
 {/if}
 
-<!-- Admin: restore DB snapshot (P1.8) — DESTRUCTIVE -->
-{#if restoreTarget}
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <div class="modal-backdrop" onclick={() => (restoreTarget = null)} role="presentation" transition:scrim>
-    <div class="modal-content" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1" transition:modalPanel>
-      <div class="modal-header">
-        <h3 class="modal-title">{$t('admin.restore_title')}</h3>
-        <button class="modal-close" onclick={() => (restoreTarget = null)} aria-label={$t('common.close')}>&times;</button>
-      </div>
-      {#if restoreDone}
-        <div class="modal-form">
-          <div class="modal-success">{restoreDone}</div>
-          <p class="pref-desc">{$t('admin.restore_reload_hint')}</p>
-          <div class="modal-actions">
-            <button type="button" class="btn-submit" onclick={() => window.location.reload()}>{$t('admin.reload')}</button>
-          </div>
-        </div>
-      {:else}
-        <div class="modal-form">
-          <p class="confirm-text danger-text">{$t('admin.restore_warning')}</p>
-          <p class="file-info">{restoreTarget.name}</p>
-          <div class="form-field">
-            <label for="restore-confirm">{$t('admin.restore_type_confirm')}</label>
-            <input id="restore-confirm" type="text" bind:value={restoreConfirmText} placeholder="RESTORE" autocomplete="off" />
-          </div>
-          {#if restoreError}<p class="modal-error">{restoreError}</p>{/if}
-          <div class="modal-actions">
-            <button type="button" class="btn-cancel" onclick={() => (restoreTarget = null)}>{$t('common.cancel')}</button>
-            <button type="button" class="btn-danger-solid" onclick={submitRestore} disabled={restoring || restoreConfirmText !== 'RESTORE'}>
-              {restoring ? '...' : $t('admin.restore')}
-            </button>
-          </div>
-        </div>
-      {/if}
-    </div>
-  </div>
-{/if}
-
 <style>
-  .backup-schedule label.backup-toggle { display:flex; align-items:center; align-self:center; gap:.5rem; }
-  .backup-schedule { display:flex; flex-wrap:wrap; align-items:end; gap:1rem; margin:1rem 0; } .backup-schedule label { display:grid; gap:.4rem; font-size:.8rem; } .backup-schedule input[type="number"] { max-width:100px; }
   .page { width: 100%; margin: 0; }
   .page-header { margin-bottom: 1.25rem; }
   .page-header h1 { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }
@@ -1666,7 +1498,6 @@
   .admin-user { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
   .admin-name { font-size: 0.82rem; font-weight: 500; color: var(--text-primary); display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
   .admin-email { font-size: 0.7rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; }
-  .snap-name { font-family: var(--font-mono); font-size: 0.72rem; word-break: break-all; }
   .role-pill { font-size: 0.6rem; font-weight: 600; padding: 0.1rem 0.35rem; border-radius: var(--radius-full); background: var(--tag-purple-bg); color: var(--accent-purple); text-transform: uppercase; letter-spacing: 0.03em; }
   .disabled-pill { font-size: 0.6rem; font-weight: 600; padding: 0.1rem 0.35rem; border-radius: var(--radius-full); background: var(--tag-red-bg); color: var(--accent-red); text-transform: uppercase; letter-spacing: 0.03em; }
   .admin-actions { display: flex; gap: 0.35rem; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
@@ -1683,9 +1514,6 @@
   .currency-select { max-width: 220px; }
   .currency-msg { color: var(--accent-green, #22c55e); }
 
-  .snap-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.35rem; }
-  .snap-desc { margin-bottom: 0.75rem; }
   .danger-text { color: var(--accent-red); font-weight: 500; }
   .confirm-text { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.45; }
-  .file-info { font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-mono); word-break: break-all; margin: 0.25rem 0 0.5rem; }
 </style>

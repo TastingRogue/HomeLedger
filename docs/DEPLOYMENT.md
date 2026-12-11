@@ -190,7 +190,7 @@ backups off the source disk.
   - `BACKUP_RETENTION` (default `7` — older snapshots are rotated out)
 - Snapshots are written to `\$DATA_DIR/backups/homeledger-<timestamp>.db.gz`, on
   the same persistent volume as the database.
-- **From the app (admin):** **Settings → Backups** lets an admin list snapshots,
+- **From the app (admin):** **Backups → All users · Database** lets an admin list snapshots,
   **Create backup now**, and **Restore** a snapshot.
 
 > :rotating_light: **Restore is destructive and instance-wide.** It replaces the

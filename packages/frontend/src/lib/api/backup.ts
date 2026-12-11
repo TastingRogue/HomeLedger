@@ -3,7 +3,7 @@
  * Provides typed functions for exporting, importing, and viewing backup history.
  */
 
-import { apiPost, apiGet } from './client';
+import { apiPost, apiGet, apiUpload } from './client';
 
 // ─── Types ───
 
@@ -96,4 +96,10 @@ export async function createSnapshot(): Promise<{ snapshot: SnapshotInfo; rotate
  */
 export async function restoreSnapshot(name: string, confirmed: boolean): Promise<ImportResult> {
   return apiPost<ImportResult>(`/backup/snapshots/${encodeURIComponent(name)}/restore`, { confirmed });
+}
+
+export async function uploadSnapshot(file: File): Promise<{ snapshot: SnapshotInfo; users: number; accounts: number }> {
+  const form = new FormData();
+  form.append('file', file);
+  return apiUpload('/backup/snapshots/upload', form);
 }
