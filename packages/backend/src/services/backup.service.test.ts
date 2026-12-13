@@ -903,14 +903,14 @@ describe('BackupService', () => {
     });
 
     it('should reject backup with incompatible major version', () => {
-      const backup = { version: '2.0.0', exportedAt: new Date().toISOString(), data: {} };
+      const backup = { version: `${Number(APP_VERSION.split('.')[0]) + 1}.0.0`, exportedAt: new Date().toISOString(), data: {} };
       expect(() => BackupService.validateBackup(backup)).toThrow('incompatible');
     });
 
     it('should accept backup with same major version but different minor/patch', () => {
-      const backup = { version: '1.2.5', exportedAt: new Date().toISOString(), data: {} };
+      const backup = { version: `${APP_VERSION.split('.')[0]}.2.5`, exportedAt: new Date().toISOString(), data: {} };
       const result = BackupService.validateBackup(backup);
-      expect(result.version).toBe('1.2.5');
+      expect(result.version).toBe(`${APP_VERSION.split('.')[0]}.2.5`);
     });
 
     it('should reject backup with invalid version format', () => {
@@ -1015,7 +1015,7 @@ describe('BackupService', () => {
     });
 
     it('throws on an invalid backup without writing', () => {
-      expect(() => BackupService.previewImport(userId, { version: '2.0.0', exportedAt: new Date().toISOString(), data: {} }))
+      expect(() => BackupService.previewImport(userId, { version: `${Number(APP_VERSION.split('.')[0]) + 1}.0.0`, exportedAt: new Date().toISOString(), data: {} }))
         .toThrow(BackupError);
     });
   });

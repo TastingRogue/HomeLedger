@@ -1,0 +1,178 @@
+name: Create Release
+run-name: ${{ inputs.dry_run && 'Rehearsal' || 'Release' }} · ${{ inputs.version_type }} ${{ inputs.prerelease && 'beta' || 'stable' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_type:
+        description: Version increment
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+        required: true
+      prerelease:
+        description: Publish as beta (keep main and latest unchanged)
+        type: boolean
+        default: false
+      windows:
+        description: Build Windows x64 installer and source materials
+        type: boolean
+        default: true
+      docker:
+        description: Publish Docker images for AMD64 and ARM64
+        type: boolean
+        default: true
+      notify:
+        description: Notify completed issues after stable publication
+        type: boolean
+        default: true
+      dry_run:
+        description: Rehearsal only (no publication or notifications)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homeledger-release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Require main and at least one distribution
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          test "${{ inputs.windows || inputs.docker }}" = true
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ inputs.version_type }}
+          BETA: ${{ inputs.prerelease }}
+          WINDOWS: ${{ inputs.windows }}
+          DOCKER: ${{ inputs.docker }}
+        run: |
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
+          node scripts/release.mjs plan
+          git diff --check
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-plan
+          path: release-plan/
+          retention-days: 14
+          if-no-files-found: error
+
+  quality:
+    needs: plan
+    uses: ./.github/workflows/ci.yml
+    with:
+      candidate: true
+
+  windows:
+    needs: quality
+    if: inputs.windows
+    uses: ./.github/workflows/desktop-build.yml
+    with:
+      candidate: true
+
+  images:
+    needs: quality
+    if: inputs.docker
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker-build.yml
+    with:
+      candidate: true
+      dry_run: ${{ inputs.dry_run }}
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
+  publish:
+    needs: [plan, quality, windows, images]
+    if: >-
+      ${{ !cancelled() && needs.quality.result == 'success' &&
+      (!inputs.windows || needs.windows.result == 'success') &&
+      (!inputs.docker || needs.images.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      BETA: ${{ inputs.prerelease }}
+      WINDOWS: ${{ inputs.windows }}
+      DOCKER: ${{ inputs.docker }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-plan
+          path: release-plan
+      - uses: actions/download-artifact@v8
+        if: inputs.windows
+        with:
+          name: desktop-preview-windows-x64
+          path: assets
+      - name: Verify Windows installer and sources
+        if: inputs.windows
+        working-directory: assets
+        run: |
+          test -s "HomeLedger-$VERSION-win-x64.exe"
+          test -s "HomeLedger-$VERSION-windows-source-materials.zip"
+          sha256sum "HomeLedger-$VERSION-win-x64.exe" "HomeLedger-$VERSION-windows-source-materials.zip" | sort > ../actual.txt
+          sort SHA256SUMS.txt | diff - ../actual.txt
+      - uses: actions/download-artifact@v8
+        if: inputs.docker && !inputs.dry_run
+        with:
+          pattern: digests-*
+          merge-multiple: true
+          path: digests
+      - uses: docker/setup-buildx-action@v3
+        if: inputs.docker && !inputs.dry_run
+      - uses: docker/login-action@v4
+        if: inputs.docker && !inputs.dry_run
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+      - name: Verify candidate and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish-release.sh
+
+  notify:
+    needs: [plan, publish]
+    if: inputs.notify && !inputs.prerelease && !inputs.dry_run
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-plan
+          path: release-plan
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: node scripts/release.mjs notify

@@ -5,6 +5,11 @@ name: CI
 # workflow so these checks run even when the image isn't rebuilt.
 
 on:
+  workflow_call:
+    inputs:
+      candidate:
+        type: boolean
+        default: false
   push:
     branches: [main, develop]
   pull_request:
@@ -16,6 +21,15 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        if: inputs.candidate
+        with:
+          name: release-plan
+          path: ${{ runner.temp }}/release-plan
+      - name: Apply exact release changes
+        if: inputs.candidate
+        shell: bash
+        run: git apply --index "$RUNNER_TEMP/release-plan/version.patch"
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -23,6 +37,7 @@ jobs:
           node-version: 22
           cache: npm
 
+      - run: node --test scripts/release.test.mjs
       - name: Install dependencies
         run: npm ci
 

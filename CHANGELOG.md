@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Track a savings goal automatically across multiple accounts or set a monthly spending limit. Manual contributions remain available when switching back (#44).
+- Reactivate inactive accounts with their balance and transaction history intact (#43).
+
+### Fixed
+
+- View profile now opens the profile editor, where you can change your name and add or remove a photo (#42).
+
 ## [1.7.0] - 2026-12-11
 
 ### Added

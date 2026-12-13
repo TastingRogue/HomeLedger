@@ -1,6 +1,11 @@
 name: Desktop builds (preview)
 
 on:
+  workflow_call:
+    inputs:
+      candidate:
+        type: boolean
+        default: false
   pull_request:
     branches: [main]
     paths:
@@ -23,7 +28,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: desktop-${{ github.ref }}
+  group: desktop-${{ inputs.candidate && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -34,13 +39,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: windows, arch: x64, runner: windows-2022 }
-          - { os: macos, arch: arm64, runner: macos-15 }
-          - { os: macos, arch: x64, runner: macos-15-intel }
-          - { os: linux, arch: x64, runner: ubuntu-22.04 }
+        include: ${{ fromJSON(inputs.candidate && '[{"os":"windows","arch":"x64","runner":"windows-2022"}]' || '[{"os":"windows","arch":"x64","runner":"windows-2022"},{"os":"macos","arch":"arm64","runner":"macos-15"},{"os":"macos","arch":"x64","runner":"macos-15-intel"},{"os":"linux","arch":"x64","runner":"ubuntu-22.04"}]') }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        if: inputs.candidate
+        with:
+          name: release-plan
+          path: ${{ runner.temp }}/release-plan
+      - name: Apply exact release changes
+        if: inputs.candidate
+        shell: bash
+        run: git apply --index "$RUNNER_TEMP/release-plan/version.patch"
       - uses: actions/setup-node@v7
         with:
           node-version: '22.23.4'

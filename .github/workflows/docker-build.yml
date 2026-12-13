@@ -1,6 +1,19 @@
 name: Build and Push Docker Image
 
 on:
+  workflow_call:
+    inputs:
+      candidate:
+        type: boolean
+        default: false
+      dry_run:
+        type: boolean
+        default: false
+    secrets:
+      DOCKER_USERNAME:
+        required: false
+      DOCKER_PASSWORD:
+        required: false
   push:
     branches:
       - main
@@ -44,12 +57,21 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        if: inputs.candidate
+        with:
+          name: release-plan
+          path: ${{ runner.temp }}/release-plan
+      - name: Apply exact release changes
+        if: inputs.candidate
+        shell: bash
+        run: git apply --index "$RUNNER_TEMP/release-plan/version.patch"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to Docker Hub
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && !inputs.dry_run
         uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
@@ -63,19 +85,19 @@ jobs:
           context: .
           platforms: ${{ matrix.platform }}
           # On PRs we don't push; just build to validate the image compiles.
-          outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=${{ github.event_name != 'pull_request' }}
+          outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=${{ github.event_name != 'pull_request' && !inputs.dry_run }}
           cache-from: type=gha,scope=${{ steps.prep.outputs.pair }}
           cache-to: type=gha,mode=max,scope=${{ steps.prep.outputs.pair }}
 
       - name: Export digest
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && !inputs.dry_run
         run: |
           mkdir -p /tmp/digests
           digest="${{ steps.build.outputs.digest }}"
           touch "/tmp/digests/${digest#sha256:}"
 
       - name: Upload digest
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && !inputs.dry_run
         uses: actions/upload-artifact@v7
         with:
           name: digests-${{ steps.prep.outputs.pair }}
@@ -87,7 +109,7 @@ jobs:
   merge:
     runs-on: ubuntu-latest
     needs: build
-    if: github.event_name != 'pull_request'
+    if: ${{ !inputs.candidate && github.event_name != 'pull_request' && !inputs.dry_run }}
 
     permissions:
       contents: read
