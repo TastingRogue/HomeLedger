@@ -9,9 +9,18 @@ development from source (Node) see **[Development](../CONTRIBUTING.md#setup)**.
 
 **Option 1 — Prebuilt image from Docker Hub**
 
-A multi-arch image is published to Docker Hub on every push to `main`. The
-image is self-contained: a single process serves both the web app and the API
-on port 3000, so it runs with no extra command.
+The Docker image serves the web app and API on port 3000 and supports Linux
+AMD64 and ARM64. Choose a tag for `irving1flores/homeledger` before installing.
+
+| Tag | When to use it |
+| --- | --- |
+| `latest` | Get the newest stable Docker release when you pull. Recommended for most installations. |
+| A version such as `1.7.1` | Stay on a specific release until you change the tag. |
+| `main` or `develop` | Test development builds that may contain unreleased changes. |
+
+Publishing a release does not update a running container. Follow the
+[upgrade steps](#upgrading) to install it. See [how releases work](RELEASING.md)
+for the publication rules.
 
 Create `homeledger.env` **once**, in a private folder outside source control.
 The commands below use Bash and Docker's Node image to generate a random secret:

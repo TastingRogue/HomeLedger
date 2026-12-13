@@ -192,9 +192,6 @@ docker run -d --name homeledger -p 3000:3000 -v homeledger-data:/data \
   --env-file homeledger.env homeledger:standalone
 ```
 
-**Publishing to Docker Hub:** commit to `main` and push — the GitHub Actions
-workflow (`.github/workflows/docker-build.yml`) rebuilds and pushes automatically.
-
 **Notes for specific changes:**
 
 - **Receipt OCR:** results are cached in the DB. After changing the parser,
@@ -204,6 +201,29 @@ workflow (`.github/workflows/docker-build.yml`) rebuilds and pushes automaticall
   clear them in `BackupService.import()` so a restore wipes them like the rest.
 - **New env vars:** add a sensible default in the `Dockerfile` (for zero-config
   run) and document them in the [Environment Variables](docs/INSTALLATION.md#environment-variables) table.
+
+## Commit messages and releases
+
+Use a subject that describes what changed. For squash merges, check the final
+commit subject before merging. For regular merges, the workflow also considers
+the individual commits and the PR title in GitHub’s merge message.
+
+| Example | Effect after merging into `main` |
+| --- | --- |
+| `fix(accounts): preserve the balance on reactivation` | Patch release |
+| `feat(goals): track multiple accounts` | Minor release |
+| `feat(api)!: change the backup format` | A maintainer must review and launch a major release |
+| `docs: explain goal tracking` or `ci: update checks` | No version bump on its own |
+
+Add a short user-facing note under [Unreleased](CHANGELOG.md#unreleased).
+Put each closing reference on its own line in the commit body, for example
+`Fixes #42`. Keep those references when squashing so the release workflow can
+link completed issues and notify their authors.
+
+After ten minutes without another push, the highest pending change determines
+the release. A pull request runs checks before merge. Publication starts only
+after the versioned build passes its checks. See the [release guide](docs/RELEASING.md)
+for manual runs, beta builds and recovery.
 
 ## Project structure
 

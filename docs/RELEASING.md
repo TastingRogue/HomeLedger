@@ -1,5 +1,7 @@
 # Publishing HomeLedger
 
+[Latest release](https://github.com/TastingRogue/HomeLedger/releases/latest) · [Installation and upgrades](INSTALLATION.md#upgrading) · [Commit conventions](../CONTRIBUTING.md#commit-messages-and-releases)
+
 ## Automatic releases
 
 A push to main, including a merged pull request, starts [Main checks and automatic release](https://github.com/TastingRogue/HomeLedger/actions/workflows/main.yml). The workflow checks the changes since the stable tag matching the root package version. Use conventional commit subjects, including the final title when squashing a pull request.
@@ -14,6 +16,28 @@ A push to main, including a merged pull request, starts [Main checks and automat
 The highest pending increment wins. Documentation-only commits never request a release. A later push restarts the ten-minute quiet period for pending fixes and features. A runner waits during that period. An outdated build cannot advance main. The release commit is excluded from the next version calculation.
 
 For automatic patch and minor releases, the versioned candidate runs CI once, then builds Windows x64 and both Docker architectures. Other pushes run ordinary CI and update only the development image when runtime files change. Pull requests keep their checks. Pages deploys independently. Docker `latest` follows stable Docker releases, `main` follows validated main builds, and `develop` follows the development branch.
+
+### Example timeline
+
+Suppose the current stable version is `1.7.1`. At 10:00 a fix lands on `main`.
+At 10:06 a feature merges. The timer restarts and the candidate becomes
+`1.8.0`. If there are no further pushes, checks start around 10:16. The release
+appears only after the builds and verification finish. A documentation change
+during the wait restarts the timer and keeps the pending feature.
+
+### What to check in Actions
+
+| Stage | Expected result |
+| --- | --- |
+| `decide` | The job summary explains the version decision. |
+| `quality` and `development-image` | Ordinary CI runs when no automatic release is scheduled. The image job runs only for relevant changes. |
+| `quiet-period` and `release` | Pending patches and features use the shared release workflow, including its own CI. A newer push can cancel the wait. |
+| `publish` and `notify` | A standard stable run verifies Windows downloads and Docker platforms, then links the release in completed issues. |
+
+Skipped jobs on the other path are expected. A breaking change blocks automatic
+publication until a maintainer runs **Create Release** with **major**. Review
+backup compatibility before doing so. GitHub Pages has its own deployment and
+can publish documentation without changing the app version.
 
 ## Manual releases
 
