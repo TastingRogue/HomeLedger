@@ -2,6 +2,31 @@ name: Create Release
 run-name: ${{ inputs.dry_run && 'Rehearsal' || 'Release' }} · ${{ inputs.version_type }} ${{ inputs.prerelease && 'beta' || 'stable' }}
 
 on:
+  workflow_call:
+    inputs:
+      version_type:
+        type: string
+        required: true
+      windows:
+        type: boolean
+        default: true
+      docker:
+        type: boolean
+        default: true
+      notify:
+        type: boolean
+        default: true
+      prerelease:
+        type: boolean
+        default: false
+      dry_run:
+        type: boolean
+        default: false
+    secrets:
+      DOCKER_USERNAME:
+        required: true
+      DOCKER_PASSWORD:
+        required: true
   workflow_dispatch:
     inputs:
       version_type:
@@ -66,6 +91,10 @@ jobs:
           DOCKER: ${{ inputs.docker }}
         run: |
           test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch && "$BUMP" != patch && "$BUMP" != minor ]]; then
+            echo 'Major releases require manual dispatch.'
+            exit 1
+          fi
           node scripts/release.mjs plan
           git diff --check
       - uses: actions/upload-artifact@v7

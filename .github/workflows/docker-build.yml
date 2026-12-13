@@ -16,10 +16,7 @@ on:
         required: false
   push:
     branches:
-      - main
       - develop
-    tags:
-      - 'v*'
   pull_request:
     branches:
       - main
@@ -143,9 +140,12 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
             type=ref,event=branch
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest,enable={{is_default_branch}}
+          flavor: latest=false
+
+      - name: Check branch head before updating development tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
 
       - name: Create multi-arch manifest
         working-directory: /tmp/digests

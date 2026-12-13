@@ -1,3 +1,4 @@
+import { inspect } from './release-policy.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -54,6 +55,13 @@ export function updateVersions(base, version) {
 function plan() {
   const base = json('package.json').version;
   const beta = process.env.BETA === 'true';
+  const { bump } = inspect('.', 'v' + base);
+  if (bump === 'major' && process.env.BUMP !== 'major') {
+    throw Error('Breaking changes require a manual Major release.');
+  }
+  if (process.env.GITHUB_EVENT_NAME === 'push' && bump !== process.env.BUMP) {
+    throw Error('Release type does not match the changes on main.');
+  }
   const version = nextVersion(base, process.env.BUMP, beta, git('tag').split('\n'));
   const tag = 'v' + version;
   const range = 'v' + base + '..HEAD';
@@ -96,7 +104,7 @@ function notify() {
   }
 }
 
-if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === 'plan') plan();
   else if (process.argv[2] === 'notify') notify();
   else throw Error('Expected plan or notify');

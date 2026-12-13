@@ -1,5 +1,22 @@
 # Publishing HomeLedger
 
+## Automatic releases
+
+A push to main, including a merged pull request, starts [Main checks and automatic release](https://github.com/TastingRogue/HomeLedger/actions/workflows/main.yml). The workflow checks the changes since the stable tag matching the root package version. Use conventional commit subjects, including the final title when squashing a pull request.
+
+| Commit example | Result |
+| --- | --- |
+| `fix(accounts): restore balance` | Patch |
+| `feat: link savings accounts` | Minor |
+| `feat!:` with a description or a `BREAKING CHANGE:` footer | Manual Major required |
+| `chore:`, `ci:`, `test:`, `docs:` or unrecognized subjects | No increment |
+
+The highest pending increment wins. Documentation-only commits never request a release. A later push restarts the ten-minute quiet period for pending fixes and features. A runner waits during that period. An outdated build cannot advance main. The release commit is excluded from the next version calculation.
+
+For automatic patch and minor releases, the versioned candidate runs CI once, then builds Windows x64 and both Docker architectures. Other pushes run ordinary CI and update only the development image when runtime files change. Pull requests keep their checks. Pages deploys independently. Docker `latest` follows stable Docker releases, `main` follows validated main builds, and `develop` follows the development branch.
+
+## Manual releases
+
 Open [Create Release](https://github.com/TastingRogue/HomeLedger/actions/workflows/release.yml), choose **Run workflow**, keep **main**, and choose **patch**, **minor**, or **major**. Leave Windows, Docker and notifications selected for a normal release. Check **Rehearsal only** to build and test without publishing. Use **Publish as beta** for a numbered prerelease that leaves main, latest and issue comments unchanged.
 
 The equivalent command for a stable minor release is:

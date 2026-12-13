@@ -1,8 +1,7 @@
 name: CI
 
 # Quality gates that protect `main`: typecheck, lint, tests, and a build.
-# Runs on every push and pull request. Kept separate from the Docker image
-# workflow so these checks run even when the image isn't rebuilt.
+# main.yml selects either ordinary CI or the release candidate checks.
 
 on:
   workflow_call:
@@ -11,7 +10,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [main, develop]
+    branches: [develop]
   pull_request:
     branches: [main, develop]
 
@@ -37,7 +36,7 @@ jobs:
           node-version: 22
           cache: npm
 
-      - run: node --test scripts/release.test.mjs
+      - run: node --test scripts/release.test.mjs scripts/release-policy.test.mjs
       - name: Install dependencies
         run: npm ci
 

@@ -1,0 +1,82 @@
+name: Main checks and automatic release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  decide:
+    if: >-
+      github.actor != 'github-actions[bot]' || !startsWith(github.event.head_commit.message, 'chore: release v')
+    runs-on: ubuntu-latest
+    outputs:
+      bump: ${{ steps.policy.outputs.bump }}
+      image: ${{ steps.policy.outputs.image }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - id: policy
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: node scripts/release-policy.mjs
+
+  quality:
+    needs: decide
+    if: needs.decide.outputs.bump == 'none' || needs.decide.outputs.bump == 'major'
+    uses: ./.github/workflows/ci.yml
+
+  development-image:
+    needs: [decide, quality]
+    if: needs.decide.outputs.image == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker-build.yml
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
+  quiet-period:
+    needs: decide
+    if: needs.decide.outputs.bump == 'patch' || needs.decide.outputs.bump == 'minor'
+    concurrency:
+      group: main-release-quiet-period
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      current: ${{ steps.head.outputs.current }}
+    steps:
+      - name: Wait for consecutive pushes
+        run: sleep 600
+      - id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$head" == "$GITHUB_SHA" ]]; then echo 'current=true' >> "$GITHUB_OUTPUT"; fi
+
+  release:
+    needs: [decide, quiet-period]
+    if: needs.quiet-period.outputs.current == 'true'
+    permissions:
+      contents: write
+      packages: write
+      issues: write
+    uses: ./.github/workflows/release.yml
+    with:
+      version_type: ${{ needs.decide.outputs.bump }}
+      windows: true
+      docker: true
+      notify: true
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
