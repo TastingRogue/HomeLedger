@@ -1,4 +1,16 @@
 <script lang="ts">
+  import { listAccounts, listInactiveAccounts, type AccountData } from '#lib/api/accounts.ts';
+  import type { TrackingMode } from '#lib/api/goals.ts';
+  let trackingMode = $state<TrackingMode>('manual');
+  let linkedAccountIds = $state<number[]>([]);
+  let availableAccounts = $state<AccountData[]>([]);
+  let accountsError = $state('');
+  async function loadGoalAccounts() {
+    accountsError = '';
+    try { availableAccounts = (await Promise.all([listAccounts(), listInactiveAccounts()])).flat().filter(a => a.type !== 'Crédito'); }
+    catch (e) { accountsError = e instanceof Error ? e.message : $t('common.error'); }
+  }
+
   import { formatNumber } from '#lib/utils/format.ts';
   import { formatPercentage } from '#lib/utils/format.ts';
   import { exposeViewActions } from '#lib/themes/view-actions.ts';
@@ -79,7 +91,7 @@
     try {
       goals = await listGoals();
       // P4.8: fetch a completion forecast for each active goal (best-effort).
-      const active = goals.filter((g) => g.status !== 'Completada');
+      const active = goals.filter((g) => g.status !== 'Completada' && (!g.trackingMode || g.trackingMode === 'manual'));
       const results = await Promise.all(
         active.map((g) => getGoalForecast(g.id).then((f) => [g.id, f] as const).catch(() => null)),
       );
@@ -96,6 +108,7 @@
   // ─── Create/Edit Form ───
   function openCreateForm() {
     editingGoal = null;
+    trackingMode = 'manual'; linkedAccountIds = []; void loadGoalAccounts();
     formName = '';
     formTargetAmount = '';
     formType = 'Lista de Deseos';
@@ -107,6 +120,7 @@
 
   function openEditForm(goal: GoalData) {
     editingGoal = goal;
+    trackingMode = goal.trackingMode ?? 'manual'; linkedAccountIds = goal.linkedAccountIds ?? []; void loadGoalAccounts();
     formName = goal.name;
     formTargetAmount = String(goal.targetAmount);
     formType = goal.type;
@@ -143,6 +157,7 @@
       }
     }
 
+    if (trackingMode === 'accounts' && !linkedAccountIds.length) errors.accounts = $t('goals.select_accounts');
     validationErrors = errors;
     return Object.keys(errors).length === 0;
   }
@@ -157,15 +172,16 @@
       name: String(formName ?? '').trim(),
       targetAmount: Number(formTargetAmount),
       type: formType,
+      trackingMode, linkedAccountIds,
     };
 
-    if (String(formDeadline ?? '').trim()) {
+    if (trackingMode !== 'monthly_expenses' && String(formDeadline ?? '').trim()) {
       payload.deadline = new Date(formDeadline).toISOString();
     }
 
     try {
       if (editingGoal) {
-        await updateGoal(editingGoal.id, payload);
+        await updateGoal(editingGoal.id, { ...payload, deadline: payload.deadline ?? null });
       } else {
         await createGoal(payload);
       }
@@ -289,7 +305,7 @@
         <div class="goal-row" class:completed={isCompleted} role="listitem">
           <div class="goal-main">
             <span class="goal-name">{goal.name}</span>
-            <span class="type-tag {getTypeBadgeClass(goal.type)}">{enumLabel($t, goal.type)}</span>
+             {#if goal.trackingMode !== 'monthly_expenses'}<span class="type-tag {getTypeBadgeClass(goal.type)}">{enumLabel($t, goal.type)}</span>{/if}
             {#if isCompleted}
               <span class="completed-tag">{$t('goals.completed_tag')}</span>
             {/if}
@@ -300,12 +316,16 @@
             </div>
             <span class="progress-pct {getProgressBarClass(goal.progress, goal.status)}">{formatPercentage(goal.progress)}</span>
           </div>
+          <div class="tracking-summary">
+            {$t('goals.mode_' + (goal.trackingMode ?? 'manual'))}
+            {#if goal.trackingMode === 'monthly_expenses'} · {$t('goals.' + goal.trackingState)} · {goal.period}{/if}
+          </div>
           <div class="goal-amounts">
-            <span class="amount-saved">{formatCurrency(goal.savedAmount)}</span>
+            {#if goal.trackingMode === 'monthly_expenses'}<span>{$t('goals.spent_month')}: </span>{/if}<span class="amount-saved">{formatCurrency(goal.savedAmount)}</span>
             <span class="amount-sep">/</span>
             <span class="amount-target">{formatCurrency(goal.targetAmount)}</span>
             {#if goal.deadline}
-              <span class="goal-deadline">· {new Date(goal.deadline).toLocaleDateString('es-MX', { month: 'short', day: 'numeric' })}</span>
+              <span class="goal-deadline">· {formatDateShort(goal.deadline)}</span>
             {/if}
           </div>
           {#if !isCompleted && forecasts[goal.id]}
@@ -325,11 +345,11 @@
             </div>
           {/if}
           <div class="goal-actions">
-            {#if !isCompleted}
+            {#if (!goal.trackingMode || goal.trackingMode === 'manual') && !isCompleted}
               <button class="btn btn-sm btn-success" onclick={() => openFundModal(goal)}>{$t('goals.fund_btn')}</button>
               <button class="btn btn-sm btn-warning" onclick={() => openWithdrawModal(goal)} disabled={goal.savedAmount <= 0}>{$t('goals.withdraw_btn')}</button>
-            {:else}
-              <button class="btn btn-sm btn-warning" onclick={() => openWithdrawModal(goal)} disabled={goal.savedAmount <= 0}>Retirar</button>
+            {:else if !goal.trackingMode || goal.trackingMode === 'manual'}
+              <button class="btn btn-sm btn-warning" onclick={() => openWithdrawModal(goal)} disabled={goal.savedAmount <= 0}>{$t('goals.withdraw_btn')}</button>
             {/if}
             <button class="btn btn-sm btn-secondary" onclick={() => openEditForm(goal)}>{$t('common.edit')}</button>
           </div>
@@ -364,11 +384,26 @@
         </div>
 
         <div class="field">
-          <label for="f-target">{$t('goals.form_target')} <span class="req">*</span></label>
+          <label for="goal-tracking">{$t('goals.tracking')}</label>
+          <select id="goal-tracking" bind:value={trackingMode}>
+            {#each ['manual', 'accounts', 'monthly_expenses'] as mode}<option value={mode}>{$t('goals.mode_' + mode)}</option>{/each}
+          </select>
+          <p class="field-hint">{$t('goals.help_' + trackingMode)}</p>
+        </div>
+        {#if trackingMode === 'accounts'}
+          <fieldset class="goal-accounts"><legend>{$t('goals.select_accounts')}</legend>
+            {#if accountsError}<p role="alert">{accountsError}</p>{/if}
+            {#each availableAccounts as account}<label><input type="checkbox" bind:group={linkedAccountIds} value={account.id}/><span>{account.name} · {account.currency}{account.status === 'Inactivo' ? ' · ' + $t('accounts.inactive_accounts') : ''}</span></label>{/each}
+            {#if validationErrors.accounts}<p role="alert">{validationErrors.accounts}</p>{/if}
+          </fieldset>
+        {/if}
+        <div class="field">
+          <label for="f-target">{$t(trackingMode === 'monthly_expenses' ? 'goals.monthly_limit' : 'goals.form_target')} <span class="req">*</span></label>
           <input id="f-target" type="number" step="0.01" min="0.01" bind:value={formTargetAmount} placeholder="0.00" class:invalid={validationErrors.targetAmount} aria-invalid={!!validationErrors.targetAmount} />
           {#if validationErrors.targetAmount}<span class="field-err">{validationErrors.targetAmount}</span>{/if}
         </div>
 
+        {#if trackingMode !== 'monthly_expenses'}
         <div class="field">
           <label for="f-type">{$t('goals.form_type')} <span class="req">*</span></label>
           <select id="f-type" bind:value={formType}>
@@ -382,6 +417,7 @@
           <label for="f-deadline">{$t('goals.form_deadline')} <span class="opt">{$t('goals.form_deadline_optional')}</span></label>
           <DatePicker bind:value={formDeadline} />
         </div>
+        {/if}
 
         <div class="form-buttons">
           <button type="button" class="btn btn-secondary" onclick={closeForm} disabled={formSubmitting}>{$t('common.cancel')}</button>
@@ -471,6 +507,11 @@
 {/if}
 
 <style>
+  .tracking-summary { grid-column:1 / -1; font-size:.78rem; color:var(--text-secondary); padding:.2rem 0; }
+  .goal-accounts { padding:.8rem; border:1px solid var(--border-subtle); margin:1rem 0; max-height:220px; overflow:auto; }
+  .goal-accounts label { display:flex; align-items:center; gap:.6rem; padding:.5rem; }
+  .goal-accounts input { width:auto; }
+
   .page { width: 100%; margin: 0; }
 
   .page-header {

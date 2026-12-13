@@ -39,7 +39,7 @@
 
 <svelte:head><title>{m.t(current[1])} · HomeLedger</title></svelte:head>
 <div class="cp-workspace" class:menu-open={menuOpen} data-view={route}>
-  <div class="cp-hud"><span>■ HOMELEDGER / {$userProfile?.name || m.t('cyberpunk.my_finances')}</span><span>{new Intl.DateTimeFormat(getIntlTag(m.locale),{dateStyle:'medium'}).format(new Date())}</span></div>
+  <div class="cp-hud"><a href="/configuracion?tab=perfil" aria-label={m.t('settings.profile')} onclick={() => menuOpen = false}>{#if $userProfile?.avatar}<img src={$userProfile.avatar} alt="" width="20" height="20" style="border-radius:50%;vertical-align:middle;object-fit:cover"/>{/if} ■ HOMELEDGER / {$userProfile?.name || m.t('cyberpunk.my_finances')}</a><span>{new Intl.DateTimeFormat(getIntlTag(m.locale),{dateStyle:'medium'}).format(new Date())}</span></div>
   <aside class="cp-sidebar" aria-label={m.t('a11y.main_nav')}>
     <a class="cp-brand" href="/dashboard">HomeLedger</a>
     <nav>{#each routes.filter(row=>!['configuracion','buscar','registro-rapido','respaldo'].includes(row[0])) as item}<a href={`/${item[0]}`} class:active={route===item[0]} aria-current={route===item[0]?'page':undefined} onclick={()=>menuOpen=false}><Icon name={item[2]} size={17}/><span>{m.t(item[1])}</span></a>{/each}</nav>

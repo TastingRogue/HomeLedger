@@ -23,6 +23,7 @@ describe('TransactionService', () => {
     // Create all required tables
     sqlite.exec(`
       CREATE TABLE IF NOT EXISTS users (
+        avatar TEXT,
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         email TEXT NOT NULL,
         password_hash TEXT NOT NULL,

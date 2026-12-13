@@ -5,6 +5,7 @@ export interface UserProfile {
   name: string;
   email: string;
   role: string;
+  avatar?: string | null;
 }
 
 export const userProfile = writable<UserProfile | null>(null);
@@ -20,7 +21,7 @@ export async function loadUserProfile() {
     if (!res.ok) return;
     const body = await res.json();
     const data = body.data ?? body;
-    userProfile.set({ id: data.id, name: data.name, email: data.email, role: data.role });
+    userProfile.set({ id: data.id, name: data.name, email: data.email, role: data.role, avatar: data.avatar });
   } catch {
     /* profile fetch failed — leave profile unset */
   }

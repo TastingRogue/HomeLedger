@@ -159,13 +159,13 @@
       </div>
 
       <div class="sidebar-footer">
-        <div class="user-section">
-          <div class="user-avatar">{($userProfile?.name ?? 'U')[0].toUpperCase()}</div>
+        <a class="user-section" href="/configuracion?tab=perfil" onclick={closeSidebar}>
+          <div class="user-avatar">{#if $userProfile?.avatar}<img src={$userProfile.avatar} alt="" />{:else}{($userProfile?.name ?? 'U')[0].toUpperCase()}{/if}</div>
           <div class="user-info">
             <span class="user-name">{$userProfile?.name ?? '...'}</span>
             <span class="user-role">{$t('nav.view_profile')}</span>
           </div>
-        </div>
+        </a>
         <button class="logout-btn" onclick={handleLogout}>
           {$t('nav.logout')}
         </button>
@@ -370,7 +370,9 @@
     gap: 0.5rem;
   }
 
+  .user-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
   .user-section {
+    text-decoration: none; color: inherit;
     display: flex;
     align-items: center;
     gap: 0.5rem;

@@ -1,6 +1,8 @@
+import { AccountService } from './account.service.js';
+import { getTimezone } from '../config/timezone.js';
 import { eq, and } from 'drizzle-orm';
-import { getDb } from '../db/connection.js';
-import { goals } from '../db/schema.js';
+import { getDb, getSqlite } from '../db/connection.js';
+import { goals, accounts } from '../db/schema.js';
 import type { CreateGoalSchema, UpdateGoalSchema, FundGoalSchema } from '../validators/goal.schema.js';
 import { roundMoney } from '../utils/money.js';
 
@@ -59,6 +61,36 @@ const GOAL_TYPE_FROM_DB: Record<string, string> = {
  * Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7
  */
 export class GoalService {
+  private static tracking(userId: number, mode: string, ids: number[]) {
+    const unique = [...new Set(ids)];
+    if (mode === 'accounts') {
+      if (!unique.length) throw new GoalError('Select at least one account', 'GOAL_ACCOUNTS_REQUIRED');
+      const owned = getDb().select().from(accounts).where(eq(accounts.userId, userId)).all();
+      if (unique.some(id => !owned.some(a => a.id === id && a.type !== 'Crédito'))) throw new GoalError('Invalid linked account', 'GOAL_INVALID_ACCOUNT');
+    }
+    return JSON.stringify(mode === 'accounts' ? unique : []);
+  }
+
+  private static present(goal: typeof goals.$inferSelect) {
+    const mode = goal.trackingMode;
+    const ids: number[] = JSON.parse(goal.linkedAccountIds || '[]');
+    let amount = goal.savedAmount;
+    let period: string | null = null;
+    if (mode === 'accounts') {
+      const linked = getDb().select().from(accounts).where(eq(accounts.userId, goal.userId)).all().filter(a => ids.includes(a.id));
+      amount = roundMoney(linked.reduce((sum, a) => sum + AccountService.calculateBalanceSync(a.id) * a.exchangeRate, 0));
+    } else if (mode === 'monthly_expenses') {
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: getTimezone(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      period = today.slice(0, 7);
+      const row = getSqlite().prepare(`SELECT COALESCE(SUM(t.amount * a.exchange_rate), 0) AS amount FROM transactions t JOIN accounts a ON a.id = t.account_id AND a.user_id = t.user_id WHERE t.user_id = ? AND t.type = 'Gasto' AND t.status = 'posted' AND substr(t.date, 1, 10) BETWEEN ? AND ?`).get(goal.userId, `${period}-01`, today) as { amount: number };
+      amount = roundMoney(row.amount);
+    }
+    const status = mode === 'monthly_expenses' ? 'Activa' : amount >= goal.targetAmount ? 'Completada' : 'Activa';
+    return { ...goal, linkedAccountIds: ids, savedAmount: amount, type: GOAL_TYPE_FROM_DB[goal.type] ?? goal.type, status,
+      progress: Math.max(0, GoalService.calculateProgress(amount, goal.targetAmount)), period,
+      trackingState: mode === 'monthly_expenses' ? (amount > goal.targetAmount ? 'over_limit' : 'within_limit') : null };
+  }
+
   /**
    * Crea una nueva meta de ahorro para un usuario.
    * Inicializa savedAmount en 0 y status en 'Activa'.
@@ -76,12 +108,15 @@ export class GoalService {
       );
     }
 
+    const trackingMode = input.trackingMode ?? 'manual';
+    const linkedAccountIds = GoalService.tracking(userId, trackingMode, input.linkedAccountIds ?? []);
     const now = new Date().toISOString();
 
     const result = db
       .insert(goals)
       .values({
         userId,
+        trackingMode, linkedAccountIds,
         name: input.name,
         targetAmount: input.targetAmount,
         savedAmount: 0,
@@ -94,11 +129,7 @@ export class GoalService {
       .returning()
       .get();
 
-    return {
-      ...result,
-      type: GOAL_TYPE_FROM_DB[result.type] ?? result.type,
-      progress: GoalService.calculateProgress(result.savedAmount, result.targetAmount),
-    };
+    return GoalService.present(result);
   }
 
   /**
@@ -119,8 +150,12 @@ export class GoalService {
       throw new GoalError('Meta no encontrada', 'GOAL_NOT_FOUND');
     }
 
+    const mode = input.trackingMode ?? existing.trackingMode;
+    const linkedIds = input.linkedAccountIds ?? JSON.parse(existing.linkedAccountIds);
+    const links = GoalService.tracking(userId, mode, linkedIds);
     const updateData: Record<string, unknown> = {
       updatedAt: new Date().toISOString(),
+      trackingMode: mode, linkedAccountIds: links,
     };
 
     if (input.name !== undefined) {
@@ -155,11 +190,7 @@ export class GoalService {
       .returning()
       .get();
 
-    return {
-      ...result,
-      type: GOAL_TYPE_FROM_DB[result!.type] ?? result!.type,
-      progress: GoalService.calculateProgress(result!.savedAmount, result!.targetAmount),
-    };
+    return GoalService.present(result!);
   }
 
   /**
@@ -183,6 +214,8 @@ export class GoalService {
     if (!existing) {
       throw new GoalError('Meta no encontrada', 'GOAL_NOT_FOUND');
     }
+
+    if (existing.trackingMode !== 'manual') throw new GoalError('This goal updates automatically', 'GOAL_AUTOMATIC');
 
     if (existing.status === 'Completada') {
       throw new GoalError('La meta ya está completada', 'GOAL_ALREADY_COMPLETED');
@@ -212,9 +245,7 @@ export class GoalService {
       .get();
 
     return {
-      ...result,
-      type: GOAL_TYPE_FROM_DB[result!.type] ?? result!.type,
-      progress,
+      ...GoalService.present(result!),
       fundedAmount: effectiveAmount,
     };
   }
@@ -240,6 +271,8 @@ export class GoalService {
       throw new GoalError('Meta no encontrada', 'GOAL_NOT_FOUND');
     }
 
+    if (existing.trackingMode !== 'manual') throw new GoalError('This goal updates automatically', 'GOAL_AUTOMATIC');
+
     // Calcular monto efectivo: min(requestedAmount, savedAmount)
     const effectiveAmount = roundMoney(Math.min(input.amount, existing.savedAmount));
 
@@ -263,9 +296,7 @@ export class GoalService {
       .get();
 
     return {
-      ...result,
-      type: GOAL_TYPE_FROM_DB[result!.type] ?? result!.type,
-      progress,
+      ...GoalService.present(result!),
       withdrawnAmount: effectiveAmount,
     };
   }
@@ -296,31 +327,13 @@ export class GoalService {
       .where(eq(goals.userId, userId))
       .all();
 
-    return result.map((goal) => ({
-      ...goal,
-      type: GOAL_TYPE_FROM_DB[goal.type] ?? goal.type,
-      progress: GoalService.calculateProgress(goal.savedAmount, goal.targetAmount),
-    }));
+    return result.map(goal => GoalService.present(goal));
   }
 
   /**
    * Retorna las metas activas de un usuario.
    */
-  static listActive(userId: number) {
-    const db = getDb();
-
-    const result = db
-      .select()
-      .from(goals)
-      .where(and(eq(goals.userId, userId), eq(goals.status, 'Activa')))
-      .all();
-
-    return result.map((goal) => ({
-      ...goal,
-      type: GOAL_TYPE_FROM_DB[goal.type] ?? goal.type,
-      progress: GoalService.calculateProgress(goal.savedAmount, goal.targetAmount),
-    }));
-  }
+  static listActive(userId: number) { return GoalService.list(userId).filter(goal => goal.status === 'Activa'); }
 
   /**
    * Obtiene una meta por su ID.
@@ -337,11 +350,7 @@ export class GoalService {
 
     if (!result) return null;
 
-    return {
-      ...result,
-      type: GOAL_TYPE_FROM_DB[result.type] ?? result.type,
-      progress: GoalService.calculateProgress(result.savedAmount, result.targetAmount),
-    };
+    return GoalService.present(result);
   }
 
   /**
@@ -368,8 +377,10 @@ export class GoalService {
       throw new GoalError('La meta no existe o no pertenece al usuario', 'GOAL_NOT_FOUND');
     }
 
+    const tracked = GoalService.present(goal);
+    if (goal.trackingMode === 'monthly_expenses') throw new GoalError('Monthly expense limits do not have a savings forecast', 'GOAL_AUTOMATIC');
     const targetAmount = roundMoney(goal.targetAmount);
-    const savedAmount = roundMoney(goal.savedAmount);
+    const savedAmount = roundMoney(tracked.savedAmount);
     const remaining = roundMoney(Math.max(0, targetAmount - savedAmount));
     const alreadyComplete = remaining <= 0;
 
@@ -385,7 +396,7 @@ export class GoalService {
         1,
         (Date.now() - created.getTime()) / (1000 * 60 * 60 * 24 * 30.4375),
       );
-      monthly = roundMoney(savedAmount / monthsSinceCreated);
+      monthly = goal.trackingMode === 'manual' ? roundMoney(savedAmount / monthsSinceCreated) : 0;
       estimated = true;
     }
 

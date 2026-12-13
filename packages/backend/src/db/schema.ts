@@ -8,6 +8,7 @@ export const users = sqliteTable('users', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   email: text('email').notNull(),
   passwordHash: text('password_hash').notNull(),
+  avatar: text('avatar'),
   name: text('name').notNull(),
   role: text('role', { enum: ['admin', 'user', 'viewer'] }).notNull().default('user'),
   // When true, the user cannot log in (admin can disable an account without deleting it).
@@ -354,6 +355,8 @@ export const subscriptions = sqliteTable('subscriptions', {
 // ============================================
 
 export const goals = sqliteTable('goals', {
+  trackingMode: text('tracking_mode', { enum: ['manual', 'accounts', 'monthly_expenses'] }).notNull().default('manual'),
+  linkedAccountIds: text('linked_account_ids').notNull().default('[]'),
   id: integer('id').primaryKey({ autoIncrement: true }),
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),

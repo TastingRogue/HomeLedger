@@ -9,6 +9,8 @@ const twoDecimalMsg = 'El monto no puede tener más de 2 decimales';
  * Requisitos: 6.1
  */
 export const createGoalSchema = z.object({
+  trackingMode: z.enum(['manual', 'accounts', 'monthly_expenses']).optional(),
+  linkedAccountIds: z.array(z.number().int().positive()).max(100).optional(),
   name: z
     .string({ error: 'El nombre es obligatorio' })
     .trim()
@@ -38,6 +40,8 @@ export const createGoalSchema = z.object({
  * Schema de validación para actualización de metas.
  */
 export const updateGoalSchema = z.object({
+  trackingMode: z.enum(['manual', 'accounts', 'monthly_expenses']).optional(),
+  linkedAccountIds: z.array(z.number().int().positive()).max(100).optional(),
   name: z
     .string()
     .trim()

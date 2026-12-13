@@ -219,7 +219,15 @@ export class AccountService {
   /**
    * Retorna todas las cuentas activas de un usuario.
    */
-  static async getActive(userId: number) {
+  static async reactivate(id: number, userId: number, name?: string) {
+    const account = await AccountService.getById(id, userId);
+    if (!account) throw new AccountError('Cuenta no encontrada', 'ACCOUNT_NOT_FOUND');
+    const nextName = name?.trim() || account.name;
+    if (!await AccountService.validateUniqueName(userId, nextName, id)) throw new AccountError('Duplicate account name', 'DUPLICATE_ACCOUNT_NAME');
+    return getDb().update(accounts).set({ status: 'Activo', name: nextName, updatedAt: new Date().toISOString() }).where(and(eq(accounts.id, id), eq(accounts.userId, userId))).returning().get();
+  }
+
+  static async getActive(userId: number, status: 'Activo' | 'Inactivo' = 'Activo') {
     const db = getDb();
 
     const result = db
@@ -228,7 +236,7 @@ export class AccountService {
       .where(
         and(
           eq(accounts.userId, userId),
-          eq(accounts.status, 'Activo')
+          eq(accounts.status, status)
         )
       )
       .all();
@@ -263,7 +271,9 @@ export class AccountService {
    *
    * @throws AccountError si la cuenta no existe
    */
-  static async calculateBalance(id: number): Promise<number> {
+  static async calculateBalance(id: number): Promise<number> { return AccountService.calculateBalanceSync(id); }
+
+  static calculateBalanceSync(id: number): number {
     const db = getDb();
 
     // Balance is computed the same for all account types (P4.2 unified formula).

@@ -59,6 +59,7 @@ export interface CategoryAnalysis {
 }
 
 export interface Goal {
+  trackingMode?: 'manual' | 'accounts' | 'monthly_expenses';
   id: number;
   name: string;
   targetAmount: number;

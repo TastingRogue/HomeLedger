@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InactiveAccounts from '#lib/components/InactiveAccounts.svelte';
   import { accountSummary } from '#lib/utils/financial-data.ts';
   import { formatPercentage } from '#lib/utils/format.ts';
   import { exposeViewActions } from '#lib/themes/view-actions.ts';
@@ -338,6 +339,7 @@
     <button class="btn-new" onclick={openCreateForm} title={$t('accounts.create_tooltip')}>{$t('accounts.add')}</button>
   </header>
 
+  <InactiveAccounts onchange={loadAccounts}/>
   {#if loading}
     <div class="state-msg"><div class="spinner"></div><p>{$t('accounts.loading')}</p></div>
   {:else if error}

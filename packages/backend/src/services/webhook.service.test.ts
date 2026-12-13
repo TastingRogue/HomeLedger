@@ -13,7 +13,7 @@ describe('WebhookService (P4.13)', () => {
   beforeAll(() => {
     const sqlite = getSqlite();
     sqlite.exec(`
-      CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, password_hash TEXT, name TEXT, role TEXT DEFAULT 'user', disabled INTEGER DEFAULT 0, totp_secret TEXT, totp_enabled INTEGER NOT NULL DEFAULT 0, totp_backup_codes TEXT, created_at TEXT, updated_at TEXT);
+      CREATE TABLE IF NOT EXISTS users (avatar TEXT, id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, password_hash TEXT, name TEXT, role TEXT DEFAULT 'user', disabled INTEGER DEFAULT 0, totp_secret TEXT, totp_enabled INTEGER NOT NULL DEFAULT 0, totp_backup_codes TEXT, created_at TEXT, updated_at TEXT);
       CREATE TABLE IF NOT EXISTS webhooks (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, url TEXT NOT NULL, secret TEXT, events TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1, last_status TEXT, last_attempt_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
     `);
   });

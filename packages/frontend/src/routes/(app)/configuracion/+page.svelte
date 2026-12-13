@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { loadUserProfile } from '#lib/stores/user.ts';
   import { formatDateTime } from '#lib/utils/format.ts';
   import { onMount } from 'svelte';
   import { apiGet, apiPut, apiPost, clearTokens } from '#lib/api/client.ts';
@@ -36,6 +38,17 @@
 
   // User profile
   let userName = $state('');
+  let avatar = $state<string | null>(null);
+  let savedAvatar = $state<string | null>(null);
+  async function chooseAvatar(event: Event) {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    (event.target as HTMLInputElement).value = "";
+    if (file.size > 1000000 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) { profileMsg = $t('settings.avatar_help'); profileMsgSuccess = false; return; }
+    const reader = new FileReader();
+    reader.onload = () => { avatar = String(reader.result); };
+    reader.readAsDataURL(file);
+  }
   let userEmail = $state('');
   let userRole = $state('');
   let isAdmin = $derived(userRole === 'admin');
@@ -79,6 +92,7 @@
 
   // Active tab
   let activeTab = $state('perfil');
+  $effect(() => { if (page.url.searchParams.get('tab') === 'perfil') activeTab = 'perfil'; });
 
   // ─── Admin: user management (P1.10) ───
   let users = $state<AdminUser[]>([]);
@@ -246,8 +260,9 @@
   async function loadProfile() {
     profileLoading = true;
     try {
-      const data = await apiGet<{ id: number; name: string; email: string; role: string }>('/auth/me');
+      const data = await apiGet<{ id: number; name: string; email: string; role: string; avatar?: string | null }>('/auth/me');
       userName = data.name;
+      savedAvatar = avatar = data.avatar ?? null;
       userEmail = data.email;
       userRole = data.role;
     } catch (e) {
@@ -259,7 +274,9 @@
   async function saveProfile() {
     profileSaving = true; profileMsg = ''; profileMsgSuccess = false;
     try {
-      await apiPut('/auth/me', { name: userName.trim() });
+      const updated = await apiPut<{ avatar: string | null }>('/auth/me', { name: userName.trim(), ...(avatar !== savedAvatar ? { avatar } : {}) });
+      savedAvatar = avatar = updated.avatar;
+      await loadUserProfile();
       profileMsg = $t('settings.profile_updated'); profileMsgSuccess = true;
       setTimeout(() => { profileMsg = ''; profileMsgSuccess = false; }, 3000);
     } catch (e: unknown) { profileMsg = e instanceof Error ? e.message : $t('common.error'); profileMsgSuccess = false; }
@@ -671,6 +688,11 @@
         {:else}
           <div class="card">
             <h3 class="card-title">{$t('settings.personal_info')}</h3>
+            <div class="profile-photo">
+              {#if avatar}<img src={avatar} alt={$t('settings.profile_photo')} />{/if}
+              <div><label for="profile-photo">{$t('settings.profile_photo')}</label><input id="profile-photo" type="file" accept="image/png,image/jpeg,image/webp" onchange={chooseAvatar}/><p>{$t('settings.avatar_help')}</p></div>
+              {#if avatar}<button class="btn-save" onclick={() => avatar = null}>{$t('settings.remove_photo')}</button>{/if}
+            </div>
             <div class="form-grid">
               <div class="form-field">
                 <label for="cfg-name">{$t('settings.name_label')}</label>
@@ -1403,6 +1425,11 @@
 {/if}
 
 <style>
+  .profile-photo { display:flex; align-items:center; flex-wrap:wrap; gap:1rem; margin:1rem 0; }
+  .profile-photo img { width:64px; height:64px; object-fit:cover; border-radius:50%; }
+  .profile-photo label { display:block; margin-bottom:.5rem; }
+  .profile-photo input { max-width:100%; }
+  .profile-photo p { color:var(--text-secondary); font-size:.8rem; margin-top:.5rem; }
   .page { width: 100%; margin: 0; }
   .page-header { margin-bottom: 1.25rem; }
   .page-header h1 { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }

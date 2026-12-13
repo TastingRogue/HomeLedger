@@ -1,7 +1,8 @@
+import { GoalService } from './goal.service.js';
 import { createHash } from 'crypto';
 import { eq, and, gte, lte, sql } from 'drizzle-orm';
 import { getDb, getSqlite } from '../db/connection.js';
-import { alerts, accounts, subscriptions, goals, budgets, budgetCategories, budgetTags, transactions, transactionTags, categories, tags } from '../db/schema.js';
+import { alerts, accounts, subscriptions, budgets, budgetCategories, budgetTags, transactions, transactionTags, categories, tags } from '../db/schema.js';
 import { AccountService } from './account.service.js';
 import { SubscriptionService } from './subscription.service.js';
 import { WebhookService } from './webhook.service.js';
@@ -381,20 +382,10 @@ export class AlertService {
    * Requirements: 9.5, 6.5
    */
   static evaluateGoalCompleted(userId: number) {
-    const db = getDb();
     const createdAlerts: unknown[] = [];
 
     // Obtener metas completadas del usuario
-    const completedGoals = db
-      .select()
-      .from(goals)
-      .where(
-        and(
-          eq(goals.userId, userId),
-          eq(goals.status, 'Completada')
-        )
-      )
-      .all();
+    const completedGoals = GoalService.list(userId).filter(goal => goal.status === 'Completada');
 
     for (const goal of completedGoals) {
       const hashKey = `goal_completed_${goal.id}`;

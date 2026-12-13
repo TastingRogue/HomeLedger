@@ -122,6 +122,8 @@ directly.
 
 ## 3. Accounts
 
+Open **Inactive accounts** and choose **Reactivate** to bring an account back with its balance and history. If another active account has the same name, rename the inactive one first.
+
 Manage all your financial accounts in one place.
 
 ### Account Types
@@ -271,21 +273,13 @@ Turn savings objectives into visible progress.
 
 ### Creating a Goal
 
-- **Name**, **target amount**, **type** (Wishlist or Debt), optional
-  **deadline**.
+In **Goals**, enter a name and amount. Choose how to track progress.
 
-### Funding & Withdrawing
+- **Manual contributions**. Record deposits and withdrawals. The forecast estimates when you will reach the target based on your savings rate.
+- **Linked account balances**. Select one or more non-credit accounts. Their balances are added at current exchange rates, even if you deactivate them. A completed goal can reopen if the balance falls.
+- **Monthly spending limit**. Tracks posted expenses across all accounts from the first day of the month through today. Transfers, pending transactions and future entries are excluded. The counter resets each month.
 
-- **Fund**: add money toward the goal. The system caps the amount at the
-  remaining target so you can't overshoot.
-- **Withdraw**: pull money back. Capped at the current saved amount.
-- When progress hits 100%, the goal is marked **Completed**.
-
-### Forecast
-
-Each goal shows a **completion forecast**: given your recent contribution rate,
-how many months to completion, the estimated date, and whether you're on track
-for the deadline.
+Automatic tracking never moves money. Switching back to manual tracking restores your previous contributions.
 
 ---
 
@@ -649,6 +643,8 @@ To restore a downloaded `.db.gz`, open **Backups → All users · Database → R
 Open **Settings** from the sidebar (gear icon).
 
 ### Profile Tab
+
+Choose **View profile** in the menu to edit your name or add or remove a photo. Save your changes. Use a PNG, JPEG or WebP up to 1 MB and 16 megapixels.
 
 - Edit your **name**. Email and role are read-only.
 - **Language**: choose English, Spanish or Brazilian Portuguese (takes effect immediately).

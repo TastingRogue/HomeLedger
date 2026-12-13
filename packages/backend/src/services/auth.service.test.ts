@@ -20,6 +20,7 @@ describe('AuthService', () => {
     // Migration should have run, but we'll ensure tables exist
     sqlite.$client.exec(`
       CREATE TABLE IF NOT EXISTS users (
+        avatar TEXT,
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         email TEXT NOT NULL,
         password_hash TEXT NOT NULL,

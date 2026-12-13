@@ -124,6 +124,8 @@ modificarla o eliminarla directamente.
 
 ## 3. Cuentas
 
+Abre **Cuentas inactivas** y elige **Reactivar** para recuperar una cuenta con su saldo e historial. Si otra cuenta activa usa el mismo nombre, cámbialo antes de reactivar.
+
 Administra todas tus cuentas financieras en un solo lugar.
 
 ### Tipos de cuenta
@@ -278,21 +280,13 @@ Convierte tus objetivos de ahorro en progreso visible.
 
 ### Crear una meta
 
-- **Nombre**, **monto objetivo**, **tipo** (Lista de deseos o Deuda), **fecha
-  límite** opcional.
+En **Metas**, escribe el nombre y el monto. Elige cómo medir el progreso.
 
-### Aportar y retirar
+- **Aportaciones manuales**. Registra aportaciones y retiros. El pronóstico estima cuándo llegarás al objetivo según tu ritmo de ahorro.
+- **Saldos de cuentas vinculadas**. Selecciona una o varias cuentas sin crédito. Se suman sus saldos al tipo de cambio actual, incluso si las desactivas. La meta puede volver a estar activa si el saldo baja.
+- **Límite de gasto mensual**. Suma los gastos confirmados de todas las cuentas desde el primer día del mes hasta hoy. Excluye transferencias y movimientos pendientes o futuros. El contador se reinicia cada mes.
 
-- **Aportar**: agrega dinero a la meta. El sistema limita el monto al restante
-  del objetivo para que no te pases.
-- **Retirar**: saca dinero. Limitado al monto ahorrado actual.
-- Cuando el progreso llega al 100%, la meta se marca como **Completada**.
-
-### Pronóstico
-
-Cada meta muestra un **pronóstico de finalización**: según tu ritmo de aporte
-reciente, cuántos meses faltan, la fecha estimada y si vas a tiempo para la fecha
-límite.
+El seguimiento automático no mueve dinero. Al regresar al modo manual recuperas las aportaciones anteriores.
 
 ---
 
@@ -669,6 +663,8 @@ Para restaurar un `.db.gz` descargado, abre **Respaldos → Todos los usuarios �
 Abre **Ajustes** desde la barra lateral (ícono de engrane).
 
 ### Pestaña Perfil
+
+Abre **Ver perfil** desde el menú para editar tu nombre, subir una foto o quitarla. Guarda los cambios. Se aceptan imágenes PNG, JPEG y WebP de hasta 1 MB y 16 megapíxeles.
 
 - Edita tu **nombre**. El correo y el rol son de solo lectura.
 - **Idioma**: elige español, inglés o portugués de Brasil (surte efecto de inmediato).

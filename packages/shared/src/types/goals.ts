@@ -12,6 +12,8 @@ export enum GoalStatus {
 
 // Entidad principal de Meta de Ahorro
 export interface Goal {
+  trackingMode?: 'manual' | 'accounts' | 'monthly_expenses';
+  linkedAccountIds?: number[];
   id: number;
   userId: number;
   name: string;                      // máximo 100 caracteres

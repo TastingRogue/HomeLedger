@@ -655,13 +655,15 @@ export class BackupService {
         if (prev != null) subMap.set(prev, inserted.id);
       }
 
-      // Goals (no cross-FK; drop id)
+      // Goal account references must follow the restored account IDs.
       for (const goal of backupData.goals ?? []) {
         const rec = goal as Record<string, unknown>;
         const { id: _drop, ...rest } = rec;
+        const originalIds = typeof rec.linkedAccountIds === 'string' ? JSON.parse(rec.linkedAccountIds) : rec.linkedAccountIds ?? [];
+        if (!Array.isArray(originalIds) || originalIds.some(id => !Number.isInteger(id) || !acctMap.has(id))) throw new Error('Invalid linked goal accounts in backup');
+        const linkedAccountIds = JSON.stringify(originalIds.map(id => acctMap.get(id)));
         db.insert(goals).values({
-          ...(rest as typeof goals.$inferInsert),
-          userId,
+          ...(rest as typeof goals.$inferInsert), userId, linkedAccountIds,
         }).run();
       }
 

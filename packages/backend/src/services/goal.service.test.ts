@@ -14,6 +14,7 @@ describe('GoalService', () => {
     const sqlite = getSqlite();
     sqlite.exec(`
       CREATE TABLE IF NOT EXISTS users (
+        avatar TEXT,
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         email TEXT NOT NULL,
         password_hash TEXT NOT NULL,
@@ -29,6 +30,7 @@ describe('GoalService', () => {
       CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users(email);
 
       CREATE TABLE IF NOT EXISTS goals (
+        tracking_mode TEXT NOT NULL DEFAULT 'manual', linked_account_ids TEXT NOT NULL DEFAULT '[]',
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         name TEXT NOT NULL,

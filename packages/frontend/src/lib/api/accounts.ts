@@ -144,3 +144,6 @@ export function updateAccount(id: number, input: UpdateAccountPayload): Promise<
 export async function deactivateAccount(id: number): Promise<void> {
   await apiPatch(`/accounts/${id}/deactivate`);
 }
+
+export function listInactiveAccounts(): Promise<AccountData[]> { return apiGet('/accounts', { status: 'Inactivo' }); }
+export function reactivateAccount(id: number, name?: string): Promise<AccountData> { return apiPatch(`/accounts/${id}/reactivate`, { name }); }

@@ -1,6 +1,10 @@
 import type { Translate } from './labels';
 
 const messages: Record<string, string> = {
+  INVALID_AVATAR: 'settings.avatar_help',
+  GOAL_AUTOMATIC: 'goals.automatic',
+  GOAL_ACCOUNTS_REQUIRED: 'goals.select_accounts',
+  GOAL_INVALID_ACCOUNT: 'goals.select_accounts',
   SNAPSHOT_STORAGE_ACCESS: 'api_error.snapshot_storage_access',
   SNAPSHOT_STORAGE_FULL: 'api_error.snapshot_storage_full',
   UNKNOWN_ERROR: 'api_error.unknown',

@@ -906,8 +906,8 @@
                   <div class="gi-bar-fill" style="width: {goal.progress}%"></div>
                 </div>
                 <div class="gi-meta">
-                  <span>{$t('dashboard.saved')}: {formatCurrency(goal.savedAmount)}</span>
-                  <span>{$t('dashboard.remaining')}: {formatCurrency(goal.targetAmount - goal.savedAmount)}</span>
+                  <span>{$t(goal.trackingMode === 'monthly_expenses' ? 'goals.spent_month' : 'dashboard.saved')}: {formatCurrency(goal.savedAmount)}</span>
+                  <span>{$t('dashboard.remaining')}: {formatCurrency(Math.max(0, goal.targetAmount - goal.savedAmount))}</span>
                 </div>
               </div>
             {:else}

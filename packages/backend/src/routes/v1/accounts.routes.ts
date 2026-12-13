@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { AccountService, AccountError } from '../../services/account.service.js';
 import { createAccountSchema, updateAccountSchema } from '../../validators/account.schema.js';
@@ -28,13 +29,20 @@ function handleAccountError(error: AccountError, reply: FastifyReply): FastifyRe
  * Requirements: 1.1, 1.3, 1.4, 1.5, 1.6, 1.7
  */
 export async function accountRoutes(app: FastifyInstance): Promise<void> {
+  app.patch<{ Params: { id: string } }>('/:id/reactivate', async (request, reply) => {
+    const id = z.coerce.number().int().positive().parse(request.params.id);
+    const body = z.object({ name: z.string().trim().min(1).max(100).optional() }).parse(request.body ?? {});
+    try { return { success: true, data: await AccountService.reactivate(id, (request.user as TokenPayload).userId, body.name) }; }
+    catch (error) { if (error instanceof AccountError) return handleAccountError(error, reply); throw error; }
+  });
   /**
    * GET /api/v1/accounts
    * List all active accounts for the authenticated user with calculated balances.
    */
   app.get('/', async (request: FastifyRequest, reply: FastifyReply) => {
     const user = request.user as TokenPayload;
-    const accounts = await AccountService.getActive(user.userId);
+    const query = z.object({ status: z.enum(['Activo', 'Inactivo']).default('Activo') }).parse(request.query);
+    const accounts = await AccountService.getActive(user.userId, query.status);
 
     // Calculate balance for each account
     const accountsWithBalance = await Promise.all(

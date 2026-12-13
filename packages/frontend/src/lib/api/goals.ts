@@ -7,10 +7,13 @@ import { apiGet, apiPost, apiPut } from './client';
 
 // ─── Types ───
 
+export type TrackingMode = 'manual' | 'accounts' | 'monthly_expenses';
 export type GoalType = 'Lista de Deseos' | 'Deuda';
 export type GoalStatus = 'Activa' | 'Completada';
 
 export interface GoalData {
+  trackingMode?: TrackingMode;
+  linkedAccountIds?: number[];
   id: number;
   userId?: number;
   name: string;
@@ -20,11 +23,15 @@ export interface GoalData {
   deadline: string | null;
   status: GoalStatus;
   progress: number;
+  period?: string | null;
+  trackingState?: 'within_limit' | 'over_limit' | null;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface CreateGoalPayload {
+  trackingMode?: TrackingMode;
+  linkedAccountIds?: number[];
   name: string;
   targetAmount: number;
   type: GoalType;
@@ -32,6 +39,8 @@ export interface CreateGoalPayload {
 }
 
 export interface UpdateGoalPayload {
+  trackingMode?: TrackingMode;
+  linkedAccountIds?: number[];
   name?: string;
   targetAmount?: number;
   type?: GoalType;

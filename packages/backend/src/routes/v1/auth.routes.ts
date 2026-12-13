@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import sharp from 'sharp';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { UserService } from '../../services/user.service.js';
 import { AuthService, AuthError } from '../../services/auth.service.js';
@@ -150,7 +152,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     const { users } = await import('../../db/schema.js');
     const { eq } = await import('drizzle-orm');
     const db = getDb();
-    const dbUser = db.select({ id: users.id, name: users.name, email: users.email, role: users.role, createdAt: users.createdAt }).from(users).where(eq(users.id, user.userId)).get();
+    const dbUser = db.select({ id: users.id, name: users.name, email: users.email, role: users.role, avatar: users.avatar, createdAt: users.createdAt }).from(users).where(eq(users.id, user.userId)).get();
 
     if (!dbUser) {
       return reply.status(404).send({ success: false, error: { code: 'USER_NOT_FOUND', message: 'Usuario no encontrado' } });
@@ -166,15 +168,28 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
    * PUT /api/v1/auth/me
    * Update current user's profile (name).
    */
-  app.put('/me', async (request: FastifyRequest, reply: FastifyReply) => {
+  app.put('/me', { bodyLimit: 1401000 }, async (request: FastifyRequest, reply: FastifyReply) => {
     const user = request.user as TokenPayload | null;
     if (!user) {
       return reply.status(401).send({ success: false, error: { code: 'NOT_AUTHENTICATED', message: 'No autenticado' } });
     }
 
-    const body = request.body as Record<string, unknown> | null;
-    if (!body) {
-      return reply.status(400).send({ success: false, error: { code: 'BAD_REQUEST', message: 'Body requerido' } });
+    const body = z.object({ name: z.string().trim().min(1).max(100).optional(), avatar: z.string().max(1400000).nullable().optional() }).parse(request.body);
+    let avatar = body.avatar;
+    if (avatar) {
+      const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(avatar);
+      try {
+        if (!match?.[2]) throw new Error('Invalid image');
+        const input = Buffer.from(match[2], 'base64');
+        if (input.length > 1000000) throw new Error('Image too large');
+        const image = sharp(input, { limitInputPixels: 16000000, animated: false });
+        const metadata = await image.metadata();
+        if (!['png', 'jpeg', 'webp'].includes(metadata.format ?? '')) throw new Error('Invalid image');
+        const output = await image.rotate().resize(256, 256, { fit: 'cover' }).jpeg({ quality: 80 }).toBuffer();
+        avatar = `data:image/jpeg;base64,${output.toString('base64')}`;
+      } catch {
+        return reply.status(400).send({ success: false, error: { code: 'INVALID_AVATAR', message: 'Choose a PNG, JPEG or WebP image under 1 MB and 16 megapixels.' } });
+      }
     }
 
     const { getDb } = await import('../../db/connection.js');
@@ -183,13 +198,14 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     const db = getDb();
 
     const updates: Record<string, unknown> = { updatedAt: new Date().toISOString() };
-    if (body.name && typeof body.name === 'string') updates.name = body.name.trim();
+    if (body.name !== undefined) updates.name = body.name;
+    if (avatar !== undefined) updates.avatar = avatar;
 
     const result = db.update(users).set(updates as any).where(eq(users.id, user.userId)).returning().get();
 
     return reply.status(200).send({
       success: true,
-      data: { id: result!.id, name: result!.name, email: result!.email, role: result!.role },
+      data: { id: result!.id, name: result!.name, email: result!.email, role: result!.role, avatar: result!.avatar },
     });
   });
 

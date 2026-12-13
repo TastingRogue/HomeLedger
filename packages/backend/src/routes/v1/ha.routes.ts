@@ -1,7 +1,8 @@
+import { GoalService } from '../../services/goal.service.js';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { eq, and, sql, gte, lte } from 'drizzle-orm';
 import { getDb } from '../../db/connection.js';
-import { accounts, transactions, goals, alerts, subscriptions } from '../../db/schema.js';
+import { accounts, transactions, alerts, subscriptions } from '../../db/schema.js';
 import { AccountService } from '../../services/account.service.js';
 import { NetWorthService } from '../../services/networth.service.js';
 import { BudgetService } from '../../services/budget.service.js';
@@ -126,16 +127,7 @@ export async function haRoutes(app: FastifyInstance): Promise<void> {
     }
 
     // Active goals count
-    const activeGoalsResult = db
-      .select({ count: sql<number>`COUNT(*)` })
-      .from(goals)
-      .where(
-        and(
-          eq(goals.userId, user.userId),
-          eq(goals.status, 'Activa')
-        )
-      )
-      .get();
+    const activeGoalsResult = { count: GoalService.listActive(user.userId).length };
 
     // Unread alerts count
     const alertsResult = db
@@ -361,16 +353,7 @@ export async function haRoutes(app: FastifyInstance): Promise<void> {
     }
 
     // Active goals
-    const activeGoals = db
-      .select()
-      .from(goals)
-      .where(
-        and(
-          eq(goals.userId, user.userId),
-          eq(goals.status, 'Activa')
-        )
-      )
-      .all();
+    const activeGoals = GoalService.listActive(user.userId);
 
     // Unread alerts
     const unreadAlerts = db
