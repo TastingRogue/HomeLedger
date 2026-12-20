@@ -10,7 +10,7 @@ RUN apk add --no-cache bash jq su-exec
 LABEL \
   io.hass.name="HomeLedger" \
   io.hass.description="Gestión de finanzas personales auto-hospedada" \
-  io.hass.version="1.7.1" \
+  io.hass.version="1.7.2" \
   io.hass.type="addon" \
   io.hass.arch="amd64|aarch64|armv7"
 

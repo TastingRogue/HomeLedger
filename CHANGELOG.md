@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-20
+
+- fix(desktop): use patched semver for app-builder-lib in Windows builds (6fd07e9)
+- fix: keep mobile navigation accessible and align transaction headers (d44f645)
+- docs: explain automatic releases and link to current downloads (b14d333)
+- ci: coordinate automatic patch and minor releases on main (abb97e7)
+
 ## [1.7.1] - 2026-12-13
 
 ### Added
