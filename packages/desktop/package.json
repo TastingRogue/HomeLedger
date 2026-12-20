@@ -23,6 +23,9 @@
     "electron-builder": "26.18.0"
   },
   "overrides": {
+    "app-builder-lib": {
+      "semver@~7.7.3": "^7.8.6"
+    },
     "minimatch@>=7.0.0 <11.0.1": "^11.0.4",
     "@electron/asar": "^4.3.4",
     "tar": "^8.1.3"
