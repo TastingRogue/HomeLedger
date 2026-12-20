@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { preferences } from '#lib/stores/preferences.ts';
+import { formatDateShort } from '#lib/utils/format.ts';
 import TransactionsPage from './+page.svelte';
 
-const state = vi.hoisted(() => ({ composed: false, deleted: false, failDelete: false }));
+const state = vi.hoisted(() => ({ composed: false, deleted: false, failDelete: false, includeIncome: false }));
 const apiDelete = vi.hoisted(() => vi.fn());
 vi.mock('$app/env', () => ({ browser: true }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
@@ -27,6 +28,7 @@ vi.mock('#lib/api/client.ts', async importOriginal => {
           accountName: 'Test account', categoryName: 'Groceries',
           status: 'posted', reconciled: false,
         }];
+        if (state.includeIncome) items.push({ ...items[0], id: 8, type: 'Ingreso', name: 'Salary' });
         return { items, total: items.length, page: 1, pageSize: 20, totalPages: 1 };
       }
       throw new Error(`Unexpected API request: ${url}`);
@@ -38,6 +40,7 @@ describe('transactions UI', () => {
   beforeEach(() => {
     localStorage.clear();
     state.deleted = false;
+    state.includeIncome = false;
     state.failDelete = false;
     preferences.set({ locale: 'en', currency: 'MXN' });
     apiDelete.mockReset().mockImplementation(async () => {
@@ -55,6 +58,24 @@ describe('transactions UI', () => {
       preferences.set({ locale, currency: 'MXN' });
       const label = new Intl.DateTimeFormat(intl, { month: 'short', year: 'numeric' }).format(new Date());
       await waitFor(() => expect(container.querySelector('.month-label')).toHaveTextContent(label));
+    }
+  });
+
+  it.each([false, true])('matches table headers to expenses and income (composed=%s)', async composed => {
+    state.composed = composed;
+    state.includeIncome = true;
+    const { container } = render(TransactionsPage);
+    await screen.findByText('Deletion regression fixture');
+    await fireEvent.click(screen.getByRole('button', { name: 'Table View' }));
+    const tables = container.querySelectorAll('table');
+    expect(tables).toHaveLength(composed ? 1 : 2);
+    const rows = container.querySelectorAll('tbody tr');
+    expect(rows).toHaveLength(2);
+    for (const [index, row] of Array.from(rows).entries()) {
+      const headers = Array.from(row.closest('table')!.querySelectorAll('th'), cell => cell.textContent);
+      const cells = row.querySelectorAll('td');
+      expect(cells[headers.indexOf('Name')]).toHaveTextContent(index ? 'Salary' : 'Deletion regression fixture');
+      expect(cells[headers.indexOf('Date')]).toHaveTextContent(formatDateShort(new Date().toISOString()));
     }
   });
 

@@ -8,6 +8,7 @@
   import { page } from '$app/state';
   import { restoreSession, logout } from '#lib/api/index.ts';
   import '#lib/styles/shared.css';
+  import MobileHeader from '#lib/components/MobileHeader.svelte';
   import Icon from '#lib/components/Icon.svelte';
   import Logo from '#lib/components/Logo.svelte';
   import OfflineBanner from '#lib/components/OfflineBanner.svelte';
@@ -172,12 +173,7 @@
       </div>
     </nav>
 
-    <!-- Mobile toggle -->
-    <button class="mobile-toggle" onclick={toggleSidebar} aria-label={$t('a11y.open_menu')}>
-      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-        <path d="M2 4h14M2 9h14M2 14h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-      </svg>
-    </button>
+    <MobileHeader open={sidebarOpen} toggle={toggleSidebar} />
 
     <!-- Main content -->
     <main class="main-content">
@@ -429,41 +425,6 @@
   }
 
   /* ─── Mobile Toggle ─── */
-  .mobile-toggle {
-    position: fixed;
-    top: 0.5rem;
-    left: 0.5rem;
-    z-index: 100;
-    /* Translucent floating chrome (apple-design §12): a material layer over the
-       canvas rather than a flat opaque box. Solidified under
-       prefers-reduced-transparency by the global block in app.css. */
-    background: var(--surface-glass);
-    backdrop-filter: var(--material-blur);
-    -webkit-backdrop-filter: var(--material-blur);
-    border: 1px solid var(--border-default);
-    color: var(--text-secondary);
-    padding: 0.4rem;
-    border-radius: var(--radius-md);
-    /* Apple touch-target minimum (§10). */
-    min-width: 40px;
-    min-height: 40px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: var(--shadow-sm);
-    /* Instant press feedback (§1). */
-    transition: transform var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
-  }
-
-  .mobile-toggle:hover {
-    background: var(--bg-hover);
-    color: var(--text-primary);
-  }
-
-  .mobile-toggle:active {
-    transform: scale(0.96);
-  }
-
   /* ─── Main Content ─── */
   .main-content {
     flex: 1;
@@ -475,7 +436,7 @@
        viewport so wide children scroll/wrap inside their own box instead. */
     min-width: 0;
     padding: 1.25rem;
-    padding-top: 3rem;
+    padding-top: calc(72px + env(safe-area-inset-top, 0px));
     /* Fill the layout (which is min-height:100dvh) via flex:1 — do NOT also set
        min-height:100dvh here. Stacking a 100dvh min-height on top of the
        parent's, plus this element's own padding and the footer, made the box
@@ -559,10 +520,6 @@
 
   /* ─── Desktop ─── */
   @media (min-width: 1024px) {
-    .mobile-toggle {
-      display: none;
-    }
-
     .sidebar {
       position: sticky;
       top: 0;
@@ -598,18 +555,6 @@
   @media (min-width: 1920px) {
     .main-content {
       padding: 1.25rem 2rem;
-    }
-  }
-
-  /* Phones/tablets (below the 1024px desktop cutoff where the hamburger shows):
-     the fixed .mobile-toggle sits at top-left (0.5rem, 36px). Reserve a top strip
-     for it so page titles/headers never render underneath it, and tighten side
-     padding to reclaim width on small screens. (apple-design §16 wayfinding:
-     chrome gets its own space instead of floating over content.) */
-  @media (max-width: 1023px) {
-    .main-content {
-      /* 0.5rem toggle offset + 36px button + 0.5rem breathing room ≈ 3.25rem */
-      padding-top: 3.25rem;
     }
   }
 

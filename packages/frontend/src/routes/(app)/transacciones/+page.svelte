@@ -724,7 +724,7 @@
           </button>
           {#if isMonthExpanded('gt-' + group.key)}
             <table class="data-table responsive-cards">
-              <thead><tr><th>{$t('transactions.col_date')}</th><th>{$t('transactions.col_name')}</th><th>{$t('transactions.col_category')}</th><th class="text-right">{$t('transactions.col_amount')}</th><th>{$t('transactions.col_account')}</th><th></th></tr></thead>
+              <thead><tr><th>{$t('transactions.col_name')}</th><th>{$t('transactions.col_date')}</th><th>{$t('transactions.col_category')}</th><th class="text-right">{$t('transactions.col_amount')}</th><th>{$t('transactions.col_account')}</th><th></th></tr></thead>
               <tbody>
                 {#each group.transactions as tx (tx.id)}
                   <tr onclick={() => openDetail(tx)} class="clickable-row">
@@ -761,7 +761,7 @@
           </button>
           {#if isMonthExpanded('it-' + group.key)}
             <table class="data-table responsive-cards">
-              <thead><tr><th>{$t('transactions.col_date')}</th><th>{$t('transactions.col_name')}</th><th>{$t('transactions.col_category')}</th><th class="text-right">{$t('transactions.col_amount')}</th><th>{$t('transactions.col_account')}</th><th></th></tr></thead>
+              <thead><tr><th>{$t('transactions.col_name')}</th><th>{$t('transactions.col_date')}</th><th>{$t('transactions.col_category')}</th><th class="text-right">{$t('transactions.col_amount')}</th><th>{$t('transactions.col_account')}</th><th></th></tr></thead>
               <tbody>
                 {#each group.transactions as tx (tx.id)}
                   <tr onclick={() => openDetail(tx)} class="clickable-row">

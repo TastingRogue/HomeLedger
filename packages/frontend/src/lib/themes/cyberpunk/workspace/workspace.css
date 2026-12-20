@@ -239,7 +239,7 @@
 .cp-empty { text-align:center!important; padding:35px 18px!important; color:#baa4b1; font-size:14px; line-height:1.7; }
 .cp-loading { display:flex; align-items:center; justify-content:center; gap:18px; min-height:400px; font-family:'HL Tech',monospace; color:#9bd8cb; }
 .cp-loading>span { width:8px; height:8px; background:var(--cp-cyan); }
-.cp-mobile-bar,.cp-menu-scrim { display:none; }
+.cp-menu-scrim { display:none; }
 .cp-sr { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
 .cp-auth-frame { min-height:calc(100dvh - 30px); width:calc(100% - 30px); margin:15px; border:1px solid #1c706c; position:relative; display:flex; flex-direction:column; align-items:center; padding:45px 25px 65px; }
 .cp-auth-page-heading { width:100%; max-width:1300px; margin-bottom:32px; }
@@ -297,12 +297,10 @@
 @media (max-width:720px) {
   .cp-workspace { display:block; width:calc(100% - 12px); margin:6px; min-height:calc(100dvh - 12px); }
   .cp-hud { display:none; }
-  .cp-mobile-bar { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-bottom:1px solid #52313d; }
-  .cp-mobile-bar>a { color:var(--cp-yellow); text-decoration:none; font:600 21px 'HL Rajdhani',sans-serif; text-transform:uppercase; letter-spacing:1px; }
   .cp-sidebar { display:none; position:fixed; width:245px; inset:6px auto 6px 6px; z-index:1002; background:#100b10f7; border:1px solid #7a6a24; overflow:auto; }
   .cp-workspace.menu-open .cp-sidebar { display:flex; }
   .cp-menu-scrim { display:block; position:fixed; inset:0; z-index:1001; background:#07070ccf; border:0; }
-  .cp-main { padding:21px 13px 32px; }
+  .cp-main { padding:calc(70px + env(safe-area-inset-top, 0px)) 13px 32px; }
   .cp-page-heading { align-items:flex-start; flex-direction:column; gap:13px; }
   .cp-page-heading h1 { font-size:30px!important; }
   .cp-page-heading p { font-size:10px; }

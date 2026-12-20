@@ -1,6 +1,7 @@
 <script lang="ts">
   import { setContext, untrack, type Snippet } from 'svelte';
   import { VIEW_ACTIONS, type ViewActions, type ViewActionHost } from '#lib/themes/view-actions.ts';
+  import MobileHeader from '#lib/components/MobileHeader.svelte';
   import Icon from '#lib/components/Icon.svelte';
   import { logout } from '#lib/api/auth.ts';
   import { userProfile } from '#lib/stores/user.ts';
@@ -43,10 +44,10 @@
   <aside class="cp-sidebar" aria-label={m.t('a11y.main_nav')}>
     <a class="cp-brand" href="/dashboard">HomeLedger</a>
     <nav>{#each routes.filter(row=>!['configuracion','buscar','registro-rapido','respaldo'].includes(row[0])) as item}<a href={`/${item[0]}`} class:active={route===item[0]} aria-current={route===item[0]?'page':undefined} onclick={()=>menuOpen=false}><Icon name={item[2]} size={17}/><span>{m.t(item[1])}</span></a>{/each}</nav>
-    <div class="cp-sidebar-bottom">{#each routes.filter(row=>['buscar','respaldo','configuracion'].includes(row[0])) as item}<a href={`/${item[0]}`} class:active={route===item[0]} aria-current={route===item[0]?'page':undefined}><Icon name={item[2]} size={17}/><span>{m.t(item[1])}</span></a>{/each}<button onclick={signOut}><Icon name="log-out" size={17}/>{m.t('settings.session_revoke_current')}</button></div>
+    <div class="cp-sidebar-bottom">{#each routes.filter(row=>['buscar','respaldo','configuracion'].includes(row[0])) as item}<a href={`/${item[0]}`} class:active={route===item[0]} aria-current={route===item[0]?'page':undefined} onclick={()=>menuOpen=false}><Icon name={item[2]} size={17}/><span>{m.t(item[1])}</span></a>{/each}<button onclick={signOut}><Icon name="log-out" size={17}/>{m.t('settings.session_revoke_current')}</button></div>
   </aside>
   {#if menuOpen}<button class="cp-menu-scrim" aria-label={m.t('a11y.close_menu')} onclick={()=>menuOpen=false}></button>{/if}
-  <div class="cp-mobile-bar"><button class="cp-icon-button" aria-label={m.t('cyberpunk.toggle_navigation')} aria-expanded={menuOpen} onclick={()=>menuOpen=!menuOpen}><Icon name="menu" size={23}/></button><a href="/dashboard">HomeLedger</a><a href="/alertas" aria-label={m.t('nav.alerts')}><Icon name="bell" size={21}/></a></div>
+  <MobileHeader open={menuOpen} toggle={()=>menuOpen=!menuOpen} cyberpunk />
   <main class="cp-main" id="cp-content">
     <header class="cp-page-heading"><div><h1>{m.t(current[1])}</h1><p>{m.t(current[3])}</p></div><div class="cp-heading-actions"><span class="cp-date-badge">{new Intl.DateTimeFormat(getIntlTag(m.locale),{month:'short',year:'numeric'}).format(new Date())}</span><button class="cp-icon-button" aria-label={m.t('cyberpunk.refresh_data')} onclick={refresh}><Icon name="refresh-cw" size={17}/></button><a class="cp-button small" href="/registro-rapido">+ {m.t('cyberpunk.quick_entry')}</a></div></header>
     {#if notice}<div class="cp-notice" role="status">✓ {notice}</div>{/if}
