@@ -1,0 +1,43 @@
+name: Update Docker Hub overview
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      DOCKER_USERNAME:
+        required: true
+      DOCKER_PASSWORD:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homeledger-docker-hub-overview
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main' && github.repository == 'TastingRogue/HomeLedger'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check overview assets
+        run: |
+          test -s docs/DOCKER_HUB.md
+          test -s docs/screenshots/dashboard.jpg
+          test -s docs/screenshots/dashboard-cyberpunk.jpg
+          test -s docs/screenshots/calendar-mobile.jpg
+          test -s docs/tour.mp4
+          grep -q 'id="tour"' docs/index.html
+      - name: Publish Docker Hub overview
+        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+          repository: irving1flores/homeledger
+          short-description: Self-hosted personal finance tracker for budgets, expenses and savings. Works with Home Assistant.
+          readme-filepath: ./docs/DOCKER_HUB.md

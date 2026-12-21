@@ -67,6 +67,12 @@ Add `-f dry_run=true` for a rehearsal or `-f prerelease=true` for a beta. Follow
 - A major increment changes backup compatibility. Review the migration path before choosing major.
 - Windows x64 builds are unsigned. macOS and Linux desktop previews remain separate. A Docker-only run omits Windows assets. A Windows-only stable run does not update Docker Hub or its latest image.
 
+## Docker Hub overview
+
+Each successful stable Docker release syncs the [overview](DOCKER_HUB.md) and the short description from [the workflow](../.github/workflows/docker-hub.yml). Edit these files on GitHub to keep changes across releases. Beta, Windows-only and rehearsal runs skip this step.
+
+To refresh just the listing, open **Actions → Update Docker Hub overview → Run workflow** on `main`. This uses the existing Docker Hub credentials and leaves image tags unchanged. If this step fails, check that the credentials allow repository description updates and rerun the overview workflow separately.
+
 ## Recovery
 
 If main changes during testing, start a fresh run. If a build fails before publication, fix the cause and start again. If publication fails after the tag is pushed, inspect the draft, tag, Docker manifest and downloads before making another release. Never overwrite a published tag. If only notifications fail, use **Re-run failed jobs**. Docker Hub and GitHub are separate services, so a failure in one cannot roll back a publication in the other.

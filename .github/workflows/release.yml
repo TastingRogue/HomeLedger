@@ -189,6 +189,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/publish-release.sh
 
+  docker-hub:
+    needs: publish
+    if: inputs.docker && !inputs.prerelease && !inputs.dry_run
+    uses: ./.github/workflows/docker-hub.yml
+    secrets:
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+
   notify:
     needs: [plan, publish]
     if: inputs.notify && !inputs.prerelease && !inputs.dry_run
