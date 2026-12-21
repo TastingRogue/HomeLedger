@@ -565,6 +565,31 @@
     finally { subDeleting = false; }
   }
 
+  const sections = ['guide.summary', 'dashboard.accounts', 'dashboard.recent_transactions', 'dashboard.budgets', 'dashboard.goals', 'dashboard.transfers'] as const;
+  let accountsReady = $state(false);
+  let hidden = $state<string[]>([]);
+  let invite = $state(false);
+  const layoutKey = $derived($userProfile ? 'hl-dashboard-' + $userProfile.id : '');
+  $effect(() => {
+    const key = layoutKey;
+    hidden = [];
+    invite = false;
+    if (!key) return;
+    try {
+      const stored = JSON.parse(localStorage.getItem(key) ?? '[]');
+      if (Array.isArray(stored)) hidden = stored.filter(id => typeof id === 'string');
+      const since = localStorage.getItem(key + '-first');
+      if (!since) localStorage.setItem(key + '-first', String(Date.now()));
+      else invite = Date.now() - Number(since) >= 30 * 86400000;
+    } catch { /* Storage is optional. */ }
+  });
+  function togglePanel(id: string) {
+    hidden = hidden.includes(id) ? hidden.filter(item => item !== id) : [...hidden, id];
+    if (layoutKey) {
+      try { localStorage.setItem(layoutKey, JSON.stringify(hidden)); } catch { /* In-memory only. */ }
+    }
+  }
+
   // ─── Data Loading ───
   async function loadAll() {
     try {
@@ -583,6 +608,7 @@
       ]);
       if (dashRes.status === 'fulfilled') dashboard = dashRes.value;
       if (alertsRes.status === 'fulfilled') dashboardAlerts = alertsRes.value.filter(row=>!row.isRead);
+      accountsReady = accRes.status === 'fulfilled';
       if (accRes.status === 'fulfilled') accounts = accRes.value;
       if (txRes.status === 'fulfilled') transactions = txRes.value;
       if (calRes.status === 'fulfilled') calendar = Array.isArray(calRes.value) ? calRes.value : (calRes.value as any).items ?? [];
@@ -616,6 +642,24 @@
       <ThemeToggle />
     </div>
   </header>
+
+  {#if accountsReady && accounts.length === 0 && !hidden.includes('welcome')}
+    <div class="guide card">
+      <h3 class="card-title">{$t('guide.start')}</h3>
+      <div class="guide-links">
+        <a href="/cuentas">1. {$t('accounts.create_first')}</a>
+        <a href="/categorias">2. {$t('guide.categories')}</a>
+        <a href="/presupuestos">3. {$t('budgets.create_first')}</a>
+        <button onclick={() => togglePanel('welcome')}>{$t('common.close')}</button>
+      </div>
+    </div>
+  {:else if invite && accounts.length && !hidden.includes('invite')}
+    <div class="guide-links">
+      {$t('guide.invite')}
+      <a href="https://github.com/TastingRogue/HomeLedger" target="_blank" rel="noreferrer">☆ {$t('guide.star')} GitHub</a>
+      <button onclick={() => togglePanel('invite')}>{$t('common.close')}</button>
+    </div>
+  {/if}
 
   <!-- SUMMARY CARDS -->
   <section class="summary-row">
@@ -731,6 +775,7 @@
 
     <!-- CENTER + RIGHT AREA -->
     <div class="col-main">
+      {#if !hidden.includes('guide.summary')}
       <!-- Top row: Chart + Donut side by side -->
       <div class="chart-row">
         <!-- Gastos vs Ingresos Chart -->
@@ -791,7 +836,9 @@
           <a href="/categorias" class="card-link-bottom">{$t('dashboard.all_categories_link')}</a>
         </div>
       </div>
+      {/if}
 
+      {#if !hidden.includes('dashboard.accounts')}
       <!-- Cuentas -->
       <div class="card">
         <div class="card-header">
@@ -827,9 +874,11 @@
           {/each}
         </div>
       </div>
+      {/if}
 
       <!-- Bottom row: Transacciones | Presupuestos | Metas -->
-      <div class="bottom-row">
+      <div class="bottom-row" class:custom={sections.slice(2).some(id => hidden.includes(id))}>
+        {#if !hidden.includes('dashboard.recent_transactions')}
         <!-- Últimas transacciones -->
         <div class="card">
           <div class="card-header">
@@ -857,7 +906,9 @@
             {/each}
           </div>
         </div>
+        {/if}
 
+        {#if !hidden.includes('dashboard.budgets')}
         <!-- Presupuestos -->
         <div class="card">
           <div class="card-header">
@@ -888,7 +939,9 @@
             {/if}
           </div>
         </div>
+        {/if}
 
+        {#if !hidden.includes('dashboard.goals')}
         <!-- Metas -->
         <div class="card">
           <div class="card-header">
@@ -915,7 +968,9 @@
             {/each}
           </div>
         </div>
+        {/if}
 
+        {#if !hidden.includes('dashboard.transfers')}
         <!-- Transferencias recientes -->
         <div class="card">
           <div class="card-header">
@@ -943,12 +998,20 @@
             {/each}
           </div>
         </div>
+        {/if}
       </div>
     </div>
   </div>
+  <details class="dashboard-options">
+    <summary>{$t('guide.layout')}</summary>
+    <div class="guide-links">
+      {#each sections as id}
+        <label><input type="checkbox" checked={!hidden.includes(id)} onchange={() => togglePanel(id)} /> {$t(id)}</label>
+      {/each}
+    </div>
+  </details>
 </div>
 {/if}
-
 
 <!-- QUICK TRANSACTION MODAL -->
 {#if showQuickModal}
@@ -1318,6 +1381,12 @@
 {/if}
 
 <style>
+  .guide-links { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem 1rem; }
+  .guide-links a,.guide-links button,.guide-links label,.dashboard-options summary { cursor:pointer; color:inherit; font:inherit; padding:.65rem 0; }
+  .guide-links button { border:none; background:none; text-decoration:underline; margin-left:auto; }
+  .dashboard-options { font-size:.875rem; }
+  .bottom-row.custom { grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)) !important; }
+  .bottom-row:empty { display:none; }
   .flow-options { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 11px; color: var(--text-secondary); }
   .flow-options label { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; white-space: nowrap; cursor: pointer; }
   .flow-options input { width: 14px; height: 14px; flex: 0 0 14px; padding: 0; margin: 0; accent-color: var(--accent-blue); }

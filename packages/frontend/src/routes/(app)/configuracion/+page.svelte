@@ -772,6 +772,16 @@
           </div>
         {/if}
 
+        <div class="card">
+          <h3 class="card-title">{$t('guide.support')}</h3>
+          <div class="community">
+            <a href="https://github.com/TastingRogue/HomeLedger" target="_blank" rel="noreferrer">☆ {$t('guide.star')} GitHub</a>
+            <a href="https://hub.docker.com/r/irving1flores/homeledger" target="_blank" rel="noreferrer">☆ {$t('guide.star')} Docker Hub</a>
+            <a href="https://github.com/sponsors/TastingRogue" target="_blank" rel="noreferrer">GitHub Sponsors</a>
+            <a href="https://buymeacoffee.com/TastingRogue" target="_blank" rel="noreferrer">Buy Me a Coffee</a>
+            <a href="https://github.com/TastingRogue/HomeLedger/issues/new/choose" target="_blank" rel="noreferrer">{$t('guide.issue')}</a>
+          </div>
+        </div>
       {:else if activeTab === 'seguridad'}
         <div class="card">
           <h3 class="card-title">{$t('settings.password_title')}</h3>
@@ -1425,6 +1435,8 @@
 {/if}
 
 <style>
+  .community { display:flex; flex-wrap:wrap; gap: .5rem 1.25rem; }
+  .community a { color:var(--text-primary); padding:.55rem 0; text-underline-offset:4px; }
   .profile-photo { display:flex; align-items:center; flex-wrap:wrap; gap:1rem; margin:1rem 0; }
   .profile-photo img { width:64px; height:64px; object-fit:cover; border-radius:50%; }
   .profile-photo label { display:block; margin-bottom:.5rem; }

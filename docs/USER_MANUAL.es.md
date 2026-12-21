@@ -513,6 +513,15 @@ CSV, XLSX, XLS, OFX, QIF — con analizadores integrados para **BBVA**,
 **Santander** y **Nu México**. Un analizador genérico maneja formatos CSV
 estándar.
 
+### Migrar desde Actual Budget o Firefly III
+
+Exporta las transacciones con encabezados en inglés, una cuenta y moneda por CSV. Excluye las transferencias y regístralas por separado. Usa la detección automática, elige la cuenta de destino y revisa las fechas, los importes y los duplicados antes de confirmar.
+
+- **Actual Budget** usa importes con signo. Comprueba la moneda de la cuenta porque el archivo puede omitirla.
+- **Firefly III** admite retiros y depósitos. HomeLedger comprueba la moneda antes de guardar.
+
+Solo se importan los movimientos. Configura por separado los presupuestos, las categorías y las reglas.
+
 ### Flujo de importación
 
 1. **Subir**: selecciona un archivo y opcionalmente elige un analizador de banco

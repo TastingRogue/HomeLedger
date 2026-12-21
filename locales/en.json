@@ -8,6 +8,16 @@
     "currencySpace": ""
   },
   "ui": {
+    "guide.start": "Set up HomeLedger",
+    "guide.categories": "Review your categories",
+    "guide.layout": "Customize dashboard",
+    "guide.summary": "Charts",
+    "guide.support": "Support HomeLedger",
+    "guide.star": "Star on",
+    "guide.issue": "Report a problem or suggest a feature",
+    "guide.currency": "Select an account in the same currency as the CSV.",
+    "guide.csv": "Moving from Actual Budget or Firefly III? Use a transaction CSV for one account and currency. Exclude transfers and choose the matching account before confirming.",
+    "guide.invite": "Has HomeLedger helped you this month?",
     "api_error.decimals": "Use at most two decimal places.",
     "api_error.range": "Use a value between {min} and {max}.",
     "api_error.maximum": "The maximum allowed value is {max}.",

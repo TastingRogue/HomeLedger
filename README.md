@@ -1,6 +1,8 @@
 <div align="center">
 
-# 💰 HomeLedger
+<img src="docs/homeledger.png" width="72" alt="" />
+
+# HomeLedger
 
 **Your finances. Your data. Your control.**
 
@@ -12,9 +14,23 @@ Windows desktop preview.
 [![Latest release](https://img.shields.io/github/v/release/TastingRogue/HomeLedger?label=version&color=22c55e)](https://github.com/TastingRogue/HomeLedger/releases/latest)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/irving1flores/homeledger)
 
-[Get started](#quick-start) · [Features](#features) · [Themes](#interface-themes) · [User manual](docs/USER_MANUAL.md)
+[**Watch the 22-second tour**](https://tastingrogue.github.io/HomeLedger/#tour) · [Install](#quick-start) · [User manual](docs/USER_MANUAL.md)
 
 </div>
+
+### ❤️ Help keep HomeLedger free and open source
+
+<div align="center">
+
+[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor_on_GitHub-%E2%99%A5-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/TastingRogue)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/TastingRogue)
+[![Star the project](https://img.shields.io/badge/Star_the_project-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/TastingRogue/HomeLedger)
+
+</div>
+
+Prefer Docker? [Star the image on Docker Hub](https://hub.docker.com/r/irving1flores/homeledger).
+
+<a href="docs/screenshots/dashboard.jpg"><img src="docs/screenshots/dashboard.jpg" alt="HomeLedger Normal dashboard showing account balances, cash flow and spending categories with demo data" width="100%" /></a>
 
 ## Quick start
 
@@ -29,18 +45,6 @@ Choose how you want to use HomeLedger:
 The desktop preview needs no separate server or Docker. See its
 [guide and limitations](docs/desktop.md); macOS/Linux installer validation is pending.
 
-### ❤️ Help keep HomeLedger free and open source
-
-<div align="center">
-
-[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor_on_GitHub-%E2%99%A5-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/TastingRogue)
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/TastingRogue)
-[![Star the project](https://img.shields.io/badge/Star_the_project-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/TastingRogue/HomeLedger)
-
-</div>
-
-Your support helps sustain development and maintenance.
-
 ### 💛 Sponsors & supporters
 
 A special thank you to [@regisloumont](https://github.com/regisloumont),
@@ -48,12 +52,10 @@ A special thank you to [@regisloumont](https://github.com/regisloumont),
 improve recurring payments, time zones, and multi-currency balances in v1.3.0.
 Thank you for helping make HomeLedger better for everyone.
 
-<a href="docs/screenshots/dashboard.jpg"><img src="docs/screenshots/dashboard.jpg" alt="HomeLedger Normal dashboard showing account balances, cash flow and spending categories with demo data" width="100%" /></a>
-
 ## Features
 
 - **See your finances together.** Track bank accounts, credit cards, cash, investments and net worth.
-- **Keep spending organized.** Record income and expenses, transfer money between accounts, import bank files and categorize transactions with rules.
+- **Keep spending organized.** Record income and expenses, transfer money between accounts, import bank files or [CSV transactions from Actual Budget and Firefly III](docs/USER_MANUAL.md#moving-from-actual-budget-or-firefly-iii), and categorize transactions with rules.
 - **Plan ahead.** Set budgets and savings goals, manage loans, and track subscriptions and upcoming payments.
 - **Understand your money.** Explore cash flow, spending categories and trends through reports and alerts.
 - **Keep the paperwork.** Attach receipts and invoices, extract their details, and export or back up your data.

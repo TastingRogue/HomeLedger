@@ -33,25 +33,11 @@
     "@type": "SoftwareApplication",
     "name": "HomeLedger",
     "applicationCategory": "FinanceApplication",
-    "operatingSystem": "Docker, Linux, Home Assistant",
+    "operatingSystem": "Docker, Linux, Windows, Home Assistant",
     "description": "Self-hosted personal finance manager and expense tracker with budgets, savings goals, subscriptions, net worth, a Home Assistant add-on and Docker deployment.",
     "url": "https://github.com/TastingRogue/HomeLedger",
     "license": "https://opensource.org/licenses/MIT",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
-  }
-  </script>
-
-  <!-- FAQ structured data (rich results) -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      { "@type": "Question", "name": "Is HomeLedger free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. HomeLedger is free and open-source under the MIT license. There are no paid tiers, accounts, or subscriptions." } },
-      { "@type": "Question", "name": "Does my financial data go to the cloud?", "acceptedAnswer": { "@type": "Answer", "text": "No. HomeLedger is self-hosted and local-first. Your data lives in a SQLite database on your own server. There is no telemetry and no third-party cloud." } },
-      { "@type": "Question", "name": "Can I run it on a Raspberry Pi?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The Docker image is multi-arch (amd64 + arm64), so it runs on x86 servers and 64-bit Raspberry Pi, plus as a Home Assistant add-on." } },
-      { "@type": "Question", "name": "Does it work on mobile?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. HomeLedger is a responsive, installable PWA with an offline mode, a quick-add flow, and on-device camera receipt capture." } }
-    ]
   }
   </script>
 
@@ -70,19 +56,6 @@
     a { color: #60a5fa; }
     .wrap { max-width: 1080px; margin: 0 auto; padding: 0 1.25rem; }
 
-    /* ── Hero ── */
-    .hero {
-      position: relative; text-align: center; padding: 4.5rem 1.25rem 3rem;
-      background:
-        radial-gradient(60% 60% at 30% 20%, rgba(59,130,246,0.16), transparent 70%),
-        radial-gradient(50% 50% at 80% 10%, rgba(139,92,246,0.12), transparent 70%);
-      border-bottom: 1px solid var(--border);
-    }
-    .logo { display: inline-flex; margin-bottom: 1.1rem; }
-    .logo svg { width: 72px; height: 72px; }
-    h1 { font-size: 2.8rem; margin: 0 0 0.6rem; letter-spacing: -0.02em; line-height: 1.1; }
-    h1 .grad { background: linear-gradient(120deg, #60a5fa, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .tagline { font-size: 1.2rem; color: var(--muted); max-width: 680px; margin: 0 auto 1.5rem; }
     .cta { display: flex; gap: 0.7rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1.5rem; }
     .btn {
       display: inline-flex; align-items: center; gap: 0.45rem;
@@ -95,23 +68,6 @@
     .btn-primary:hover { background: #2563eb; }
     .btn-secondary { background: var(--elevated); color: var(--text); border: 1px solid var(--border); }
     .btn-secondary:hover { background: #202c3d; }
-
-    /* ── Trust badges ── */
-    .badges { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
-    .badge {
-      display: inline-flex; align-items: center; gap: 0.35rem;
-      font-size: 0.8rem; color: var(--muted);
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 999px; padding: 0.3rem 0.7rem;
-    }
-    .badge b { color: var(--text); font-weight: 600; }
-
-    /* ── Hero screenshot ── */
-    .hero-shot { max-width: 1000px; margin: 2.25rem auto 0; padding: 0 1.25rem; }
-    .hero-shot img {
-      width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--border);
-      box-shadow: 0 24px 60px rgba(0,0,0,0.5); display: block;
-    }
 
     /* ── Value props ── */
     .values { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.9rem; }
@@ -211,63 +167,43 @@
       .tagline { font-size: 1.05rem; }
     }
   </style>
+<link rel="icon" href="homeledger.png">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
 </head>
 <body>
-  <header class="hero">
-    <div class="wrap">
-      <span class="logo" aria-hidden="true">
-        <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="hlbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#131a24"/><stop offset="1" stop-color="#0b1118"/></linearGradient>
-            <linearGradient id="hlblue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b9bff"/><stop offset="1" stop-color="#3b82f6"/></linearGradient>
-          </defs>
-          <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#hlbg)"/>
-          <rect x="16.5" y="16.5" width="479" height="479" rx="112" fill="none" stroke="#ffffff" stroke-opacity="0.06"/>
-          <path d="M256 118 L392 232" fill="none" stroke="url(#hlblue)" stroke-width="34" stroke-linecap="round"/>
-          <path d="M256 118 L120 232" fill="none" stroke="url(#hlblue)" stroke-width="34" stroke-linecap="round"/>
-          <circle cx="256" cy="118" r="18" fill="#22c55e"/>
-          <rect x="158" y="214" width="60" height="176" rx="18" fill="url(#hlblue)"/>
-          <rect x="294" y="214" width="60" height="176" rx="18" fill="url(#hlblue)"/>
-          <rect x="158" y="284" width="196" height="40" rx="16" fill="#f4f7fb"/>
-          <circle cx="372" cy="372" r="58" fill="#0b1118" stroke="#22c55e" stroke-width="6"/>
-          <text x="372" y="376" text-anchor="middle" dominant-baseline="central" font-family="Segoe UI, Arial, sans-serif" font-size="74" font-weight="800" fill="#22c55e">$</text>
-        </svg>
-      </span>
-      <h1>Own your money.<br /><span class="grad">Own your data.</span></h1>
-      <p class="tagline">
-        HomeLedger is a free, open-source, <strong>self-hosted personal finance manager</strong>
-        and expense tracker. Track accounts, budgets, savings goals, subscriptions and
-        net worth — all on your own server, with zero cloud.
-      </p>
-      <div class="cta">
-        <a class="btn btn-primary" href="https://github.com/TastingRogue/HomeLedger">★ Star on GitHub</a>
-        <a class="btn btn-secondary" href="#quick-start">Get started</a>
-        <a class="btn btn-secondary" href="https://github.com/TastingRogue/HomeLedger/blob/main/docs/USER_MANUAL.md">User manual</a>
-      </div>
-      <div class="badges">
-        <span class="badge"><b>MIT</b> licensed</span>
-        <span class="badge"><b>v1.2.0</b></span>
-        <span class="badge">🐳 <b>Docker</b> multi-arch</span>
-        <span class="badge">🏠 Home Assistant</span>
-        <span class="badge">🌍 EN / ES</span>
-      </div>
+  <nav class="wrap mast" aria-label="Main navigation">
+    <a class="wordmark" href="./"><img src="homeledger.png" alt="" width="40" height="40"> HomeLedger</a>
+    <a href="#features">Features</a><a href="#quick-start">Install</a><a href="https://github.com/TastingRogue/HomeLedger/blob/main/docs/USER_MANUAL.md">Docs</a>
+    <a class="star" href="https://github.com/TastingRogue/HomeLedger">☆ Star on GitHub</a>
+  </nav>
+  <header class="wrap opening">
+    <div>
+      <h1>Where did your money go?</h1>
+      <p>Track spending, plan your next month and save for bigger goals. HomeLedger is free, open source and runs on your own server.</p>
+      <div class="actions"><a class="btn btn-primary" href="#quick-start">Install with Docker</a><a class="btn btn-secondary" href="#tour">Watch the 22-second tour</a></div>
+      <p class="small"><a href="#windows">Windows preview</a></p>
+      <div class="support-links"><a href="https://github.com/sponsors/TastingRogue">♡ Sponsor</a><a href="https://buymeacoffee.com/TastingRogue">Buy me a coffee</a></div>
     </div>
-
-    <div class="hero-shot">
-      <img src="screenshots/dashboard.jpg" alt="HomeLedger self-hosted personal finance dashboard showing net worth, income vs expenses, accounts, budgets and savings goals" loading="lazy" width="1920" height="1250">
+    <div class="showcase">
+      <a id="full" href="screenshots/dashboard.jpg"><img id="shot" src="screenshots/dashboard.jpg" alt="HomeLedger dashboard with sample cash flow, balances and upcoming payments"></a>
+      <div class="switcher"><button data-view="dashboard" aria-pressed="true">Normal</button><button data-view="dashboard-cyberpunk" aria-pressed="false">Cyberpunk</button></div>
     </div>
   </header>
-
   <main class="wrap">
-    <!-- ── Why ── -->
+    <div class="facts"><a href="https://github.com/TastingRogue/HomeLedger/releases/latest"><img src="https://img.shields.io/github/v/release/TastingRogue/HomeLedger?label=Stable&amp;color=14654d" alt="Latest stable release"></a><span>MIT license</span><span>Linux AMD64 &amp; ARM64</span><span>English · Español · Português (Brasil)</span></div>
+    <section id="tour"><h2>See the app in action</h2>
+      <p class="section-sub">Explore the dashboard, budgets and savings goals in both themes.</p>
+      <video controls playsinline preload="none" muted poster="screenshots/dashboard-cyberpunk.jpg" src="tour.mp4" aria-label="Silent HomeLedger tour with sample finances"></video>
+    </section>
     <section id="why">
       <h2>Why HomeLedger?</h2>
       <p class="section-sub">A privacy-first alternative to cloud apps like Mint, YNAB or Monarch.</p>
       <div class="values">
-        <div class="value"><div class="ico">🔒</div><h3>Your data, your server</h3><p>Everything lives in a local SQLite database you control. Nothing leaves your machine.</p></div>
-        <div class="value"><div class="ico">🚫</div><h3>No cloud, no telemetry</h3><p>No accounts to create, no tracking, no third parties reading your finances.</p></div>
+        <div class="value"><div class="ico">🔒</div><h3>Your data, your server</h3><p>Everything lives in a local SQLite database you control. You choose which integrations to enable.</p></div>
+        <div class="value"><div class="ico">🚫</div><h3>Local sign-in</h3><p>Create a local account on your own instance. No hosted subscription required.</p></div>
         <div class="value"><div class="ico">💸</div><h3>Free &amp; open source</h3><p>MIT licensed. No paid tiers, no upsells — fork it, self-host it, own it.</p></div>
-        <div class="value"><div class="ico">🏠</div><h3>Runs anywhere</h3><p>One Docker command on a home server, VPS, NAS, homelab or Raspberry Pi.</p></div>
+        <div class="value"><div class="ico">🏠</div><h3>Runs anywhere</h3><p>Run Docker on a home server, NAS or 64-bit Raspberry Pi.</p></div>
         <div class="value"><div class="ico">📱</div><h3>Installable PWA</h3><p>Responsive, offline-capable, with quick-add and on-device camera receipt capture.</p></div>
         <div class="value"><div class="ico">🌍</div><h3>Multilingual</h3><p>English, Spanish and Brazilian Portuguese, with a configurable base currency.</p></div>
       </div>
@@ -275,7 +211,7 @@
 
     <!-- ── Features ── -->
     <section id="features">
-      <h2>Everything a personal-finance app should have</h2>
+      <h2>From your first expense to your next goal</h2>
       <p class="section-sub">Deep enough for power users, simple enough for everyone.</p>
       <div class="features">
         <div class="card"><h3>Accounts</h3><p>Debit, credit, investment, cash and vouchers with dynamic balances and credit utilization.</p></div>
@@ -286,7 +222,7 @@
         <div class="card"><h3>Loans</h3><p>Principal, interest and term with an amortization schedule and payment tracking.</p></div>
         <div class="card"><h3>Net worth</h3><p>Manual assets and liabilities on top of account balances, with a history chart.</p></div>
         <div class="card"><h3>Receipts &amp; OCR</h3><p>Upload or snap receipts/invoices (incl. CFDI), analyze them and create transactions.</p></div>
-        <div class="card"><h3>Bank import</h3><p>CSV / XLSX / OFX / QIF / JSON with parsers for BBVA, Santander and Nu, plus dedupe.</p></div>
+        <div class="card"><h3>Bank import</h3><p>Preview bank transactions and check for duplicates before importing. Includes BBVA, Santander and Nu parsers.</p></div>
         <div class="card"><h3>Rules</h3><p>Auto-categorization engine with conditions, actions, test runs and learning suggestions.</p></div>
         <div class="card"><h3>Reports</h3><p>Cash flow, savings rate, debt, credit utilization, merchant and custom saved reports.</p></div>
         <div class="card"><h3>Security</h3><p>Offline TOTP 2FA, session management, scoped API keys, webhooks and an app lock.</p></div>
@@ -360,7 +296,7 @@
             <p class="note">A self-contained multi-arch image (amd64 + arm64). One process serves the app + API on port 3000.</p>
             <p class="note">First <a href="https://github.com/TastingRogue/HomeLedger/blob/main/docs/INSTALLATION.md#docker-recommended-for-production">create a private homeledger.env file with a generated JWT_SECRET</a>. Keep it for upgrades.</p>
             <pre><code>docker run -d \
-  -p 3000:3000 \
+  -p 127.0.0.1:3000:3000 \
   -v homeledger-data:/data \
   --env-file homeledger.env \
   --name homeledger \
@@ -435,6 +371,7 @@ npm run dev:frontend          # Frontend on http://localhost:5173</code></pre>
     </section>
 
     <!-- ── FAQ ── -->
+    <section id="windows"><h2>Prefer a Windows app?</h2><p class="section-sub">The unsigned Windows x64 preview runs locally without Docker. Use sample data while testing.</p><div class="cta"><a class="btn btn-primary" href="https://github.com/TastingRogue/HomeLedger/releases/latest">Get the Windows installer</a><a class="btn btn-secondary" href="https://github.com/TastingRogue/HomeLedger/blob/main/docs/desktop.md">Preview limitations</a></div></section>
     <section id="faq" class="faq">
       <h2>Frequently asked questions</h2>
       <details>
@@ -444,11 +381,11 @@ npm run dev:frontend          # Frontend on http://localhost:5173</code></pre>
       </details>
       <details>
         <summary>Is HomeLedger really free?</summary>
-        <p>Yes — free and open-source under the MIT license. No paid tiers, no accounts, no upsells.</p>
+        <p>Yes — free and open-source under the MIT license. Use a local account without paying a subscription.</p>
       </details>
       <details>
         <summary>Does my financial data go to the cloud?</summary>
-        <p>No. HomeLedger is self-hosted and local-first. Your data lives in a SQLite database on your own server, with no telemetry and no third-party cloud.</p>
+        <p>HomeLedger stores data on your server. Optional integrations can share data with services you configure.</p>
       </details>
       <details>
         <summary>Can I run it on a Raspberry Pi?</summary>
@@ -456,11 +393,11 @@ npm run dev:frontend          # Frontend on http://localhost:5173</code></pre>
       </details>
       <details>
         <summary>Does it work on my phone?</summary>
-        <p>Yes. It's a responsive, installable PWA with offline mode, a sub-5-second quick-add flow, and on-device camera receipt capture.</p>
+        <p>Yes. It's a responsive, installable PWA with offline mode, quick entry, and on-device camera receipt capture.</p>
       </details>
       <details>
         <summary>How do I keep my data safe?</summary>
-        <p>Everything lives on a Docker volume. Export a full JSON backup any time, and admins can schedule automatic gzip database snapshots with in-app restore.</p>
+        <p>Back up the entire /data volume, including attachments. Admins can also schedule database snapshots and restore them in the app.</p>
       </details>
     </section>
 
@@ -477,6 +414,8 @@ npm run dev:frontend          # Frontend on http://localhost:5173</code></pre>
         <div class="cta">
           <a class="btn btn-sponsor" href="https://github.com/sponsors/TastingRogue">❤️ Sponsor on GitHub</a>
           <a class="btn btn-star" href="https://github.com/TastingRogue/HomeLedger">★ Star the repo</a>
+          <a class="btn btn-secondary" href="https://buymeacoffee.com/TastingRogue">Buy me a coffee</a>
+          <a class="btn btn-secondary" href="https://hub.docker.com/r/irving1flores/homeledger">Star on Docker Hub</a>
         </div>
       </div>
     </section>

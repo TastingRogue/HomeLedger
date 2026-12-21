@@ -8,6 +8,16 @@
     "currencySpace": ""
   },
   "ui": {
+    "guide.start": "Configura HomeLedger",
+    "guide.categories": "Revisa tus categorías",
+    "guide.layout": "Personalizar tablero",
+    "guide.summary": "Gráficas",
+    "guide.support": "Apoya a HomeLedger",
+    "guide.star": "Dar estrella en",
+    "guide.issue": "Reportar un problema o sugerir una mejora",
+    "guide.currency": "Elige una cuenta con la misma moneda que el CSV.",
+    "guide.csv": "¿Vienes de Actual Budget o Firefly III? Usa un CSV de movimientos de una sola cuenta y moneda. Excluye transferencias y elige la cuenta correspondiente antes de confirmar.",
+    "guide.invite": "¿Te ha servido HomeLedger este mes?",
     "api_error.decimals": "Usa como máximo dos decimales.",
     "api_error.range": "Usa un valor entre {min} y {max}.",
     "api_error.maximum": "El valor máximo permitido es {max}.",

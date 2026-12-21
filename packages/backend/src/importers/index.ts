@@ -30,6 +30,7 @@ export { NuParser } from './nu.parser.js';
 export { GenericCSVParser } from './generic.parser.js';
 
 // Registered parsers (order matters for auto-detection)
+import { FinanceExportParser } from './finance-export.parser.js';
 import { BBVAParser } from './bbva.parser.js';
 import { SantanderParser } from './santander.parser.js';
 import { NuParser } from './nu.parser.js';
@@ -38,6 +39,8 @@ import type { BankParser } from './base-importer.js';
 
 /** All available parsers in priority order for auto-detection */
 export const PARSERS: BankParser[] = [
+  new FinanceExportParser('actual', 'Actual Budget'),
+  new FinanceExportParser('firefly', 'Firefly III'),
   new BBVAParser(),
   new SantanderParser(),
   new NuParser(),

@@ -339,10 +339,31 @@ describe('getParserById', () => {
 describe('getAvailableParsers', () => {
   it('returns all registered parsers', () => {
     const parsers = getAvailableParsers();
-    expect(parsers.length).toBe(4);
+    expect(parsers.length).toBe(6);
     expect(parsers.map(p => p.bankId)).toContain('bbva_mx');
     expect(parsers.map(p => p.bankId)).toContain('santander_mx');
     expect(parsers.map(p => p.bankId)).toContain('nu_mx');
     expect(parsers.map(p => p.bankId)).toContain('generic');
+  });
+});
+
+describe('finance app transaction exports', () => {
+  const header = 'journal_id;type;currency_code;amount;description;date;source_name;destination_name\n';
+  const withdrawal = '1;Withdrawal;USD;4.20;Food;2026-02-01;Wallet;Store';
+  const csv = (row: string) => Buffer.from(header + withdrawal + '\n' + row);
+  const parser = detectParser(csv(''), 'export.csv');
+  it('uses Firefly types even for unsigned amounts and preserves quoted fields', () => {
+    expect(parser.parse(csv('2;Deposit;USD;300;"Work; bonus";2026-02-02;Job;Wallet')))
+      .toMatchObject([{type:'expense',amount:4.2},{type:'income',amount:300,description:'Work; bonus'}]);
+  });
+  it.each(['2;Transfer;USD;30;Move;2026-02-02;Job;Wallet',
+    '2;Deposit;EUR;300;Work;2026-02-02;Job;Wallet',
+    '2;Deposit;USD;300;Work;2026-02-02;Job;Other',
+    '2;Deposit;USD;3,22;Work;2026-02-02;Job;Wallet',
+    '2;Deposit;USD;300;Work;2026-02-30;Job;Wallet',
+  ])('rejects ambiguous input %s', row => expect(() => parser.parse(csv(row))).toThrow());
+  it('does not count an Actual split parent a second time', () => {
+    const file = Buffer.from('Account,Date,Payee,Category,Amount,Split_Amount\nCash,2026-03-01,Shop,,0,-15\nCash,2026-03-01,Shop,Food,-15,0');
+    expect(detectParser(file,'export.csv').parse(file)).toMatchObject([{amount:15,type:'expense'}]);
   });
 });

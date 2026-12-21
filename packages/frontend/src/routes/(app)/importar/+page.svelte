@@ -131,7 +131,7 @@
       sessionId = session.id;
       bankPreview = preview;
       // Preselect the detected account, else the first account.
-      selectedAccountId = preview.detectedAccountId ?? accounts[0]?.id ?? null;
+      selectedAccountId = preview.detectedAccountId ?? (['Actual Budget', 'Firefly III'].includes(preview.parser) ? null : accounts[0]?.id ?? null);
     } catch (e: unknown) {
       if (file === selectedFile) importError = e instanceof Error ? e.message : $t('import.analyze_error');
     } finally {
@@ -210,6 +210,7 @@
 
   <!-- Step 1: Upload -->
   {#if step === 1}
+    <p class="parser-note">{$t('guide.csv')}</p>
     <div
       class="drop-zone"
       class:dragging
@@ -276,6 +277,8 @@
             <select id="import-account" bind:value={selectedAccountId}>
               {#if accounts.length === 0}
                 <option value={null}>{$t('import.no_accounts')}</option>
+              {:else}
+                <option value={null}>{$t('a11y.select_account')}</option>
               {/if}
               {#each accounts as acc}
                 <option value={acc.id}>{acc.name}{acc.bank ? ` — ${acc.bank}` : ''}</option>

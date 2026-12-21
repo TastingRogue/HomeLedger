@@ -500,6 +500,15 @@ Import bank statements to bulk-add transactions.
 CSV, XLSX, XLS, OFX, QIF — with built-in parsers for **BBVA**, **Santander**,
 and **Nu Mexico**. A generic parser handles standard CSV layouts.
 
+### Moving from Actual Budget or Firefly III
+
+Export transactions with English headers, one account and currency per CSV. Exclude transfers and record them separately. Use automatic detection, choose the matching account, then check dates, amounts and duplicates in the preview before confirming.
+
+- **Actual Budget** uses signed amounts. Check the account currency yourself, as the file may omit it.
+- **Firefly III** accepts withdrawals and deposits. HomeLedger checks the currency before saving.
+
+This imports transactions only. Set up budgets, categories and rules separately.
+
 ### Import Flow
 
 1. **Upload**: select a file and optionally pick a bank parser and target

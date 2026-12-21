@@ -32,6 +32,7 @@ function getImportErrorStatusCode(code: string): number {
     case 'UNSUPPORTED_FORMAT':
     case 'EMPTY_FILE':
       return 400;
+    case 'IMPORT_CURRENCY':
     case 'PARSE_ERROR':
     case 'NO_TRANSACTIONS':
     case 'NO_CATEGORIES':

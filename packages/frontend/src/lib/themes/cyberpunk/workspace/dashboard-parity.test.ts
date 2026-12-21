@@ -1,3 +1,4 @@
+import { userProfile } from '#lib/stores/user.ts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import Dashboard from '../../../../routes/(app)/dashboard/+page.svelte';
@@ -97,4 +98,25 @@ it.each(['normal', 'cyberpunk'] as const)('excludes investments from available f
   const { container } = theme === 'normal' ? render(Dashboard) : render(Harness);
   await waitFor(() => expect(container.querySelectorAll('.sc-value')[0]).toHaveTextContent('450.00'));
   expect(container.querySelectorAll('.sc-value')[1]).toHaveTextContent('100.00');
+});
+
+it('remembers hidden panels and dismissed invitations per profile', async () => {
+  const key = 'hl-dashboard-73';
+  localStorage.setItem(key + '-first', String(Date.now() - 31 * 86400000));
+  userProfile.set({ id: 73, name: 'Sam', role: 'user', email: 'sam@example.test' });
+  try {
+    const { container } = render(Dashboard);
+    const invitation = await screen.findByText(/Has HomeLedger helped/);
+    await fireEvent.click(invitation.querySelector('button') as HTMLButtonElement);
+    await fireEvent.click(container.querySelector('.dashboard-options summary') as HTMLElement);
+    await fireEvent.click(screen.getByRole('checkbox', { name: 'Accounts' }));
+    expect(JSON.parse(localStorage.getItem(key) ?? '[]')).toEqual(['invite', 'dashboard.accounts']);
+    expect(screen.queryByRole('heading', { name: 'Accounts' })).toBeNull();
+    userProfile.set({ id: 74, name: 'Lee', role: 'user', email: 'lee@example.test' });
+    expect(await screen.findByRole('heading', { name: 'Accounts' })).toBeVisible();
+    expect(screen.queryByText(/Has HomeLedger helped/)).toBeNull();
+  } finally {
+    userProfile.set(null);
+    localStorage.clear();
+  }
 });

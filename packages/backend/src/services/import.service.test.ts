@@ -192,6 +192,27 @@ describe('ImportService', () => {
     return Buffer.from(content, 'utf-8');
   }
 
+  it('previews and imports signed Actual Budget transactions into one account', () => {
+    const csv = Buffer.from('Account,Date,Payee,Notes,Category,Amount\nCash,2026-02-01,Market,,Food,-18.45\nCash,2026-02-02,Studio,,Work,150');
+    const session = ImportService.upload(testUserId, csv, 'actual.csv');
+    expect(ImportService.preview(session.id, testUserId).detectedAccountId).toBeUndefined();
+    expect(ImportService.preview(session.id, testUserId).parser).toBe('Actual Budget');
+    const result = ImportService.confirm(session.id, testUserId, { accountId: testAccountId, defaultCategoryId: testCategoryId });
+    expect(result.importedCount).toBe(2);
+    expect(getDb().select().from(transactions).where(eq(transactions.accountId,testAccountId)).all())
+      .toEqual(expect.arrayContaining([
+        expect.objectContaining({ name:'Market', amount:18.45, type:'Gasto' }),
+        expect.objectContaining({ name:'Studio', amount:150, type:'Ingreso' }),
+      ]));
+  });
+
+  it('blocks a Firefly III import into an account in a different currency', () => {
+    const csv = Buffer.from('journal_id,type,currency_code,amount,description,date,source_name,destination_name\n7,Withdrawal,USD,22.50,Market,2026-02-01,Wallet,Store');
+    const session = ImportService.upload(testUserId, csv, 'firefly.csv', { accountId: testAccountId });
+    expect(ImportService.preview(session.id, testUserId).parser).toBe('Firefly III');
+    expect(() => ImportService.confirm(session.id, testUserId, {})).toThrow(/currency/);
+  });
+
   describe('upload()', () => {
     it('debe crear una sesi�n de importaci�n con parser auto-detectado', () => {
       const fileContent = buildBBVACSV([

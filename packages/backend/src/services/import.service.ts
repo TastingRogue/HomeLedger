@@ -42,6 +42,7 @@ export type ImportErrorCode =
   | 'IMPORT_NOT_COMPLETED'
   | 'PARSER_NOT_FOUND'
   | 'UNSUPPORTED_FORMAT'
+  | 'IMPORT_CURRENCY'
   | 'PARSE_ERROR'
   | 'ACCOUNT_NOT_FOUND'
   | 'NO_TRANSACTIONS'
@@ -195,7 +196,7 @@ export class ImportService {
           'La cuenta destino no existe o no pertenece al usuario',
         );
       }
-    } else {
+    } else if (parser.bankId !== 'actual' && parser.bankId !== 'firefly') {
       accountId = ImportService.detectAccount(userId, parser, filename) ?? undefined;
     }
 
@@ -372,7 +373,7 @@ export class ImportService {
     }
 
     const account = db
-      .select({ id: accounts.id })
+      .select({ id: accounts.id, currency: accounts.currency })
       .from(accounts)
       .where(and(eq(accounts.id, accountId), eq(accounts.userId, userId)))
       .get();
@@ -380,6 +381,9 @@ export class ImportService {
       throw new ImportError('ACCOUNT_NOT_FOUND', 'La cuenta destino no existe o no pertenece al usuario');
     }
 
+    if (sessionData.parser.bankId === 'firefly' && parsedTransactions.some(row => row.rawData.currency_code !== account.currency)) {
+      throw new ImportError('IMPORT_CURRENCY', 'Select an account matching the currency of the export.');
+    }
     const defaultCategoryId = options?.defaultCategoryId ?? ImportService.getDefaultCategoryId(userId);
 
     const result: ImportResult = {
