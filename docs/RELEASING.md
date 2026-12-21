@@ -17,6 +17,14 @@ The highest pending increment wins. Documentation-only commits never request a r
 
 For automatic patch and minor releases, the versioned candidate runs CI once, then builds Windows x64 and both Docker architectures. Other pushes run ordinary CI and update only the development image when runtime files change. Pull requests keep their checks. Pages deploys independently. Docker `latest` follows stable Docker releases, `main` follows validated main builds, and `develop` follows the development branch.
 
+### Automatic dependency repairs
+
+During `plan`, manual and automatic releases audit the application and its production dependencies. Windows releases also check the desktop build tools and the dependencies shipped in the installer. This runs before CI and packaging, with no daily job.
+
+When an audit finds a problem, the workflow runs `npm audit fix --package-lock-only --ignore-scripts` in a temporary directory and audits the result again. Compatible fixes travel in the same patch as the version change. CI and packaging use that patch, and the stable release commit saves the repaired lockfiles on `main`. Rehearsals leave the repository unchanged.
+
+If npm cannot resolve a finding within the declared ranges, review the package names in the `plan` log and update the affected dependency or its override. The workflow never uses `--force` or publishes a candidate with an incomplete audit. The existing reviewed build-only exception still applies only to the application tooling.
+
 ### Example timeline
 
 Suppose the current stable version is `1.7.1`. At 10:00 a fix lands on `main`.

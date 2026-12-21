@@ -82,6 +82,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - name: Audit and repair compatible dependencies before creating the candidate
+        env:
+          WINDOWS: ${{ inputs.windows }}
+        run: node scripts/release-audit.mjs
       - id: version
         env:
           GH_TOKEN: ${{ github.token }}

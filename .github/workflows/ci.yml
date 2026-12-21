@@ -36,9 +36,15 @@ jobs:
           node-version: 22
           cache: npm
 
-      - run: node --test scripts/release.test.mjs scripts/release-policy.test.mjs
+      - run: node --test scripts/release.test.mjs scripts/release-policy.test.mjs scripts/release-audit.test.mjs scripts/check-dependencies.test.mjs
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit
+
+      - name: Check dependencies (release candidates already audited in plan)
+        if: ${{ !inputs.candidate }}
+        run: |
+          node scripts/check-dependencies.mjs
+          npm audit --omit=dev
 
       - name: Verify language packs and generated integrations
         run: npm run locales:check && npm run locales:test
@@ -66,12 +72,6 @@ jobs:
 
       - name: Verify Pages resources
         run: node scripts/check-pages.mjs
-
-      - name: Check dependencies (including build tools)
-        run: |
-          node --test scripts/check-dependencies.test.mjs
-          node scripts/check-dependencies.mjs
-          npm audit --omit=dev
 
       - name: Check Home Assistant options and currencies
         run: python3 scripts/check-ha.py
