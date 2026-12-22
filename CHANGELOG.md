@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-22
+
+- fix(deps): update jsdom and patch parse5 and plist for release audits (954486e)
+- fix(receipts): separate document actions and fit mobile totals (30865df)
+- docs: refresh Pages screenshots and show budget history in Cyberpunk (7961e9c)
+- ci: sync the Docker Hub overview after stable releases or on demand (7c9f5cf)
+- feat: refresh HomeLedger site, personalize the dashboard and import Actual and Firefly CSVs (1ad7770)
+
 ## [1.7.3] - 2026-12-21
 
 - fix(desktop): patch runtime dependencies and repair compatible audit findings before release (9cead22)
