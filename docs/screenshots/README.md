@@ -1,13 +1,14 @@
 # Product screenshots
 
-Current Docker UI with synthetic English demo data. All images are available in
+Current HomeLedger UI with synthetic English demo data. All images are available in
 the [screenshot gallery](../SCREENSHOTS.md), linked from the root README.
 
 - dashboard.jpg: Normal dashboard overview
-- *-normal.jpg: focused workflows with a content-sized frame (1440 px wide)
+- *-normal.jpg: focused workflows with a content-sized frame
 - dashboard-cyberpunk.jpg: Cyberpunk dashboard overview
+- budgets-cyberpunk.jpg: six months of grocery spending
 - reports-cyberpunk.jpg: complete Cyberpunk report overview
-- calendar-mobile.jpg: one complete day of the mobile agenda
+- calendar-mobile.jpg: four complete days of the mobile agenda
 
 Capture guidelines:
 

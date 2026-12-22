@@ -2,7 +2,7 @@
 
 [← HomeLedger](../README.md)
 
-These screenshots show the current application running in Docker with synthetic
+These screenshots show the current application running locally with synthetic
 English demo data. No real financial information is shown.
 
 ## Normal
@@ -47,7 +47,7 @@ Review the original document alongside extracted fields and OCR text.
 
 ![HomeLedger Normal — receipt detail and OCR with demo data](screenshots/receipts-normal.jpg)
 
-### Data and backup
+### Backup and restore
 
 Export a portable copy of your financial data.
 
@@ -65,7 +65,9 @@ accounts, planning, reports, forms and authentication screens.
 
 ![Cyberpunk financial reports with demo data](screenshots/reports-cyberpunk.jpg)
 
+![Cyberpunk budget history showing six months of grocery spending](screenshots/budgets-cyberpunk.jpg)
+
 The mobile calendar uses a readable agenda with every event available. The
-example below shows one complete day.
+example below shows four complete days.
 
 <img src="screenshots/calendar-mobile.jpg" alt="Cyberpunk calendar agenda on mobile with demo data" width="390" />
