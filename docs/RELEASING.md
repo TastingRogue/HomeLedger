@@ -73,6 +73,10 @@ Each successful stable Docker release syncs the [overview](DOCKER_HUB.md) and th
 
 To refresh just the listing, open **Actions → Update Docker Hub overview → Run workflow** on `main`. This uses the existing Docker Hub credentials and leaves image tags unchanged. If this step fails, check that the credentials allow repository description updates and rerun the overview workflow separately.
 
+If Docker Hub rejects the overview PATCH with HTTP 403, check repository access and the [description action's token requirements](https://github.com/peter-evans/dockerhub-description#action-inputs). Set a separate `DOCKER_HUB_DESCRIPTION_TOKEN` Actions secret for the Docker Hub user with read, write and delete access. Only the overview step uses this token. Image builds still use `DOCKER_PASSWORD`, which also serves as the fallback for the overview.
+
+An overview publication error after a release produces a warning and a job summary. Manual overview runs still fail on errors so maintainers can confirm the fix independently.
+
 ## Recovery
 
 If main changes during testing, start a fresh run. If a build fails before publication, fix the cause and start again. If publication fails after the tag is pushed, inspect the draft, tag, Docker manifest and downloads before making another release. Never overwrite a published tag. If only notifications fail, use **Re-run failed jobs**. Docker Hub and GitHub are separate services, so a failure in one cannot roll back a publication in the other.

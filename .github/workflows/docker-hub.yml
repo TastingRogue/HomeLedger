@@ -3,11 +3,17 @@ name: Update Docker Hub overview
 on:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      after_release:
+        type: boolean
+        default: false
     secrets:
       DOCKER_USERNAME:
         required: true
       DOCKER_PASSWORD:
         required: true
+      DOCKER_HUB_DESCRIPTION_TOKEN:
+        required: false
 
 permissions:
   contents: read
@@ -34,10 +40,17 @@ jobs:
           test -s docs/tour.mp4
           grep -q 'id="tour"' docs/index.html
       - name: Publish Docker Hub overview
+        id: overview
+        continue-on-error: ${{ inputs.after_release == true }}
         uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          password: ${{ secrets.DOCKER_HUB_DESCRIPTION_TOKEN || secrets.DOCKER_PASSWORD }}
           repository: irving1flores/homeledger
           short-description: Self-hosted personal finance tracker for budgets, expenses and savings. Works with Home Assistant.
           readme-filepath: ./docs/DOCKER_HUB.md
+      - name: Report overview sync failure
+        if: always() && steps.overview.outcome == 'failure'
+        run: |
+          echo "::warning::Docker Hub overview update failed. Check the description token and rerun Update Docker Hub overview."
+          echo "Docker Hub overview sync failed. See docs/RELEASING.md for recovery. Image tags are unaffected." >> "$GITHUB_STEP_SUMMARY"

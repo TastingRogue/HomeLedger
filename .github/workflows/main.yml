@@ -78,5 +78,6 @@ jobs:
       docker: true
       notify: true
     secrets:
+      DOCKER_HUB_DESCRIPTION_TOKEN: ${{ secrets.DOCKER_HUB_DESCRIPTION_TOKEN }}
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}

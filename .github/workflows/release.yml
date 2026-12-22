@@ -27,6 +27,8 @@ on:
         required: true
       DOCKER_PASSWORD:
         required: true
+      DOCKER_HUB_DESCRIPTION_TOKEN:
+        required: false
   workflow_dispatch:
     inputs:
       version_type:
@@ -193,7 +195,10 @@ jobs:
     needs: publish
     if: inputs.docker && !inputs.prerelease && !inputs.dry_run
     uses: ./.github/workflows/docker-hub.yml
+    with:
+      after_release: true
     secrets:
+      DOCKER_HUB_DESCRIPTION_TOKEN: ${{ secrets.DOCKER_HUB_DESCRIPTION_TOKEN }}
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
 
