@@ -3,7 +3,7 @@
 :root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal .detail-head { align-items:flex-start; }
 :root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal .detail-head>.close { margin-top:12px; }
 :root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal .detail-head .muted { display:block; padding:8px 18px 10px; font:11px 'HL Tech',monospace; color:#b79daa; overflow-wrap:anywhere; }
-:root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal .receipt-toolbar { display:flex; flex-wrap:wrap; gap:8px; margin-top:-8px; margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid #46303c; }
+:root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal .receipt-toolbar { border-bottom-color:#46303c; }
 :root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal .receipt-toolbar>button { display:inline-flex; align-items:center; justify-content:center; min-height:38px; padding:9px 16px; border-radius:0; font:600 13px 'HL Rajdhani',sans-serif; letter-spacing:.4px; }
 :root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal .receipt-toolbar>button:first-child { background:#fcee0a; color:#100b10; border:1px solid #fcee0a; }
 :root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal .receipt-toolbar>.reanalyze:not(:first-child) { background:#48ddd309; border:1px solid #3b7776; color:#48ddd3; }
@@ -37,7 +37,9 @@
 @media(max-width:600px) {
   :root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal.modal { width:calc(100vw - 16px); }
   :root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal .receipt-toolbar>.danger { margin-left:0; }
-  :root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal .receipt-toolbar>button { flex:1 1 auto; }
-  :root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal .receipt-total strong { font-size:28px; }
+  :root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal .receipt-toolbar>button { min-height:44px; padding-inline:6px; white-space:normal; }
+  :root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal .detail-grid>.receipt-total,
+  :root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal .detail-grid>div:first-child { grid-column:1/-1; }
+  :root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal .receipt-total strong { font-size:clamp(20px,6vw,28px); }
   :root[data-ui='cyberpunk'][data-ui] .receipt-detail-modal .edit-grid { grid-template-columns:1fr; }
 }
