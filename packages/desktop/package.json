@@ -23,6 +23,7 @@
     "electron-builder": "26.18.0"
   },
   "overrides": {
+    "plist": "5.0.1",
     "app-builder-lib": {
       "semver@~7.7.3": "^7.8.6"
     },
