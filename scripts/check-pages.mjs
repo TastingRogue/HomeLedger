@@ -1,18 +1,95 @@
-import { readFileSync, existsSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-const page = resolve('docs/index.html');
-const html = readFileSync(page, 'utf8');
-const missing = [];
-for (const [, value] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
-  if (/^(?:[a-z]+:|\/\/|#)/i.test(value)) continue;
-  const path = resolve(dirname(page), value.split(/[?#]/)[0]);
-  if (!existsSync(path)) missing.push(value);
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { JSDOM } from 'jsdom';
+import { build, out, root } from './pages/build.mjs';
+import { locales } from './pages/locales.mjs';
+
+const verification = process.env.GOOGLE_SITE_VERIFICATION;
+const expected = await build(verification);
+const read = (path) => readFileSync(join(out, path), 'utf8');
+const xml = new JSDOM(read('sitemap.xml'), { contentType: 'text/xml' }).window.document;
+const urls = [...xml.querySelectorAll('urlset > url > loc')].map((el) => el.textContent);
+assert.deepEqual(urls, expected);
+assert.equal(new Set(urls).size, urls.length);
+const pages = new Map(
+  urls.map((url) => [
+    url,
+    new JSDOM(read(url.slice(root.length) + 'index.html'), { url }).window.document,
+  ]),
+);
+const titles = new Set();
+const graph = new Map();
+for (const [url, doc] of pages) {
+  const links = new Set();
+  graph.set(url, links);
+  const one = (selector) => {
+    const found = doc.querySelectorAll(selector);
+    assert.equal(found.length, 1, url + ' ' + selector);
+    return found[0];
+  };
+  one('h1');
+  assert.ok(doc.title && !titles.has(doc.title), url + ' duplicate or missing title');
+  titles.add(doc.title);
+  assert.ok(one('meta[name="description"]').content.length > 30, url);
+  assert.equal(one('link[rel="canonical"]').href, url);
+  assert.equal(one('meta[property="og:url"]').content, url);
+  assert.equal(one('meta[name="robots"]').content, 'index, follow');
+  const lang = doc.documentElement.lang;
+  assert.ok(locales[lang]);
+  const slug = url.slice(root.length + locales[lang].prefix.length);
+  for (const [code, locale] of Object.entries({ ...locales, 'x-default': locales.en })) {
+    const alt = one('link[hreflang="' + code + '"]').href;
+    assert.equal(alt, root + locale.prefix + slug);
+    assert.ok(pages.has(alt), alt);
+  }
+  const schema = JSON.parse(one('script[type="application/ld+json"]').textContent);
+  assert.equal(schema.url, url);
+  assert.equal(schema.inLanguage, lang);
+  const assets = [one('meta[property="og:image"]').content];
+  if (!slug) {
+    assert.equal(schema.video.contentUrl, one('#tour video').src);
+    assets.push(schema.video.thumbnailUrl);
+    for (const btn of doc.querySelectorAll('[data-view]'))
+      assets.push(root + 'screenshots/' + btn.dataset.view + '.jpg');
+    if (verification && url === root)
+      assert.equal(one('meta[name="google-site-verification"]').content, verification);
+  }
+  for (const img of doc.images) {
+    assert.ok(img.hasAttribute('alt'), img.src);
+    for (const item of img.srcset.split(',').filter(Boolean))
+      assets.push(item.trim().split(/\s/)[0]);
+  }
+  for (const el of doc.querySelectorAll('[src],[href],[poster]')) {
+    for (const key of ['src', 'href', 'poster'])
+      if (el.hasAttribute(key)) assets.push(el.getAttribute(key));
+    if (el.matches('a[href]')) links.add(el.href.split('#')[0]);
+  }
+  for (const value of assets) {
+    const target = new URL(value, url);
+    if (target.origin !== new URL(root).origin) continue;
+    const hash = target.hash;
+    target.hash = '';
+    assert.ok(target.href.startsWith(root), target.href);
+    if (pages.has(target.href)) {
+      if (hash)
+        assert.ok(
+          pages.get(target.href).getElementById(decodeURIComponent(hash.slice(1))),
+          url + ' ' + value,
+        );
+    } else {
+      assert.ok(
+        !target.href.endsWith('/') && existsSync(join(out, target.href.slice(root.length))),
+        url + ' ' + value,
+      );
+    }
+  }
 }
-for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) {
-  if (!html.includes(`id="${id}"`)) missing.push('#' + id);
-}
-for (const [, view] of html.matchAll(/data-view="([^"]+)"/g)) {
-  if (!existsSync(resolve(dirname(page), 'screenshots', view + '.jpg'))) missing.push(view);
-}
-if (missing.length) throw new Error(`Missing Pages resources: ${missing.join(', ')}`);
-console.log('Pages links and images verified.');
+const seen = new Set([root]);
+for (const url of seen) for (const link of graph.get(url)) if (pages.has(link)) seen.add(link);
+assert.deepEqual(seen, new Set(urls), 'Unreachable pages');
+console.log(
+  'Verified ' +
+    urls.length +
+    ' pages, sitemap, metadata, language alternates, internal links and assets.',
+);

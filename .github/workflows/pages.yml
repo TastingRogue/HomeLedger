@@ -1,7 +1,6 @@
 name: Deploy GitHub Pages
 
-# Publishes the static landing site in ./docs to GitHub Pages.
-# Runs on every push to main that touches docs/, and can be run manually.
+# Build and publish only the public site under /HomeLedger/.
 on:
   push:
     branches: [main]
@@ -9,6 +8,7 @@ on:
       - 'docs/**'
       - '.github/workflows/pages.yml'
       - 'scripts/check-pages.mjs'
+      - 'scripts/pages/**'
   workflow_dispatch:
 
 # Grant the token the permissions Pages deployment needs.
@@ -36,13 +36,21 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v6
 
-      - name: Verify local links and images
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --workspace packages/backend --workspace packages/frontend
+
+      - name: Build and verify localized pages, SEO and images
+        env:
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
         run: node scripts/check-pages.mjs
 
-      - name: Upload docs/ as the Pages artifact
+      - name: Upload the verified site
         uses: actions/upload-pages-artifact@v5
         with:
-          path: ./docs
+          path: ./dist/pages/HomeLedger
 
       - name: Deploy to GitHub Pages
         id: deployment

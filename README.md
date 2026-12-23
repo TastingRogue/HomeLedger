@@ -14,7 +14,7 @@ Windows desktop preview.
 [![Latest release](https://img.shields.io/github/v/release/TastingRogue/HomeLedger?label=version&color=22c55e)](https://github.com/TastingRogue/HomeLedger/releases/latest)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/irving1flores/homeledger)
 
-[**Watch the 22-second tour**](https://tastingrogue.github.io/HomeLedger/#tour) · [Install](#quick-start) · [User manual](docs/USER_MANUAL.md)
+[**Watch the 22-second tour**](https://tastingrogue.github.io/HomeLedger/#tour) · [Install](#quick-start) · [Guides](https://tastingrogue.github.io/HomeLedger/docs/) · [User manual](docs/USER_MANUAL.md)
 
 </div>
 
@@ -96,6 +96,8 @@ Languages are modular packs shared across web, backend and desktop.
 [Contribute a translation](CONTRIBUTING.md#adding-a-language).
 
 ## Help and documentation
+
+[English](https://tastingrogue.github.io/HomeLedger/) · [Español](https://tastingrogue.github.io/HomeLedger/es/) · [Português (Brasil)](https://tastingrogue.github.io/HomeLedger/pt-br/)
 
 | I want to… | Go to |
 | --- | --- |
