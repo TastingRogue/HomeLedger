@@ -3,6 +3,9 @@ name: Build and Push Docker Image
 on:
   workflow_call:
     inputs:
+      repaired_sha:
+        type: string
+        default: ''
       candidate:
         type: boolean
         default: false
@@ -54,6 +57,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.repaired_sha || github.sha }}
       - uses: actions/download-artifact@v8
         if: inputs.candidate
         with:
@@ -145,7 +150,8 @@ jobs:
       - name: Check branch head before updating development tags
         env:
           GH_TOKEN: ${{ github.token }}
-        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          EXPECTED_SHA: ${{ inputs.repaired_sha || github.sha }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$EXPECTED_SHA"
 
       - name: Create multi-arch manifest
         working-directory: /tmp/digests

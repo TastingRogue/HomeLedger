@@ -15,6 +15,8 @@ jobs:
     outputs:
       bump: ${{ steps.policy.outputs.bump }}
       image: ${{ steps.policy.outputs.image }}
+      repaired: ${{ steps.audit.outputs.repaired }}
+      runtime: ${{ steps.audit.outputs.runtime }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -27,19 +29,70 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: node scripts/release-policy.mjs
+      - name: Audit main when no release plan will run
+        id: audit
+        if: steps.policy.outputs.bump == 'none' || steps.policy.outputs.bump == 'major'
+        run: |
+          node scripts/release-audit.mjs
+          mkdir -p release-plan
+          git diff --binary -- package-lock.json packages/desktop/{package-lock,runtime-lock}.json > release-plan/version.patch
+          if [[ -s release-plan/version.patch ]]; then
+            echo 'repaired=true' >> "$GITHUB_OUTPUT"
+            if ! git diff --quiet -- package-lock.json; then echo 'runtime=true' >> "$GITHUB_OUTPUT"; fi
+          fi
+      - uses: actions/upload-artifact@v7
+        if: steps.audit.outputs.repaired == 'true'
+        with:
+          name: release-plan
+          path: release-plan/version.patch
+          if-no-files-found: error
+          retention-days: 7
 
   quality:
     needs: decide
     if: needs.decide.outputs.bump == 'none' || needs.decide.outputs.bump == 'major'
     uses: ./.github/workflows/ci.yml
+    with:
+      candidate: ${{ needs.decide.outputs.repaired == 'true' }}
+      audited: true
+
+  save-repair:
+    needs: [decide, quality]
+    if: needs.decide.outputs.repaired == 'true'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.save.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-plan
+          path: ${{ runner.temp }}/release-plan
+      - id: save
+        run: |
+          git apply --index "$RUNNER_TEMP/release-plan/version.patch"
+          git diff --cached --check
+          git diff --cached --quiet -- . ':!package-lock.json' ':!packages/desktop/package-lock.json' ':!packages/desktop/runtime-lock.json'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore(deps): apply verified compatible audit repairs'
+          git push origin HEAD:refs/heads/main
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   development-image:
-    needs: [decide, quality]
-    if: needs.decide.outputs.image == 'true'
+    needs: [decide, quality, save-repair]
+    if: >-
+      !cancelled() && needs.quality.result == 'success' &&
+      (needs.decide.outputs.image == 'true' || needs.decide.outputs.runtime == 'true') &&
+      (needs.decide.outputs.repaired != 'true' || needs.save-repair.result == 'success')
     permissions:
       contents: read
       packages: write
     uses: ./.github/workflows/docker-build.yml
+    with:
+      repaired_sha: ${{ needs.save-repair.outputs.sha || '' }}
     secrets:
       DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
       DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}

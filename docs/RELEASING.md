@@ -19,6 +19,8 @@ For automatic patch and minor releases, the versioned candidate runs CI once, th
 
 ### Automatic dependency repairs
 
+On pushes to main without an automatic release (including major changes awaiting approval), the decision job audits all three lockfiles before installation. If compatible repairs are needed, CI applies the exact patch before testing. Only after CI passes does a separate job commit those lockfiles with the built-in GitHub token. The push is fast-forward only and does not trigger another push workflow. If main advances, the newer run handles the audit. Development images use the repaired commit. Pull requests and develop still run read-only checks.
+
 During `plan`, manual and automatic releases audit the application and its production dependencies. Windows releases also check the desktop build tools and the dependencies shipped in the installer. This runs before CI and packaging, with no daily job.
 
 When an audit finds a problem, the workflow runs `npm audit fix --package-lock-only --ignore-scripts` in a temporary directory and audits the result again. Compatible fixes travel in the same patch as the version change. CI and packaging use that patch, and the stable release commit saves the repaired lockfiles on `main`. Rehearsals leave the repository unchanged.
