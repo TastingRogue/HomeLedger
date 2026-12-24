@@ -12,7 +12,7 @@
 
 Already using HomeLedger? Star this image at the top of Docker Hub or [star the project on GitHub](https://github.com/TastingRogue/HomeLedger).
 
-| [![Sponsor on GitHub](https://raw.githubusercontent.com/TastingRogue/HomeLedger/main/docs/docker-sponsor.svg)](https://github.com/sponsors/TastingRogue)&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199; | [![Buy Me a Coffee](https://raw.githubusercontent.com/TastingRogue/HomeLedger/main/docs/docker-coffee.svg)](https://buymeacoffee.com/TastingRogue)&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199; | ![](https://raw.githubusercontent.com/TastingRogue/HomeLedger/main/docs/docker-spacer.svg) |
+| [![Sponsor on GitHub](https://raw.githubusercontent.com/TastingRogue/HomeLedger/main/docs/docker-sponsor.svg)](https://github.com/sponsors/TastingRogue)&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199; | [![Buy Me a Coffee](https://raw.githubusercontent.com/TastingRogue/HomeLedger/main/docs/docker-coffee.svg)](https://buymeacoffee.com/TastingRogue)&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199; | ![](https://raw.githubusercontent.com/TastingRogue/HomeLedger/main/docs/docker-spacer.svg) |
 | :--- | :--- | :--- |
 
 ## Two looks, one budget
