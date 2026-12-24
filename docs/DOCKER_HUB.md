@@ -1,10 +1,12 @@
-# HomeLedger
+![HomeLedger — Self-hosted personal finance](https://raw.githubusercontent.com/TastingRogue/HomeLedger/main/docs/docker-hub-banner.png)
 
-**Know what you spent, what's due and how much you have left.** Run your budget, accounts and receipts on your own server with one Docker container and a persistent volume.
+**Know what you spent, what's due and how much you have left.** Manage accounts, budgets and receipts on your own server with one Docker container.
 
-[Watch the 22-second tour](https://tastingrogue.github.io/HomeLedger/#tour) · [Install](https://github.com/TastingRogue/HomeLedger/blob/main/docs/INSTALLATION.md) · [User manual](https://github.com/TastingRogue/HomeLedger/blob/main/docs/USER_MANUAL.md)
+[Install HomeLedger](https://github.com/TastingRogue/HomeLedger/blob/main/docs/INSTALLATION.md) · [Watch the 22-second tour](https://tastingrogue.github.io/HomeLedger/#tour) · [User manual](https://github.com/TastingRogue/HomeLedger/blob/main/docs/USER_MANUAL.md)
 
 [Latest release](https://github.com/TastingRogue/HomeLedger/releases/latest) · Linux amd64 / arm64 · [MIT](https://github.com/TastingRogue/HomeLedger/blob/main/LICENSE)
+
+---
 
 ### Help keep HomeLedger free
 
