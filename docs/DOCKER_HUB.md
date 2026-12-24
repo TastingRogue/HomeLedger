@@ -8,12 +8,12 @@
 
 ---
 
-### Help keep HomeLedger free
+**Help keep HomeLedger free**
 
-**Already using HomeLedger?** Star this image at the top of Docker Hub or [star the project on GitHub](https://github.com/TastingRogue/HomeLedger) to help others find it.
+Already using HomeLedger? Star this image at the top of Docker Hub or [star the project on GitHub](https://github.com/TastingRogue/HomeLedger).
 
-| [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-555?logo=githubsponsors&logoColor=ff72b6)](https://github.com/sponsors/TastingRogue) | [![Buy Me a Coffee](https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/TastingRogue) |
-| :---: | :---: |
+| [![Sponsor on GitHub](https://raw.githubusercontent.com/TastingRogue/HomeLedger/main/docs/docker-sponsor.svg)](https://github.com/sponsors/TastingRogue)&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199; | [![Buy Me a Coffee](https://raw.githubusercontent.com/TastingRogue/HomeLedger/main/docs/docker-coffee.svg)](https://buymeacoffee.com/TastingRogue)&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199;&#8199; | ![](https://raw.githubusercontent.com/TastingRogue/HomeLedger/main/docs/docker-spacer.svg) |
+| :--- | :--- | :--- |
 
 ## Two looks, one budget
 
