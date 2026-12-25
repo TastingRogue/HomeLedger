@@ -890,6 +890,7 @@
     "alerts.time_min": "Há {n} min",
     "alerts.time_hours": "Há {n}h",
     "alerts.time_days": "Há {n} dia{s}",
+    "alerts.time_days_plural": "s",
     "alerts.error_loading": "Não foi possível carregar os alertas. Verifique sua conexão e tente novamente.",
     "alerts.evaluate_now": "Avaliar agora",
     "alerts.new_alerts": "novos alertas",

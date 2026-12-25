@@ -91,6 +91,7 @@ Choose your language in **Settings → Profile**.
 | English | `en` | Original project language |
 | Spanish (Español) | `es` | Original project language |
 | Brazilian Portuguese (Português do Brasil) | `pt-BR` | [Thiago Alves (@ThiaAlves)](https://github.com/ThiaAlves), [PR #20](https://github.com/TastingRogue/HomeLedger/pull/20) |
+| German (Deutsch) | `de` | [@matz1514](https://github.com/matz1514) |
 
 Languages are modular packs shared across web, backend and desktop.
 [Contribute a translation](CONTRIBUTING.md#adding-a-language).

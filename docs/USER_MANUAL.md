@@ -7,7 +7,7 @@ interface (the same UI whether you run Docker, the Home Assistant add-on, or the
 desktop app). All screenshots use demo data; no real financial information is
 shown.
 
-**Language note.** HomeLedger supports English, Spanish and Brazilian Portuguese (pt-BR). Every label
+**Language note.** HomeLedger supports English, Spanish, Brazilian Portuguese (pt-BR) and German (de). Every label
 adapts to your chosen language in Settings. This manual uses the English labels;
 the Spanish equivalents appear on-screen when Spanish is selected.
 
@@ -75,7 +75,7 @@ admin sets it during setup or in Settings. Individual accounts can optionally
 carry a different currency with an exchange rate (see [Accounts](#3-accounts)),
 and cross-account aggregations convert to the base currency.
 
-Language (English / Spanish / Brazilian Portuguese) is per-user — switch it any time in Settings.
+Language (English / Spanish / Brazilian Portuguese / German) is per-user — switch it any time in Settings.
 
 ---
 
@@ -656,7 +656,7 @@ Open **Settings** from the sidebar (gear icon).
 Choose **View profile** in the menu to edit your name or add or remove a photo. Save your changes. Use a PNG, JPEG or WebP up to 1 MB and 16 megapixels.
 
 - Edit your **name**. Email and role are read-only.
-- **Language**: choose English, Spanish or Brazilian Portuguese (takes effect immediately).
+- **Language**: choose English, Spanish, Brazilian Portuguese or German (takes effect immediately).
 - **Interface design**: Normal or Cyberpunk 2077, applied instantly and saved in this browser.
 - **Theme**: Dark or Light for the Normal design. Cyberpunk uses its own dark palette and preserves your previous preference.
 

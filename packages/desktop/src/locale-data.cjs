@@ -25,6 +25,18 @@ const localeMetadata = {
     ],
     "order": 2,
     "currencySpace": " "
+  },
+  "de": {
+    "code": "de",
+    "label": "Deutsch",
+    "intlTag": "de-DE",
+    "aliases": [
+      "de-DE",
+      "de-AT",
+      "de-CH"
+    ],
+    "order": 3,
+    "currencySpace": " "
   }
 };
 const localeCodes = Object.keys(localeMetadata);
@@ -151,6 +163,47 @@ const dictionaries = {
     "documentation": "Documentação",
     "save_file": "Salvar arquivo",
     "could_not_initialize_homeledger_check_folder_permissions": "Não foi possível iniciar o HomeLedger. Verifique as permissões da pasta."
+  },
+  "de": {
+    "opening_homeledger": "HomeLedger wird geöffnet",
+    "preparing_your_local_workspace": "Dein lokaler Arbeitsbereich wird vorbereitet…",
+    "open_this_link_in_your_browser": "Diesen Link im Browser öffnen?",
+    "cancel": "Abbrechen",
+    "open_browser": "Browser öffnen",
+    "the_saved_local_port_is_in_use": "Der gespeicherte lokale Port ist belegt. Schließe die andere Anwendung und versuche es erneut. HomeLedger verbindet sich nie mit einem anderen Server.",
+    "these_data_were_opened_by_a_newer": "Diese Daten wurden mit einer neueren Version geöffnet. Installiere diese Version oder stelle eine kompatible Sicherung wieder her. Deine Dateien wurden nicht gelöscht.",
+    "the_local_service_stopped_unexpectedly_retry_to": "Der lokale Dienst wurde unerwartet beendet. Versuche es erneut, um ihn neu zu starten. Deine gespeicherten Daten wurden nicht gelöscht.",
+    "the_application_window_stopped_unexpectedly_retry_to": "Das Anwendungsfenster wurde unerwartet beendet. Versuche es erneut, um es wieder zu öffnen. Eventuell musst du ungespeicherte Änderungen nochmals eingeben.",
+    "your_local_workspace_could_not_be_opened": "Dein lokaler Arbeitsbereich konnte nicht geöffnet werden. Prüfe freien Speicherplatz und Ordnerrechte. Deine Daten wurden nicht gelöscht.",
+    "homeledger_could_not_continue": "HomeLedger konnte nicht fortfahren",
+    "retry": "Erneut versuchen",
+    "open_data_folder": "Datenordner öffnen",
+    "quit": "Beenden",
+    "file": "Datei",
+    "open_logs": "Protokolle öffnen",
+    "edit": "Bearbeiten",
+    "undo": "Rückgängig",
+    "redo": "Wiederholen",
+    "cut": "Ausschneiden",
+    "copy": "Kopieren",
+    "paste": "Einfügen",
+    "select_all": "Alles auswählen",
+    "view": "Ansicht",
+    "back": "Zurück",
+    "return_to_homeledger": "Zurück zu HomeLedger",
+    "actual_size": "Originalgröße",
+    "zoom_in": "Vergrößern",
+    "zoom_out": "Verkleinern",
+    "full_screen": "Vollbild",
+    "window": "Fenster",
+    "minimize": "Minimieren",
+    "close": "Schließen",
+    "help": "Hilfe",
+    "about_homeledger": "Über HomeLedger",
+    "your_data_are_stored_on_this_computer": "Deine Daten liegen auf diesem Computer. Hintergrundaufgaben laufen bei geöffneter App. Aktualisiere sie manuell über GitHub Releases.",
+    "documentation": "Dokumentation",
+    "save_file": "Datei speichern",
+    "could_not_initialize_homeledger_check_folder_permissions": "HomeLedger konnte nicht initialisiert werden. Prüfe die Ordnerrechte."
   }
 };
 

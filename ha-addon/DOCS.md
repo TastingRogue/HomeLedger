@@ -40,7 +40,7 @@ HomeLedger es una aplicación de gestión de finanzas personales auto-hospedada 
 | Opción | Descripción | Requerido | Valor por defecto |
 |--------|-------------|-----------|-------------------|
 | `TZ` | Zona horaria | No | `America/Mexico_City` |
-| `DEFAULT_LOCALE` | Idioma principal de la instalación (nombres de categorías del sistema e idioma por defecto de la interfaz): `es`, `en` o `pt-BR`. Cada usuario puede cambiar su propio idioma. | No | `en` |
+| `DEFAULT_LOCALE` | Idioma principal de la instalación (nombres de categorías del sistema e idioma por defecto de la interfaz): `es`, `en`, `pt-BR` o `de`. Cada usuario puede cambiar su propio idioma. | No | `en` |
 | `DISPLAY_CURRENCY` | Moneda base para totales consolidados (MXN, USD, EUR, GBP, COP, ARS, CLP, PEN, BRL). Las cuentas pueden usar otra moneda con un tipo de cambio manual hacia la base. | No | `MXN` |
 | `BACKUP_ENABLED` | Activa los respaldos automáticos (snapshots comprimidos de toda la base de datos en `/data/backups`) | No | `true` |
 | `BACKUP_RETENTION` | Cuántos respaldos conservar; los más antiguos se eliminan automáticamente | No | `7` |

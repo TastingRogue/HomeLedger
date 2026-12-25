@@ -2,6 +2,7 @@
 import { es as dictionary0 } from './es';
 import { en as dictionary1 } from './en';
 import { ptBR as dictionary2 } from './pt-BR';
+import { dictionary as dictionary3 } from './de';
 export const locales = {
 "es": { ...{
   "code": "es",
@@ -29,4 +30,16 @@ export const locales = {
   "order": 2,
   "currencySpace": " "
 }, dictionary: dictionary2 },
+"de": { ...{
+  "code": "de",
+  "label": "Deutsch",
+  "intlTag": "de-DE",
+  "aliases": [
+    "de-DE",
+    "de-AT",
+    "de-CH"
+  ],
+  "order": 3,
+  "currencySpace": " "
+}, dictionary: dictionary3 },
 };
