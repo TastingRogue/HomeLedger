@@ -888,6 +888,7 @@
     "alerts.time_min": "Hace {n} min",
     "alerts.time_hours": "Hace {n}h",
     "alerts.time_days": "Hace {n} día{s}",
+    "alerts.time_days_plural": "s",
     "alerts.error_loading": "No se pudieron cargar las alertas. Revisa tu conexión e intenta de nuevo.",
     "alerts.evaluate_now": "Evaluar ahora",
     "alerts.new_alerts": "nuevas alertas",

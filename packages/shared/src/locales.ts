@@ -25,6 +25,18 @@ export const localeMetadata = {
     ],
     "order": 2,
     "currencySpace": " "
+  },
+  "de": {
+    "code": "de",
+    "label": "Deutsch",
+    "intlTag": "de-DE",
+    "aliases": [
+      "de-DE",
+      "de-AT",
+      "de-CH"
+    ],
+    "order": 3,
+    "currencySpace": " "
   }
 } as const;
 export type LocaleCode = keyof typeof localeMetadata;
@@ -112,6 +124,34 @@ export const backendTranslations = {
       "pdfUnreadable": "Não foi possível ler este PDF: ele não tem texto incorporado e não pôde ser convertido para OCR. Envie uma imagem do documento.",
       "imageNoText": "O OCR não reconheceu texto na imagem. Tente uma foto mais nítida e bem iluminada.",
       "unsupportedType": "Tipo de arquivo não aceito para análise: {type}"
+    }
+  },
+  "de": {
+    "categories": {
+      "income": "Einnahmen",
+      "housing": "Wohnen",
+      "groceries": "Lebensmittel",
+      "dining": "Essen gehen",
+      "transportation": "Mobilität",
+      "utilities": "Nebenkosten",
+      "health": "Gesundheit",
+      "entertainment": "Unterhaltung",
+      "shopping": "Einkäufe",
+      "personal": "Körperpflege",
+      "education": "Bildung",
+      "savings": "Ersparnisse",
+      "debt": "Schulden & Kredite",
+      "gifts": "Geschenke & Spenden",
+      "other": "Sonstiges",
+      "uncategorized": "Ohne Kategorie"
+    },
+    "receipts": {
+      "fileNotFound": "Datei nicht gefunden",
+      "fileMissingOnDisk": "Datei auf dem Datenträger nicht gefunden",
+      "analyzeFailed": "Datei konnte nicht analysiert werden",
+      "pdfUnreadable": "Dieses PDF enthält keinen eingebetteten Text und konnte nicht für die Texterkennung konvertiert werden. Lade ein Bild des Dokuments hoch.",
+      "imageNoText": "Kein Text im Bild erkannt. Versuche es mit einem schärferen, gut beleuchteten Foto.",
+      "unsupportedType": "Dateityp für die Analyse nicht unterstützt: {type}"
     }
   }
 } as const;

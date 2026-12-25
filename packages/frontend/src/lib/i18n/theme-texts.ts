@@ -4,29 +4,34 @@ export const themeTexts = {
     "name": {
       "es": "Normal",
       "en": "Normal",
-      "pt-BR": "Normal"
+      "pt-BR": "Normal",
+      "de": "Normal"
     },
     "description": {
       "es": "El diseño original, en modo claro u oscuro.",
       "en": "The original design, in light or dark mode.",
-      "pt-BR": "O design original, em modo claro ou escuro."
+      "pt-BR": "O design original, em modo claro ou escuro.",
+      "de": "Das ursprüngliche Design im hellen oder dunklen Modus."
     }
   },
   "cyberpunk": {
     "name": {
       "es": "Cyberpunk 2077",
       "en": "Cyberpunk 2077",
-      "pt-BR": "Cyberpunk 2077"
+      "pt-BR": "Cyberpunk 2077",
+      "de": "Cyberpunk 2077"
     },
     "description": {
       "es": "Paneles de terminal, fondo burdeos y acentos amarillo eléctrico y cian.",
       "en": "Terminal panels, a burgundy background, and electric yellow and cyan accents.",
-      "pt-BR": "Painéis de terminal, fundo bordô e destaques em amarelo elétrico e ciano."
+      "pt-BR": "Painéis de terminal, fundo bordô e destaques em amarelo elétrico e ciano.",
+      "de": "Terminal-Fenster, burgunderroter Hintergrund und Akzente in leuchtendem Gelb und Cyan."
     },
     "notice": {
       "es": "Este diseño usa su propia paleta oscura. Tu preferencia de modo claro u oscuro se conserva al volver a Normal.",
       "en": "This design uses its own dark palette. Your light or dark preference is preserved when you return to Normal.",
-      "pt-BR": "Este design usa sua própria paleta escura. Sua preferência de modo claro ou escuro é preservada ao voltar para Normal."
+      "pt-BR": "Este design usa sua própria paleta escura. Sua preferência de modo claro ou escuro é preservada ao voltar para Normal.",
+      "de": "Dieses Design nutzt eine eigene dunkle Farbpalette. Deine Wahl für Hell oder Dunkel bleibt erhalten und gilt wieder, wenn du zu Normal wechselst."
     }
   }
 } as const;

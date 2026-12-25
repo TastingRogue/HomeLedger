@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- German (Deutsch) interface, default categories, receipt messages and desktop text.
+
+### Fixed
+
+- Dates of older alerts follow the selected language instead of always using Spanish.
+
 ## [1.8.0] - 2026-12-22
 
 - fix(deps): update jsdom and patch parse5 and plist for release audits (954486e)
