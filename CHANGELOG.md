@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-27
+
+- feat(i18n): add German, French, Italian, Dutch and Polish to HomeLedger and GitHub Pages (c3e320d)
+- docs: fit support buttons within Docker Hub's mobile table (1d549d2)
+- docs: group Docker Hub support links and match the approved button styles (6c6b9d6)
+- docs: brand Docker Hub overview with the HomeLedger app icon (1b97887)
+- chore(deps): patch Hono and verify compatible repairs on non-release main pushes (d3a24c4)
+- chore(deps): bump the github-actions group with 2 updates (#12) (179a903)
+- docs(pages): build localized guides, comparisons and verified search metadata (35c3d0c)
+- ci: isolate Docker Hub overview credentials and report post-release sync errors (0d1c1ed)
+
 ## [1.8.0] - 2026-12-22
 
 - fix(deps): update jsdom and patch parse5 and plist for release audits (954486e)
