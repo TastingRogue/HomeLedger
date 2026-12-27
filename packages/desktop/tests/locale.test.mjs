@@ -7,6 +7,15 @@ const { resolveLocale, isSupportedLocale, text, dictionaries, localeCodes } = re
 test('normalizes OS language tags and rejects unsupported/prototype keys', () => {
   for (const locale of ['pt', 'pt-BR', 'pt_BR']) assert.equal(resolveLocale(locale), 'pt-BR');
   assert.equal(resolveLocale('es-MX'), 'es');
+  for (const tag of ['zh', 'zh_CN', 'zh-Hans', 'zh-Hans-CN', 'zh-SG']) {
+    assert.equal(resolveLocale(tag), 'zh-CN');
+  }
+  for (const tag of ['zh-Hant', 'zh-TW', 'zh-HK']) {
+    assert.notEqual(resolveLocale(tag), 'zh-CN');
+  }
+  for (const tag of ['ja-JP', 'ko-KR', 'ru-RU', 'tr-TR']) {
+    assert.equal(resolveLocale(tag), tag.split('-')[0]);
+  }
   assert.equal(resolveLocale('zz'), 'en');
   assert.equal(isSupportedLocale('toString'), false);
   assert.equal(text('pt-BR', 'file'), 'Arquivo');

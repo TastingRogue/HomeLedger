@@ -9,7 +9,12 @@ export const themeTexts = {
       "fr": "Normal",
       "it": "Normale",
       "nl": "Normaal",
-      "pl": "Normalny"
+      "pl": "Normalny",
+      "ja": "標準",
+      "zh-CN": "标准",
+      "ko": "기본",
+      "ru": "Обычная",
+      "tr": "Standart"
     },
     "description": {
       "es": "El diseño original, en modo claro u oscuro.",
@@ -19,7 +24,12 @@ export const themeTexts = {
       "fr": "Le thème d’origine en mode clair ou sombre.",
       "it": "Il tema originale in modalità chiara o scura.",
       "nl": "Het oorspronkelijke ontwerp in lichte of donkere modus.",
-      "pl": "Oryginalny motyw w trybie jasnym lub ciemnym."
+      "pl": "Oryginalny motyw w trybie jasnym lub ciemnym.",
+      "ja": "オリジナルデザイン、ライトまたはダークモード。",
+      "zh-CN": "原设计,采用光线或暗模式.",
+      "ko": "원래 디자인, 밝거나 어두운 모드.",
+      "ru": "Оригинальный дизайн, в светлом или темном режиме.",
+      "tr": "Orijinal tasarım, ışık veya karanlık modda."
     }
   },
   "cyberpunk": {
@@ -31,7 +41,12 @@ export const themeTexts = {
       "fr": "Cyberpunk 2077",
       "it": "Cyberpunk 2077",
       "nl": "Cyberpunk 2077",
-      "pl": "Cyberpunk 2077"
+      "pl": "Cyberpunk 2077",
+      "ja": "Cyberpunk 2077",
+      "zh-CN": "Cyberpunk 2077",
+      "ko": "Cyberpunk 2077",
+      "ru": "Cyberpunk 2077",
+      "tr": "Cyberpunk 2077"
     },
     "description": {
       "es": "Paneles de terminal, fondo burdeos y acentos amarillo eléctrico y cian.",
@@ -41,7 +56,12 @@ export const themeTexts = {
       "fr": "Panneaux de terminal sur fond bordeaux, avec des touches de jaune vif et de cyan.",
       "it": "Pannelli in stile terminale su sfondo bordeaux con accenti giallo brillante e ciano.",
       "nl": "Terminalpanelen op een bordeauxrode achtergrond met felgele en cyaanblauwe accenten.",
-      "pl": "Panele w stylu terminala na bordowym tle z akcentami jaskrawej żółci i cyjanu."
+      "pl": "Panele w stylu terminala na bordowym tle z akcentami jaskrawej żółci i cyjanu.",
+      "ja": "ターミナルパネル、バーガンディの背景、電気黄色とシアンのアクセント。",
+      "zh-CN": "终端板,一个布满的底部, 和电动黄色和青色的口音。",
+      "ko": "터미널 패널, 포르투갈 배경 및 전기 노란색과 시안 강조.",
+      "ru": "Терминальные панели, бордовый фон и электрические желтые и циановые акценты.",
+      "tr": "Terminal panelleri, bir Burgundy arka planı ve elektrik sarı ve syan aksanları."
     },
     "notice": {
       "es": "Este diseño usa su propia paleta oscura. Tu preferencia de modo claro u oscuro se conserva al volver a Normal.",
@@ -51,7 +71,12 @@ export const themeTexts = {
       "fr": "Ce thème utilise sa propre palette sombre. Votre choix de mode clair ou sombre sera conservé au retour au thème Normal.",
       "it": "Questo tema usa una propria tavolozza scura. Tornando al tema Normale ritroverai la modalità chiara o scura che hai scelto.",
       "nl": "Dit thema heeft een eigen donker kleurenpalet. Als u teruggaat naar Normaal, blijft uw keuze voor de lichte of donkere modus behouden.",
-      "pl": "Ten motyw ma własną ciemną paletę barw. Po powrocie do motywu Normalny zostanie przywrócony wybrany wcześniej tryb jasny lub ciemny."
+      "pl": "Ten motyw ma własną ciemną paletę barw. Po powrocie do motywu Normalny zostanie przywrócony wybrany wcześniej tryb jasny lub ciemny.",
+      "ja": "このデザインは、独自のダークパレットを使用しています。通常に戻ると、ライトやダークな好みが保存されます。",
+      "zh-CN": "这种设计采用了自己的暗色调色板.回到正常状态后,你的光线或暗色偏好会保留下来.",
+      "ko": "이 디자인은 자신의 어두운 팔레트를 사용합니다. 당신의 빛이나 어두운 선호도는 정상으로 돌아갈 때 유지됩니다.",
+      "ru": "Этот дизайн использует собственную темную палитру. Ваши светлые или темные предпочтения сохраняются, когда вы возвращаетесь к нормальной жизни.",
+      "tr": "Bu tasarım kendi karanlık paleti kullanır. Işık veya karanlık tercihiniz normal dönüşte korunur."
     }
   }
 } as const;

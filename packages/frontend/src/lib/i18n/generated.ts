@@ -7,6 +7,11 @@ import { dictionary as dictionary4 } from './fr';
 import { dictionary as dictionary5 } from './it';
 import { dictionary as dictionary6 } from './nl';
 import { dictionary as dictionary7 } from './pl';
+import { dictionary as dictionary8 } from './ja';
+import { dictionary as dictionary9 } from './zh-CN';
+import { dictionary as dictionary10 } from './ko';
+import { dictionary as dictionary11 } from './ru';
+import { dictionary as dictionary12 } from './tr';
 export const locales = {
 "es": { ...{
   "code": "es",
@@ -74,4 +79,50 @@ export const locales = {
   "order": 8,
   "currencySpace": " "
 }, dictionary: dictionary7 },
+"ja": { ...{
+  "code": "ja",
+  "label": "日本語",
+  "intlTag": "ja-JP",
+  "aliases": [],
+  "order": 9,
+  "currencySpace": ""
+}, dictionary: dictionary8 },
+"zh-CN": { ...{
+  "code": "zh-CN",
+  "label": "简体中文",
+  "intlTag": "zh-CN",
+  "aliases": [
+    "zh",
+    "zh-Hans",
+    "zh-Hans-CN",
+    "zh-SG",
+    "zh-Hans-SG"
+  ],
+  "order": 10,
+  "currencySpace": ""
+}, dictionary: dictionary9 },
+"ko": { ...{
+  "code": "ko",
+  "label": "한국어",
+  "intlTag": "ko-KR",
+  "aliases": [],
+  "order": 11,
+  "currencySpace": ""
+}, dictionary: dictionary10 },
+"ru": { ...{
+  "code": "ru",
+  "label": "Русский",
+  "intlTag": "ru-RU",
+  "aliases": [],
+  "order": 12,
+  "currencySpace": " "
+}, dictionary: dictionary11 },
+"tr": { ...{
+  "code": "tr",
+  "label": "Türkçe",
+  "intlTag": "tr-TR",
+  "aliases": [],
+  "order": 13,
+  "currencySpace": ""
+}, dictionary: dictionary12 },
 };

@@ -65,6 +65,52 @@ export const localeMetadata = {
     "aliases": [],
     "order": 8,
     "currencySpace": " "
+  },
+  "ja": {
+    "code": "ja",
+    "label": "日本語",
+    "intlTag": "ja-JP",
+    "aliases": [],
+    "order": 9,
+    "currencySpace": ""
+  },
+  "zh-CN": {
+    "code": "zh-CN",
+    "label": "简体中文",
+    "intlTag": "zh-CN",
+    "aliases": [
+      "zh",
+      "zh-Hans",
+      "zh-Hans-CN",
+      "zh-SG",
+      "zh-Hans-SG"
+    ],
+    "order": 10,
+    "currencySpace": ""
+  },
+  "ko": {
+    "code": "ko",
+    "label": "한국어",
+    "intlTag": "ko-KR",
+    "aliases": [],
+    "order": 11,
+    "currencySpace": ""
+  },
+  "ru": {
+    "code": "ru",
+    "label": "Русский",
+    "intlTag": "ru-RU",
+    "aliases": [],
+    "order": 12,
+    "currencySpace": " "
+  },
+  "tr": {
+    "code": "tr",
+    "label": "Türkçe",
+    "intlTag": "tr-TR",
+    "aliases": [],
+    "order": 13,
+    "currencySpace": ""
   }
 } as const;
 export type LocaleCode = keyof typeof localeMetadata;
@@ -292,6 +338,146 @@ export const backendTranslations = {
       "pdfUnreadable": "Nie można odczytać tego pliku PDF: nie ma wbudowanego tekstu i nie można go przekonwertować na OCR. Prześlij zamiast tego obraz dokumentu.",
       "imageNoText": "OCR nie mógł rozpoznać żadnego tekstu na obrazku. Spróbuj ostrzejszego, dobrze oświetlonego zdjęcia.",
       "unsupportedType": "Nieobsługiwany typ pliku do analizy: {type}"
+    }
+  },
+  "ja": {
+    "categories": {
+      "income": "収入",
+      "housing": "住居費",
+      "groceries": "食料品",
+      "dining": "外食",
+      "transportation": "交通費",
+      "utilities": "水道光熱費",
+      "health": "健康・医療",
+      "entertainment": "娯楽",
+      "shopping": "買い物",
+      "personal": "美容・ケア",
+      "education": "教育",
+      "savings": "貯蓄",
+      "debt": "借入とローン",
+      "gifts": "贈り物・寄付",
+      "other": "その他",
+      "uncategorized": "未分類"
+    },
+    "receipts": {
+      "fileNotFound": "ファイルが見つかりません",
+      "fileMissingOnDisk": "ディスクにファイルが見つからなかった",
+      "analyzeFailed": "ファイルを解析できない",
+      "pdfUnreadable": "このPDFは読み込めません。埋め込まれたテキストがないので、OCRに変換できませんでした。代わりにドキュメントのイメージをアップロードします。",
+      "imageNoText": "OCR はイメージ内のテキストを認識できません。シャープでよく照らされた写真をお試しください。",
+      "unsupportedType": "解析のためのサポートされていないファイルタイプ:{type}"
+    }
+  },
+  "zh-CN": {
+    "categories": {
+      "income": "收入",
+      "housing": "住房",
+      "groceries": "食品杂货",
+      "dining": "外出就餐",
+      "transportation": "交通",
+      "utilities": "水电燃气",
+      "health": "医疗健康",
+      "entertainment": "娱乐",
+      "shopping": "购物",
+      "personal": "个人护理",
+      "education": "教育",
+      "savings": "储蓄",
+      "debt": "债务与贷款",
+      "gifts": "礼物与捐赠",
+      "other": "其他",
+      "uncategorized": "未分类"
+    },
+    "receipts": {
+      "fileNotFound": "未找到文件",
+      "fileMissingOnDisk": "在磁盘上找不到文件",
+      "analyzeFailed": "无法分析文件",
+      "pdfUnreadable": "无法读取 PDF: 它没有嵌入式文本, 无法转换为 OCR。上传文档的图像。",
+      "imageNoText": "OCR无法识别图像中的任何文本。试用更锋利,精明的照片.",
+      "unsupportedType": "不支持的分析文件类型: {type}"
+    }
+  },
+  "ko": {
+    "categories": {
+      "income": "수입",
+      "housing": "주거비",
+      "groceries": "식료품",
+      "dining": "외식",
+      "transportation": "교통비",
+      "utilities": "공과금",
+      "health": "건강",
+      "entertainment": "여가",
+      "shopping": "쇼핑",
+      "personal": "개인 관리",
+      "education": "교육",
+      "savings": "저축",
+      "debt": "부채 및 대출",
+      "gifts": "선물 및 기부",
+      "other": "기타",
+      "uncategorized": "미분류"
+    },
+    "receipts": {
+      "fileNotFound": "파일 찾을 수 없음",
+      "fileMissingOnDisk": "디스크에서 찾을 수 없는 파일",
+      "analyzeFailed": "파일을 분석할 수 없습니다.",
+      "pdfUnreadable": "이 PDF를 읽을 수 없습니다: 그것은 내장 된 텍스트가 없으며 OCR로 변환 할 수 없습니다. 대신 문서의 이미지를 업로드합니다.",
+      "imageNoText": "OCR는 이미지에 어떤 텍스트도 인식할 수 없었습니다. 더 밝고 잘 밝은 사진을 시도해 보세요.",
+      "unsupportedType": "분석을 위한 지원되지 않은 파일 유형: {type}"
+    }
+  },
+  "ru": {
+    "categories": {
+      "income": "Доход",
+      "housing": "Жильё",
+      "groceries": "Продукты",
+      "dining": "Кафе и рестораны",
+      "transportation": "Транспорт",
+      "utilities": "Коммунальные услуги",
+      "health": "Здоровье",
+      "entertainment": "Развлечения",
+      "shopping": "Покупки",
+      "personal": "Уход за собой",
+      "education": "Образование",
+      "savings": "Сбережения",
+      "debt": "Долги и кредиты",
+      "gifts": "Подарки и пожертвования",
+      "other": "Прочее",
+      "uncategorized": "Без категории"
+    },
+    "receipts": {
+      "fileNotFound": "Файл не найден",
+      "fileMissingOnDisk": "Файл не найден на диске",
+      "analyzeFailed": "Не удалось проанализировать файл",
+      "pdfUnreadable": "Не смог прочитать этот PDF: он не имеет встроенного текста и не может быть преобразован для OCR. Вместо этого загрузите изображение документа.",
+      "imageNoText": "OCR не может распознать текст на изображении. Попробуйте более острую, хорошо освещенную фотографию.",
+      "unsupportedType": "Неподдерживаемый тип файла: {type}"
+    }
+  },
+  "tr": {
+    "categories": {
+      "income": "Gelir",
+      "housing": "Konut",
+      "groceries": "Market",
+      "dining": "Dışarıda yemek",
+      "transportation": "Ulaşım",
+      "utilities": "Faturalar",
+      "health": "Sağlık",
+      "entertainment": "Eğlence",
+      "shopping": "Alışveriş",
+      "personal": "Kişisel bakım",
+      "education": "Eğitim",
+      "savings": "Birikim",
+      "debt": "Borçlar ve krediler",
+      "gifts": "Hediyeler ve bağışlar",
+      "other": "Diğer",
+      "uncategorized": "Kategorisiz"
+    },
+    "receipts": {
+      "fileNotFound": "Dosya bulunamadı",
+      "fileMissingOnDisk": "Diskte bulunmayan dosyalar",
+      "analyzeFailed": "Dosyayı analiz edemiyorum",
+      "pdfUnreadable": "Bu PDF'yi okumadım: içine yerleştirilmiş bir metin yok ve OCR'ye dönüştürülemez. Bunun yerine belgenin bir resmini yükleyin.",
+      "imageNoText": "OCR resimdeki herhangi bir metni tanımıyordu. Güzel ve parlak bir fotoğraf deneyin.",
+      "unsupportedType": "Analiz için desteklenmemiş dosya türü: {type}"
     }
   }
 } as const;

@@ -12,6 +12,17 @@ const ha = fs.readFileSync(new URL('../ha-addon/config.yaml',import.meta.url),'u
 const sampleCode = ['fr','de','it','nl','sv','da','fi','pl','ja','ko','hi','tr']
   .find(code => !packs.some(p => p.meta.code === code || p.meta.aliases.includes(code)));
 assert.ok(sampleCode, 'Extend the fixture candidates when all sample languages are supported');
+test('translations preserve amount limits and scheduled backup times', () => {
+  for (const { meta, ui } of packs) {
+    for (const key of ['subscriptions.amount_max', 'goals.target_max', 'budgets.amount_max']) {
+      assert.equal(ui[key].replace(/\D/g, ''), '99999999999', meta.code + ': ' + key);
+    }
+    for (const key of ['backup.schedule_daily', 'backup.schedule_weekly', 'backup.schedule_monthly']) {
+      assert.match(ui[key], /03[:.]\s*00/, meta.code + ': ' + key);
+    }
+  }
+});
+
 function fixture() {
   const extra = structuredClone(packs.find(p => p.meta.code === 'en'));
   extra.meta = {code:sampleCode,label:'Fixture language',intlTag:sampleCode,aliases:[`${sampleCode}-ZZ`],order:10000,currencySpace:'\u00a0'};

@@ -96,6 +96,11 @@ Choose your language in **Settings → Profile**.
 | Italian (Italiano) | `it` | HomeLedger · native review welcome |
 | Dutch (Nederlands) | `nl` | HomeLedger · native review welcome |
 | Polish (Polski) | `pl` | HomeLedger · native review welcome |
+| Japanese (日本語) | `ja` | HomeLedger · native review welcome |
+| Simplified Chinese (简体中文) | `zh-CN` | HomeLedger · native review welcome |
+| Korean (한국어) | `ko` | HomeLedger · native review welcome |
+| Russian (Русский) | `ru` | HomeLedger · native review welcome |
+| Turkish (Türkçe) | `tr` | HomeLedger · native review welcome |
 
 Languages are modular packs shared across web, backend and desktop.
 [Contribute a translation](CONTRIBUTING.md#adding-a-language).
