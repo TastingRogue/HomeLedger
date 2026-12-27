@@ -4,29 +4,54 @@ export const themeTexts = {
     "name": {
       "es": "Normal",
       "en": "Normal",
-      "pt-BR": "Normal"
+      "pt-BR": "Normal",
+      "de": "Normal",
+      "fr": "Normal",
+      "it": "Normale",
+      "nl": "Normaal",
+      "pl": "Normalny"
     },
     "description": {
       "es": "El diseño original, en modo claro u oscuro.",
       "en": "The original design, in light or dark mode.",
-      "pt-BR": "O design original, em modo claro ou escuro."
+      "pt-BR": "O design original, em modo claro ou escuro.",
+      "de": "Das ursprüngliche Design im hellen oder dunklen Modus.",
+      "fr": "Le thème d’origine en mode clair ou sombre.",
+      "it": "Il tema originale in modalità chiara o scura.",
+      "nl": "Het oorspronkelijke ontwerp in lichte of donkere modus.",
+      "pl": "Oryginalny motyw w trybie jasnym lub ciemnym."
     }
   },
   "cyberpunk": {
     "name": {
       "es": "Cyberpunk 2077",
       "en": "Cyberpunk 2077",
-      "pt-BR": "Cyberpunk 2077"
+      "pt-BR": "Cyberpunk 2077",
+      "de": "Cyberpunk 2077",
+      "fr": "Cyberpunk 2077",
+      "it": "Cyberpunk 2077",
+      "nl": "Cyberpunk 2077",
+      "pl": "Cyberpunk 2077"
     },
     "description": {
       "es": "Paneles de terminal, fondo burdeos y acentos amarillo eléctrico y cian.",
       "en": "Terminal panels, a burgundy background, and electric yellow and cyan accents.",
-      "pt-BR": "Painéis de terminal, fundo bordô e destaques em amarelo elétrico e ciano."
+      "pt-BR": "Painéis de terminal, fundo bordô e destaques em amarelo elétrico e ciano.",
+      "de": "Terminalansicht mit weinrotem Hintergrund und leuchtend gelben und türkisblauen Akzenten.",
+      "fr": "Panneaux de terminal sur fond bordeaux, avec des touches de jaune vif et de cyan.",
+      "it": "Pannelli in stile terminale su sfondo bordeaux con accenti giallo brillante e ciano.",
+      "nl": "Terminalpanelen op een bordeauxrode achtergrond met felgele en cyaanblauwe accenten.",
+      "pl": "Panele w stylu terminala na bordowym tle z akcentami jaskrawej żółci i cyjanu."
     },
     "notice": {
       "es": "Este diseño usa su propia paleta oscura. Tu preferencia de modo claro u oscuro se conserva al volver a Normal.",
       "en": "This design uses its own dark palette. Your light or dark preference is preserved when you return to Normal.",
-      "pt-BR": "Este design usa sua própria paleta escura. Sua preferência de modo claro ou escuro é preservada ao voltar para Normal."
+      "pt-BR": "Este design usa sua própria paleta escura. Sua preferência de modo claro ou escuro é preservada ao voltar para Normal.",
+      "de": "Dieses Design hat eigene dunkle Farben. Beim Wechsel zurück zu Normal bleibt der gewählte helle oder dunkle Modus erhalten.",
+      "fr": "Ce thème utilise sa propre palette sombre. Votre choix de mode clair ou sombre sera conservé au retour au thème Normal.",
+      "it": "Questo tema usa una propria tavolozza scura. Tornando al tema Normale ritroverai la modalità chiara o scura che hai scelto.",
+      "nl": "Dit thema heeft een eigen donker kleurenpalet. Als u teruggaat naar Normaal, blijft uw keuze voor de lichte of donkere modus behouden.",
+      "pl": "Ten motyw ma własną ciemną paletę barw. Po powrocie do motywu Normalny zostanie przywrócony wybrany wcześniej tryb jasny lub ciemny."
     }
   }
 } as const;

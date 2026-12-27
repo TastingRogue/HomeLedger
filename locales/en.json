@@ -887,7 +887,6 @@
     "alerts.time_now": "Now",
     "alerts.time_min": "{n} min ago",
     "alerts.time_hours": "{n}h ago",
-    "alerts.time_days": "{n} day{s} ago",
     "alerts.error_loading": "Could not load alerts. Check your connection and try again.",
     "alerts.evaluate_now": "Evaluate now",
     "alerts.new_alerts": "new alerts",

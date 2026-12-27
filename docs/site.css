@@ -550,7 +550,20 @@ select:focus-visible {
   padding: 0.5rem;
   color: #c1cee1;
 }
+.site-languages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+.site-languages [aria-current] {
+  color: var(--text);
+  font-weight: 700;
+}
 .languages div {
+  max-height: min(70vh, 26rem);
+  overflow-y: auto;
   position: absolute;
   right: 0;
   z-index: 2;

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { preferences } from '#lib/stores/preferences.ts';
+import { supportedLocales, getIntlTag } from '#lib/i18n/registry.ts';
 import { formatDateShort } from '#lib/utils/format.ts';
 import TransactionsPage from './+page.svelte';
 
@@ -54,7 +55,8 @@ describe('transactions UI', () => {
     const { container } = render(TransactionsPage);
     await screen.findByText('Deletion regression fixture');
     await fireEvent.click(screen.getByRole('button', { name: 'Gallery View' }));
-    for (const [locale, intl] of [['en', 'en-US'], ['es', 'es-MX'], ['pt-BR', 'pt-BR']] as const) {
+    for (const locale of supportedLocales) {
+      const intl = getIntlTag(locale);
       preferences.set({ locale, currency: 'MXN' });
       const label = new Intl.DateTimeFormat(intl, { month: 'short', year: 'numeric' }).format(new Date());
       await waitFor(() => expect(container.querySelector('.month-label')).toHaveTextContent(label));

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const directory = fileURLToPath(new URL('../locales/', import.meta.url));
 const [code, label, intlTag = code] = process.argv.slice(2);
 if (!code || !label || !/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(code)) {
-  throw Error('Usage: npm run locales:add -- fr "Français" fr-FR');
+  throw Error('Usage: npm run locales:add -- sv "Svenska" sv-SE');
 }
 if (!Intl.DateTimeFormat.supportedLocalesOf([intlTag]).length) throw Error(`Unsupported Intl tag: ${intlTag}`);
 const pack = JSON.parse(fs.readFileSync(path.join(directory,'en.json'),'utf8'));

@@ -7,10 +7,26 @@ import {
   toDatetimeLocal,
   localDateString,
 } from './format';
+import { setLocale, preferences } from '../stores/preferences';
+import { get } from 'svelte/store';
 import { es } from '../i18n/es';
 import { en } from '../i18n/en';
 
 describe('formatCurrency', () => {
+  it('places the currency symbol according to the selected locale', () => {
+    const original = get(preferences).locale;
+    try {
+      for (const locale of ['de', 'fr', 'it', 'pl'] as const) {
+        setLocale(locale);
+        expect(formatCurrency(-25, 'EUR')).toBe('-25,00\u00a0€');
+      }
+      setLocale('nl');
+      expect(formatCurrency(25, 'EUR')).toBe('€\u00a025,00');
+    } finally {
+      setLocale(original);
+    }
+  });
+
   it('keeps EUR account amounts separate from the GBP base currency (#24)', () => {
     localStorage.setItem('sf_preferences', JSON.stringify({ currency: 'GBP' }));
     expect(formatCurrency(100, 'EUR')).toBe('\u20ac100.00');

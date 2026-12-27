@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, fireEvent, waitFor, within } from '@testing-library/svelte';
+import Goals from '../../../../routes/(app)/metas/+page.svelte';
 import Harness from './IntegratedHarness.test.svelte';
 import { apiGet } from '#lib/api/client.ts';
 import { setLocale } from '#lib/stores/preferences.ts';
@@ -33,4 +34,23 @@ describe('complete workflows inside Cyberpunk compositions',()=>{
     await waitFor(()=>expect(container.querySelector('.cp-route-controller [role="dialog"]')).not.toBeNull());
     expect(container.querySelector('.cp-manage')).toBeNull();
   });
+});
+
+describe('localized goal actions', () => {
+  for (const [locale, label] of [
+    ['de', 'Abheben'], ['fr', 'Retirer'], ['it', 'Preleva'], ['nl', 'Opnemen'], ['pl', 'Wypłać'],
+  ] as const) {
+    it(`renders the withdrawal action in ${locale} in both themes`, async () => {
+      setLocale(locale);
+      const normal = render(Goals);
+      await within(normal.container).findByRole('button', { name: label });
+      normal.unmount();
+
+      const cyberpunk = render(Harness);
+      await waitFor(() => {
+        const grid = cyberpunk.container.querySelector<HTMLElement>('.cp-goal-grid');
+        expect(grid && within(grid).queryByRole('button', { name: label })).toBeTruthy();
+      });
+    });
+  }
 });

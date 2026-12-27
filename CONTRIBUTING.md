@@ -101,10 +101,10 @@ There are no language-specific branches to add to application code.
 1. Create a pack from the English template:
 
    ```sh
-   npm run locales:add -- fr "Français" fr-FR
+   npm run locales:add -- sv "Svenska" sv-SE
    ```
 
-   This creates `locales/fr.json` without overwriting existing files. The pack is
+   This creates `locales/sv.json` without overwriting existing files. The pack is
    marked `meta.draft: true` so an untranslated template cannot accidentally ship.
 
 2. Translate every string in `ui`, `categories`, `receipts`, `desktop`, and
@@ -137,6 +137,12 @@ There are no language-specific branches to add to application code.
    messages and desktop dialogs. Automated checks verify keys, nonempty strings,
    placeholders and integration; a fluent speaker must review translation quality.
    Add your credit to the README's supported-language table.
+
+5. Add the public site translation in `scripts/pages/locales.mjs`, `content.mjs`
+   and `comparisons.mjs`. Include the landing page, guides and comparisons. Label
+   links to the English manual when a translated manual is unavailable. Run
+   `node scripts/check-pages.mjs` to verify language coverage, navigation, metadata
+   and the sitemap. Preview the generated site under `dist/pages/HomeLedger/`.
 
 To change existing wording, edit the pack and run `npm run locales:sync`.
 When adding a UI key, add it to all packs. `locales/categories.json` contains only

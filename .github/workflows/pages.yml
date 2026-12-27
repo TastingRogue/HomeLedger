@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'locales/*.json'
+      - 'scripts/locales.mjs'
       - '.github/workflows/pages.yml'
       - 'scripts/check-pages.mjs'
       - 'scripts/pages/**'

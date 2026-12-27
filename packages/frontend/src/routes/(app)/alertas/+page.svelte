@@ -14,6 +14,8 @@
   import { ApiError } from '#lib/api/client.ts';
   import { formatCurrency } from '#lib/utils/format.ts';
   import { t } from '#lib/i18n/index.ts';
+  import { getIntlTag } from '#lib/i18n/registry.ts';
+  import { preferences } from '#lib/stores/preferences.ts';
 
   // ─── State ───
   let alerts: AlertData[] = $state([]);
@@ -117,9 +119,10 @@
     if (diffMins < 1) return $t('alerts.time_now');
     if (diffMins < 60) return $t('alerts.time_min', { n: diffMins });
     if (diffHours < 24) return $t('alerts.time_hours', { n: diffHours });
-    if (diffDays < 7) return $t('alerts.time_days', { n: diffDays, s: diffDays > 1 ? 's' : '' });
+    const locale = getIntlTag($preferences.locale);
+    if (diffDays < 7) return new Intl.RelativeTimeFormat(locale).format(-diffDays, 'day');
 
-    return date.toLocaleDateString('es-MX', {
+    return date.toLocaleDateString(locale, {
       day: 'numeric',
       month: 'short',
       year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined,

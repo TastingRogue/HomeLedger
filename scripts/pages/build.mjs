@@ -1,6 +1,7 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { readPacks } from '../locales.mjs';
 import sharp from 'sharp';
 import { locales } from './locales.mjs';
 import { guides } from './content.mjs';
@@ -13,6 +14,22 @@ const files = repo + '/blob/main/docs/';
 const topics = { ...guides, ...comparisons };
 const routes = ['', 'docs', ...Object.keys(topics)];
 const entries = Object.entries(locales);
+const packs = readPacks('locales');
+const appLocales = new Map(packs.map(({ meta }) => [meta.code, meta.intlTag]));
+if (entries.length !== appLocales.size || entries.some(([code]) => !appLocales.has(code)))
+  throw Error('Update scripts/pages translations to match locales/*.json');
+for (const [slug, topic] of Object.entries(topics)) {
+  for (const [code, t] of entries) {
+    const copy = topic[code];
+    if (
+      !copy ||
+      copy.length !== topic.en.length ||
+      copy.some((line) => !line.trim()) ||
+      !t.captions[topic.image]
+    )
+      throw Error('Incomplete page translation: ' + code + '/' + slug);
+  }
+}
 const home = readFileSync('docs/index.html', 'utf8');
 const escape = (value) =>
   value
@@ -51,6 +68,7 @@ function render(lang, t, route, images, verification) {
   const local = (slug) => up + pathFor(t, slug);
   const topic = topics[route];
   const manual = files + (lang === 'es' ? 'USER_MANUAL.es.md' : 'USER_MANUAL.md');
+  const englishInstructions = topic?.file ? lang !== 'en' : lang !== 'es' && lang !== 'en';
   const guideLink = (slug) => anchor(local(slug), topics[slug][lang][0]);
   const links = (list) => `<div class="guide-links">${list.map(guideLink).join('')}</div>`;
   const directory = `<section id="guides"><h2>${anchor(local('docs'), t.explore)}</h2>
@@ -93,13 +111,7 @@ function render(lang, t, route, images, verification) {
     doc.querySelector('script[defer]').remove();
     const [, heading, summary, ...steps] = topic?.[lang] || [null, t.docs, t.intro];
     title = heading.includes('HomeLedger') ? heading : heading + ' | HomeLedger';
-    if (route === 'budgeting')
-      title =
-        {
-          en: 'Monthly budget planner',
-          es: 'Presupuestos mensuales por categoría',
-          'pt-BR': 'Orçamento mensal por categoria',
-        }[lang] + ' | HomeLedger';
+    if (route === 'budgeting') title = t.budgetTitle + ' | HomeLedger';
     description = summary;
     const intro = `<header class="intro"><p>${anchor(local(''), 'HomeLedger')} / ${topic ? anchor(local('docs'), t.docs) : t.docs}</p>
       <h1>${escape(heading)}</h1><p>${escape(summary)}</p></header>`;
@@ -128,7 +140,7 @@ function render(lang, t, route, images, verification) {
         `<section class="tutorial"><div><h2>${topic.source ? t.compare : t.steps}</h2>
         ${steps.map((step, i) => `<p>${escape(step)}</p>${i === 1 ? command : ''}`).join('')}
         <div class="actions">${route === 'windows' ? `<a class="btn btn-primary" href="${repo}/releases">${t.release}</a>` : ''}
-        ${anchor(instructions, t.more + ((topic.file && lang !== 'en') || lang === 'pt-BR' ? ' (EN)' : ''))}
+        ${anchor(instructions, t.more + (englishInstructions ? ' (EN)' : ''))}
         ${topic.source ? anchor(topic.source, t.source + ' · ' + topic[lang][0]) : ''}</div>${support}</div>
         <figure><a href="${image}"><img src="${image}" alt="${caption}"></a><figcaption>${caption} · ${t.example}</figcaption></figure></section>` +
         directory;
@@ -139,6 +151,9 @@ function render(lang, t, route, images, verification) {
     shot.alt = 'HomeLedger · ' + t.alt;
     shot.src = doc.querySelector('#full').href = up + 'screenshots/dashboard.jpg';
     if (lang === 'en') {
+      main.querySelector('[data-language-count]').textContent = entries.length + ' languages';
+      for (const el of main.querySelectorAll('[data-locale-codes]'))
+        el.textContent = Object.keys(locales).join('|');
       main.querySelector('#features').insertAdjacentHTML('afterend', directory);
     } else {
       title = t.title;
@@ -159,6 +174,14 @@ function render(lang, t, route, images, verification) {
         .join('')}</div></section>
       <section class="faq" id="faq"><h2>${t.faq}</h2>${t.answers.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>`;
     }
+  }
+
+  if (!route) {
+    const list = doc.createElement('p');
+    list.className = 'site-languages';
+    list.setAttribute('aria-label', t.language);
+    list.innerHTML = language;
+    doc.querySelector('footer').prepend(list);
   }
 
   for (const img of doc.images) {
@@ -188,7 +211,7 @@ function render(lang, t, route, images, verification) {
   };
   meta('description', description);
   meta('og:url', url);
-  meta('og:locale', { en: 'en_US', es: 'es_MX', 'pt-BR': 'pt_BR' }[lang]);
+  meta('og:locale', appLocales.get(lang).replaceAll('-', '_'));
   if (verification && !route && lang === 'en') meta('google-site-verification', verification);
   const preview = root + (topic ? 'screenshots/' + topic.image + '.jpg' : 'social-preview.png');
   for (const key of ['og', 'twitter']) {
@@ -245,6 +268,7 @@ function render(lang, t, route, images, verification) {
   const folder = join(out, pathFor(t, route));
   mkdirSync(folder, { recursive: true });
   writeFileSync(join(folder, 'index.html'), '<!DOCTYPE html>\n' + doc.documentElement.outerHTML);
+  doc.defaultView.close();
   return url;
 }
 

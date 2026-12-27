@@ -19,7 +19,7 @@ function fixture() {
   extra.categories.income = 'Revenus';
   return [...structuredClone(packs),extra];
 }
-test('a fourth language propagates to web, backend, desktop, themes and Home Assistant without changing application code', () => {
+test('an additional language propagates to web, backend, desktop, themes and Home Assistant without changing application code', () => {
   const artifacts = createArtifacts(fixture(),categories,ha);
   assert.ok(artifacts.get('packages/frontend/src/lib/i18n/generated.ts').includes(JSON.stringify(sampleCode)));
   assert.ok(artifacts.has(`packages/frontend/src/lib/i18n/${sampleCode}.ts`));

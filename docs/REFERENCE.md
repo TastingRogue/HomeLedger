@@ -24,7 +24,7 @@
 - **Receipts**: Analyze uploaded receipts/attachments to extract transaction details
 - **Admin**: User management, registration control (first-user/open/closed + allowlist), and instance settings — admin-gated
 - **Currency**: base currency per install (MXN, USD, EUR, GBP, COP, ARS, CLP, PEN, BRL), with per-account currencies and manual exchange rates
-- **Language**: Spanish, English, and Brazilian Portuguese with interface translations
+- **Language**: English, Spanish, Brazilian Portuguese, German, French, Italian, Dutch and Polish
 - **Responsive**: Scales to any screen resolution with dynamic font sizing
 - **Home Assistant**: Addon + Custom Integration with sensors and services
 - **API REST**: All endpoints under `/api/v1` with JWT + API key auth

@@ -25,6 +25,46 @@ export const localeMetadata = {
     ],
     "order": 2,
     "currencySpace": " "
+  },
+  "de": {
+    "code": "de",
+    "label": "Deutsch",
+    "intlTag": "de-DE",
+    "aliases": [],
+    "order": 4,
+    "currencySpace": " "
+  },
+  "fr": {
+    "code": "fr",
+    "label": "Français",
+    "intlTag": "fr-FR",
+    "aliases": [],
+    "order": 5,
+    "currencySpace": " "
+  },
+  "it": {
+    "code": "it",
+    "label": "Italiano",
+    "intlTag": "it-IT",
+    "aliases": [],
+    "order": 6,
+    "currencySpace": " "
+  },
+  "nl": {
+    "code": "nl",
+    "label": "Nederlands",
+    "intlTag": "nl-NL",
+    "aliases": [],
+    "order": 7,
+    "currencySpace": " "
+  },
+  "pl": {
+    "code": "pl",
+    "label": "Polski",
+    "intlTag": "pl-PL",
+    "aliases": [],
+    "order": 8,
+    "currencySpace": " "
   }
 } as const;
 export type LocaleCode = keyof typeof localeMetadata;
@@ -112,6 +152,146 @@ export const backendTranslations = {
       "pdfUnreadable": "Não foi possível ler este PDF: ele não tem texto incorporado e não pôde ser convertido para OCR. Envie uma imagem do documento.",
       "imageNoText": "O OCR não reconheceu texto na imagem. Tente uma foto mais nítida e bem iluminada.",
       "unsupportedType": "Tipo de arquivo não aceito para análise: {type}"
+    }
+  },
+  "de": {
+    "categories": {
+      "income": "Einnahmen",
+      "housing": "Wohnen",
+      "groceries": "Lebensmittel",
+      "dining": "Essen gehen",
+      "transportation": "Verkehr",
+      "utilities": "Nebenkosten",
+      "health": "Gesundheit",
+      "entertainment": "Unterhaltung",
+      "shopping": "Einkaufen",
+      "personal": "Körperpflege",
+      "education": "Bildung",
+      "savings": "Ersparnisse",
+      "debt": "Schulden und Kredite",
+      "gifts": "Geschenke und Spenden",
+      "other": "Sonstiges",
+      "uncategorized": "Ohne Kategorie"
+    },
+    "receipts": {
+      "fileNotFound": "Datei nicht gefunden",
+      "fileMissingOnDisk": "Datei nicht auf der Festplatte gefunden",
+      "analyzeFailed": "Konnte die Datei nicht analysieren",
+      "pdfUnreadable": "Konnte dieses PDF nicht lesen: Es hat keinen eingebetteten Text und konnte nicht für OCR konvertiert werden. Laden Sie stattdessen ein Bild des Dokuments hoch.",
+      "imageNoText": "OCR konnte keinen Text im Bild erkennen. Versuchen Sie ein schärferes, gut beleuchtetes Foto.",
+      "unsupportedType": "Nicht unterstützter Dateityp für die Analyse: {type}"
+    }
+  },
+  "fr": {
+    "categories": {
+      "income": "Revenus",
+      "housing": "Logement",
+      "groceries": "Courses",
+      "dining": "Restaurants",
+      "transportation": "Transports",
+      "utilities": "Eau, gaz et électricité",
+      "health": "Santé",
+      "entertainment": "Divertissement",
+      "shopping": "Shopping",
+      "personal": "Soins personnels",
+      "education": "Éducation",
+      "savings": "Épargne",
+      "debt": "Dettes et prêts",
+      "gifts": "Cadeaux et dons",
+      "other": "Autre",
+      "uncategorized": "Sans catégorie"
+    },
+    "receipts": {
+      "fileNotFound": "Fichier non trouvé",
+      "fileMissingOnDisk": "Fichier non trouvé sur le disque",
+      "analyzeFailed": "Impossible d'analyser le fichier",
+      "pdfUnreadable": "Impossible de lire ce PDF : il n'a pas de texte intégré et ne peut pas être converti pour OCR. Téléchargez plutôt une image du document.",
+      "imageNoText": "L'OCR ne pouvait reconnaître aucun texte de l'image. Essayez une photo plus nette et bien éclairée.",
+      "unsupportedType": "Type de fichier non pris en charge pour l'analyse : {type}"
+    }
+  },
+  "it": {
+    "categories": {
+      "income": "Entrate",
+      "housing": "Casa",
+      "groceries": "Alimentari",
+      "dining": "Pasti fuori casa",
+      "transportation": "Trasporti",
+      "utilities": "Utenze",
+      "health": "Salute",
+      "entertainment": "Intrattenimento",
+      "shopping": "Shopping",
+      "personal": "Cura personale",
+      "education": "Istruzione",
+      "savings": "Risparmi",
+      "debt": "Debiti e prestiti",
+      "gifts": "Regali e donazioni",
+      "other": "Altro",
+      "uncategorized": "Senza categoria"
+    },
+    "receipts": {
+      "fileNotFound": "File non trovato",
+      "fileMissingOnDisk": "File non trovato su disco",
+      "analyzeFailed": "Non potrebbe analizzare il file",
+      "pdfUnreadable": "Non poteva leggere questo PDF: non ha testo incorporato e non poteva essere convertito per OCR. Caricare un'immagine del documento invece.",
+      "imageNoText": "OCR non poteva riconoscere alcun testo nell'immagine. Prova una foto più nitida e ben illuminata.",
+      "unsupportedType": "Tipo di file non supportato per l'analisi: {type}"
+    }
+  },
+  "nl": {
+    "categories": {
+      "income": "Inkomsten",
+      "housing": "Wonen",
+      "groceries": "Boodschappen",
+      "dining": "Uit eten",
+      "transportation": "Vervoer",
+      "utilities": "Gas, water en licht",
+      "health": "Gezondheid",
+      "entertainment": "Entertainment",
+      "shopping": "Winkelen",
+      "personal": "Persoonlijke verzorging",
+      "education": "Onderwijs",
+      "savings": "Spaargeld",
+      "debt": "Schulden en leningen",
+      "gifts": "Cadeaus en donaties",
+      "other": "Overig",
+      "uncategorized": "Zonder categorie"
+    },
+    "receipts": {
+      "fileNotFound": "Bestand niet gevonden",
+      "fileMissingOnDisk": "Bestand niet gevonden op schijf",
+      "analyzeFailed": "Kon het bestand niet analyseren",
+      "pdfUnreadable": "Kon deze PDF niet lezen: het heeft geen ingebedde tekst en kon niet worden omgezet voor OCR. Upload een afbeelding van het document in plaats daarvan.",
+      "imageNoText": "OCR kon geen tekst in de afbeelding herkennen. Probeer een scherpere, goed verlichte foto.",
+      "unsupportedType": "Niet ondersteund bestandstype voor analyse: {type}"
+    }
+  },
+  "pl": {
+    "categories": {
+      "income": "Dochody",
+      "housing": "Mieszkanie",
+      "groceries": "Artykuły spożywcze",
+      "dining": "Jedzenie poza domem",
+      "transportation": "Transport",
+      "utilities": "Media",
+      "health": "Zdrowie",
+      "entertainment": "Rozrywka",
+      "shopping": "Zakupy",
+      "personal": "Higiena osobista",
+      "education": "Edukacja",
+      "savings": "Oszczędności",
+      "debt": "Długi i kredyty",
+      "gifts": "Prezenty i darowizny",
+      "other": "Inne",
+      "uncategorized": "Bez kategorii"
+    },
+    "receipts": {
+      "fileNotFound": "Nie znaleziono pliku",
+      "fileMissingOnDisk": "Plik nie znaleziony na dysku",
+      "analyzeFailed": "Nie można analizować pliku",
+      "pdfUnreadable": "Nie można odczytać tego pliku PDF: nie ma wbudowanego tekstu i nie można go przekonwertować na OCR. Prześlij zamiast tego obraz dokumentu.",
+      "imageNoText": "OCR nie mógł rozpoznać żadnego tekstu na obrazku. Spróbuj ostrzejszego, dobrze oświetlonego zdjęcia.",
+      "unsupportedType": "Nieobsługiwany typ pliku do analizy: {type}"
     }
   }
 } as const;

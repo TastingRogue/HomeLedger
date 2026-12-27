@@ -2,6 +2,11 @@
 import { es as dictionary0 } from './es';
 import { en as dictionary1 } from './en';
 import { ptBR as dictionary2 } from './pt-BR';
+import { dictionary as dictionary3 } from './de';
+import { dictionary as dictionary4 } from './fr';
+import { dictionary as dictionary5 } from './it';
+import { dictionary as dictionary6 } from './nl';
+import { dictionary as dictionary7 } from './pl';
 export const locales = {
 "es": { ...{
   "code": "es",
@@ -29,4 +34,44 @@ export const locales = {
   "order": 2,
   "currencySpace": " "
 }, dictionary: dictionary2 },
+"de": { ...{
+  "code": "de",
+  "label": "Deutsch",
+  "intlTag": "de-DE",
+  "aliases": [],
+  "order": 4,
+  "currencySpace": " "
+}, dictionary: dictionary3 },
+"fr": { ...{
+  "code": "fr",
+  "label": "Français",
+  "intlTag": "fr-FR",
+  "aliases": [],
+  "order": 5,
+  "currencySpace": " "
+}, dictionary: dictionary4 },
+"it": { ...{
+  "code": "it",
+  "label": "Italiano",
+  "intlTag": "it-IT",
+  "aliases": [],
+  "order": 6,
+  "currencySpace": " "
+}, dictionary: dictionary5 },
+"nl": { ...{
+  "code": "nl",
+  "label": "Nederlands",
+  "intlTag": "nl-NL",
+  "aliases": [],
+  "order": 7,
+  "currencySpace": " "
+}, dictionary: dictionary6 },
+"pl": { ...{
+  "code": "pl",
+  "label": "Polski",
+  "intlTag": "pl-PL",
+  "aliases": [],
+  "order": 8,
+  "currencySpace": " "
+}, dictionary: dictionary7 },
 };

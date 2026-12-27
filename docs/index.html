@@ -65,7 +65,7 @@
     </div>
   </header>
   <main class="wrap">
-    <div class="facts"><a href="https://github.com/TastingRogue/HomeLedger/releases/latest"><img src="https://img.shields.io/github/v/release/TastingRogue/HomeLedger?label=Stable&amp;color=14654d" alt="Latest stable release"></a><span>MIT license</span><span>Linux AMD64 &amp; ARM64</span><span>English · Español · Português (Brasil)</span></div>
+    <div class="facts"><a href="https://github.com/TastingRogue/HomeLedger/releases/latest"><img src="https://img.shields.io/github/v/release/TastingRogue/HomeLedger?label=Stable&amp;color=14654d" alt="Latest stable release"></a><span>MIT license</span><span>Linux AMD64 &amp; ARM64</span><span data-language-count>8 languages</span></div>
     <section id="tour"><h2>See the app in action</h2>
       <p class="section-sub">Explore the dashboard, budgets and savings goals in both themes.</p>
       <video controls playsinline preload="none" muted poster="screenshots/dashboard-cyberpunk.jpg" src="tour.mp4" aria-label="Silent HomeLedger tour with sample finances"></video>
@@ -79,7 +79,7 @@
         <div class="value"><div class="ico">💸</div><h3>Free &amp; open source</h3><p>MIT licensed. No paid tiers, no upsells — fork it, self-host it, own it.</p></div>
         <div class="value"><div class="ico">🏠</div><h3>Runs anywhere</h3><p>Run Docker on a home server, NAS or 64-bit Raspberry Pi.</p></div>
         <div class="value"><div class="ico">📱</div><h3>Installable PWA</h3><p>Responsive, offline-capable, with quick-add and on-device camera receipt capture.</p></div>
-        <div class="value"><div class="ico">🌍</div><h3>Multilingual</h3><p>English, Spanish and Brazilian Portuguese, with a configurable base currency.</p></div>
+        <div class="value"><div class="ico">🌍</div><h3>Multilingual</h3><p>Choose your language and set your base currency.</p></div>
       </div>
     </section>
 
@@ -193,7 +193,7 @@
               <li>Expand <strong>Optional settings</strong>.</li>
               <li>Under <strong>Ports</strong>, set <strong>Host port</strong> to <code>3000</code>.</li>
               <li>Add a persistent <strong>Volume</strong> → container path <code>/data</code> so your data persists.</li>
-              <li>Set <code>JWT_SECRET</code> under <strong>Environment variables</strong>. Optionally set <code>DEFAULT_LOCALE</code> (<code>en</code>/<code>es</code>/<code>pt-BR</code>) and <code>DISPLAY_CURRENCY</code> (e.g. <code>USD</code>).</li>
+              <li>Set <code>JWT_SECRET</code> under <strong>Environment variables</strong>. Optionally set <code>DEFAULT_LOCALE</code> (<code data-locale-codes>en|es|pt-BR|de|fr|it|nl|pl</code>) and <code>DISPLAY_CURRENCY</code> (e.g. <code>USD</code>).</li>
               <li>Click <strong>Run</strong>, then open <code>http://localhost:3000</code>.</li>
             </ol>
             <p class="note">Register the first account to become administrator, or supply your own ADMIN_EMAIL and ADMIN_PASSWORD at startup.</p>
@@ -206,7 +206,7 @@
 cd HomeLedger
 cp .env.example .env
 # Edit .env: set JWT_SECRET (required), ADMIN_PASSWORD (optional bootstrap),
-# and optionally DEFAULT_LOCALE (en|es|pt-BR) and DISPLAY_CURRENCY (USD|MXN|…)
+# and optionally DEFAULT_LOCALE (<span data-locale-codes>en|es|pt-BR|de|fr|it|nl|pl</span>) and DISPLAY_CURRENCY (USD|MXN|…)
 
 docker compose up -d</code></pre>
             <p class="note">Compose reads <code>.env</code>. Open the development UI on <code>http://localhost:5173</code>; the backend is on port 3000. Use the standalone image for production.</p>

@@ -91,6 +91,11 @@ Choose your language in **Settings → Profile**.
 | English | `en` | Original project language |
 | Spanish (Español) | `es` | Original project language |
 | Brazilian Portuguese (Português do Brasil) | `pt-BR` | [Thiago Alves (@ThiaAlves)](https://github.com/ThiaAlves), [PR #20](https://github.com/TastingRogue/HomeLedger/pull/20) |
+| German (Deutsch) | `de` | HomeLedger · native review welcome |
+| French (Français) | `fr` | HomeLedger · native review welcome |
+| Italian (Italiano) | `it` | HomeLedger · native review welcome |
+| Dutch (Nederlands) | `nl` | HomeLedger · native review welcome |
+| Polish (Polski) | `pl` | HomeLedger · native review welcome |
 
 Languages are modular packs shared across web, backend and desktop.
 [Contribute a translation](CONTRIBUTING.md#adding-a-language).

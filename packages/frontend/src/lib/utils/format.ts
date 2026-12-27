@@ -8,11 +8,12 @@ import { getIntlTag, locales } from '../i18n/registry';
 import { t } from '../i18n';
 import { daysRemainingLabel, type Translate } from '../i18n/labels';
 
-/**
- * Format a number as MXN currency: "MX$1,234.56"
- * Negative values are prefixed with "-": "-MX$1,500.00"
- * Zero is shown as "MX$0.00"
- */
+// Keep HomeLedger's distinct currency labels while respecting local symbol placement.
+const suffixLocales = new Set(Object.values(locales).flatMap(({ intlTag }) => {
+  const parts = new Intl.NumberFormat(intlTag, { style: 'currency', currency: 'EUR' }).formatToParts(1);
+  return parts.findIndex(p => p.type === 'currency') > parts.findIndex(p => p.type === 'integer') ? [intlTag] : [];
+}));
+
 export function formatCurrency(amount: number, accountCurrency?: string): string {
   // Dynamic currency from preferences (reads synchronously from localStorage)
   let symbol = 'MX$';
@@ -39,7 +40,8 @@ export function formatCurrency(amount: number, accountCurrency?: string): string
   const locale = getIntlTag(get(preferences).locale);
   const number = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(absAmount);
   const space = locales[get(preferences).locale].currencySpace;
-  return `${isNegative ? '-' : ''}${symbol}${space}${number}`;
+  const value = suffixLocales.has(locale) ? `${number}${space}${symbol}` : `${symbol}${space}${number}`;
+  return isNegative ? `-${value}` : value;
 }
 
 /**

@@ -7,7 +7,7 @@ interfaz web (la misma UI ya sea que uses Docker, el complemento de Home
 Assistant o la app de escritorio). Todas las capturas usan datos de demostración;
 no se muestra información financiera real.
 
-**Nota de idioma.** HomeLedger admite español, inglés y portugués de Brasil (pt-BR). Cada etiqueta se
+**Nota de idioma.** HomeLedger admite español, inglés, portugués de Brasil (pt-BR), alemán, francés, italiano, neerlandés y polaco. Cada etiqueta se
 adapta al idioma que elijas en Ajustes. Este manual usa las etiquetas en español.
 
 ---
@@ -75,7 +75,7 @@ individuales pueden opcionalmente usar otra moneda con un tipo de cambio (ver
 [Cuentas](#3-cuentas)), y las agregaciones entre cuentas convierten a la moneda
 base.
 
-El idioma (español / inglés / portugués de Brasil) es por usuario — cámbialo cuando quieras en Ajustes.
+Cada usuario puede cambiar su idioma en cualquier momento desde Ajustes.
 
 ---
 
@@ -676,7 +676,7 @@ Abre **Ajustes** desde la barra lateral (ícono de engrane).
 Abre **Ver perfil** desde el menú para editar tu nombre, subir una foto o quitarla. Guarda los cambios. Se aceptan imágenes PNG, JPEG y WebP de hasta 1 MB y 16 megapíxeles.
 
 - Edita tu **nombre**. El correo y el rol son de solo lectura.
-- **Idioma**: elige español, inglés o portugués de Brasil (surte efecto de inmediato).
+- **Idioma**: elige español, inglés, portugués de Brasil, alemán, francés, italiano, neerlandés o polaco (surte efecto de inmediato).
 - **Diseño de la interfaz**: Normal o Cyberpunk 2077, aplicado al instante y guardado en este navegador.
 - **Tema**: Oscuro o Claro para el diseño Normal. Cyberpunk usa su propia paleta oscura y conserva tu preferencia anterior.
 

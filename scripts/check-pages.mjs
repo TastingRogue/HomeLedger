@@ -37,11 +37,21 @@ for (const [url, doc] of pages) {
   assert.equal(one('meta[name="robots"]').content, 'index, follow');
   const lang = doc.documentElement.lang;
   assert.ok(locales[lang]);
+  assert.ok(!/\b(undefined|null)\b/.test(doc.body.textContent), url);
+  const { intlTag } = JSON.parse(readFileSync('locales/' + lang + '.json', 'utf8')).meta;
+  assert.equal(one('meta[property="og:locale"]').content, intlTag.replaceAll('-', '_'));
+  assert.equal(one('.languages a[aria-current="page"]').href, url);
+  assert.equal(doc.querySelectorAll('.languages a').length, Object.keys(locales).length);
   const slug = url.slice(root.length + locales[lang].prefix.length);
   for (const [code, locale] of Object.entries({ ...locales, 'x-default': locales.en })) {
     const alt = one('link[hreflang="' + code + '"]').href;
     assert.equal(alt, root + locale.prefix + slug);
     assert.ok(pages.has(alt), alt);
+    if (code !== 'x-default') {
+      const link = one('.languages a[hreflang="' + code + '"]');
+      assert.equal(link.href, alt);
+      assert.equal(link.textContent, locale.name);
+    }
   }
   const schema = JSON.parse(one('script[type="application/ld+json"]').textContent);
   assert.equal(schema.url, url);

@@ -72,7 +72,7 @@ Open **http://localhost:3000** on the Docker host and register your first accoun
 - **See the bigger picture.** Follow balances, loans and net worth across accounts in different currencies.
 - **Connect your tools.** Use [Home Assistant](https://github.com/TastingRogue/HomeLedger/blob/main/docs/HOME_ASSISTANT.md), the REST API or optional MCP integration.
 
-Choose English, Spanish or Brazilian Portuguese. Switch between light, dark and Cyberpunk in Settings. [Explore the themes and mobile views](https://github.com/TastingRogue/HomeLedger/blob/main/docs/SCREENSHOTS.md).
+Choose English, Spanish, Brazilian Portuguese, German, French, Italian, Dutch or Polish. Switch between light, dark and Cyberpunk in Settings. [Explore the themes and mobile views](https://github.com/TastingRogue/HomeLedger/blob/main/docs/SCREENSHOTS.md).
 
 ## Updates and backups
 
