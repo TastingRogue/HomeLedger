@@ -2,7 +2,7 @@
 name: homeledger
 services:
   homeledger:
-    image: irving1flores/homeledger:1.9.0
+    image: irving1flores/homeledger:1.10.0
     restart: unless-stopped
     ports:
       - target: 3000

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-27
+
+- feat: support ZimaOS installs, clear alerts in bulk and display payment currencies (c8ed0d5)
+
 ## [1.9.0] - 2026-12-27
 
 - feat(i18n): add German, French, Italian, Dutch and Polish to HomeLedger and GitHub Pages (c3e320d)
