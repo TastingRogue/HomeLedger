@@ -93,6 +93,41 @@ The image requires a strong `JWT_SECRET` before it can start.
 6. Click **Run** and open <http://localhost:3000>. Without a bootstrapped admin,
    register the first account to become the administrator.
 
+## HomeLedger icon on ZimaOS and CasaOS
+
+**Already installed?** Keep your container, data mount and secret. In the app
+settings, set the icon URL to the following PNG and save. If your version
+only offers a Compose editor, set `icon` inside the top-level `x-casaos`
+section of your existing definition. Preserve the other settings.
+
+```text
+https://tastingrogue.github.io/HomeLedger/homeledger.png
+```
+
+**New ZimaOS installation?** If your App Store supports third-party v2
+catalogs, add this URL as a store source and select HomeLedger.
+
+```text
+https://tastingrogue.github.io/HomeLedger/zimaos-store/
+```
+
+Before starting, set `JWT_SECRET` to a unique random value of at least 32
+characters. Keep it for upgrades. Register the first administrator immediately
+on your trusted LAN at `http://<NAS-IP>:3000`. Use HTTPS for remote access.
+This is a project-maintained catalog. Adding it does not modify existing apps.
+
+**CasaOS or no v2 catalog support?** Import [the ZimaOS Compose example](compose.zimaos.yaml)
+as a custom app. Set `JWT_SECRET` as described above. If the importer does not
+support variable substitution, replace the entire quoted placeholder with
+your private random secret before importing. Do not share that file.
+The example creates a new persistent volume and publishes port 3000.
+Use a trusted network for initial setup, register the first administrator
+immediately and configure HTTPS before allowing remote access.
+
+The [ZimaOS icon setting](https://www.zimaspace.com/docs/developer/app-store-compose-x-casaos)
+controls the launcher tile. Updating a Docker image alone does not edit the
+saved app definition.
+
 **Option 2 — Local development with Docker Compose**
 
 This repository's Compose setup runs development services; use the standalone

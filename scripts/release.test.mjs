@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, copyFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { nextVersion, closingIssues, updateVersions } from './release.mjs';
+import { nextVersion, closingIssues, updateVersions, zimaTemplate } from './release.mjs';
 
 test('stable increments, beta numbering, and duplicate protection', () => {
   for (const [kind, version] of [['patch','1.7.1'], ['minor','1.8.0'], ['major','2.0.0']]) {
@@ -43,4 +43,12 @@ test('candidate updates the runtime and workspace locks without changing depende
     process.chdir(root);
     rmSync(temp, { recursive: true, force: true });
   }
+});
+
+test('ZimaOS follows only stable Docker releases', () => {
+  const template = readFileSync('docs/compose.zimaos.yaml', 'utf8');
+  assert.equal(zimaTemplate(template, '2.0.0-beta.1', true), template);
+  assert.equal(zimaTemplate(template, '2.0.0', false), template);
+  assert.ok(zimaTemplate(template, '2.0.0', true).includes('image: irving1flores/homeledger:2.0.0'));
+  assert.throws(() => zimaTemplate('', '2.0.0', true));
 });

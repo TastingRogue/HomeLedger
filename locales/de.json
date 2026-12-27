@@ -855,6 +855,8 @@
     "budgets.period_weekly": "Wochenweise",
     "alerts.title": "Hinweise",
     "alerts.subtitle": "Überprüfen Sie wichtige Ereignisse in Ihren Finanzen.",
+    "alerts.delete_all": "Alle Meldungen löschen",
+    "alerts.delete_all_confirm": "Alle Meldungen ({count}) löschen, auch die durch Filter ausgeblendeten? Dies kann nicht rückgängig gemacht werden.",
     "alerts.mark_all_read": "Markieren Sie alles als gelesen",
     "alerts.marking": "Kennzeichnung ...",
     "alerts.loading": "Ladealarme...",

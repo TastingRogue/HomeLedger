@@ -67,6 +67,10 @@ export function updateAlertSettings(settings: AlertSettings): Promise<AlertSetti
   return apiPatch<AlertSettings>('/alerts/settings', settings);
 }
 
+export function deleteAllAlerts(throughId: number): Promise<{ deleted: number }> {
+  return apiDelete('/alerts/all?throughId=' + throughId);
+}
+
 /** Delete an alert */
 export async function deleteAlert(id: number): Promise<void> {
   await apiDelete(`/alerts/${id}`);

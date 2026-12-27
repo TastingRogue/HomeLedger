@@ -138,7 +138,7 @@ function render(lang, t, route, images, verification) {
       main.innerHTML =
         intro +
         `<section class="tutorial"><div><h2>${topic.source ? t.compare : t.steps}</h2>
-        ${steps.map((step, i) => `<p>${escape(step)}</p>${i === 1 ? command : ''}`).join('')}
+        ${steps.map((step, i) => `<p>${escape(step)}</p>${route === 'zimaos' && i === 0 ? '<pre><code>' + root + 'zimaos-store/</code></pre>' : i === 1 ? command : ''}`).join('')}
         <div class="actions">${route === 'windows' ? `<a class="btn btn-primary" href="${repo}/releases">${t.release}</a>` : ''}
         ${anchor(instructions, t.more + (englishInstructions ? ' (EN)' : ''))}
         ${topic.source ? anchor(topic.source, t.source + ' · ' + topic[lang][0]) : ''}</div>${support}</div>
@@ -159,7 +159,7 @@ function render(lang, t, route, images, verification) {
       title = t.title;
       description = t.lead;
       opening.firstElementChild.innerHTML = `<h1>${t.heading}</h1><p>${t.lead}</p><div class="actions"><a class="btn btn-primary" href="${local('docker')}">${t.setup}</a><a class="btn btn-secondary" href="#tour">${t.tour}</a></div><p class="small">${guideLink('windows')}</p>${support}`;
-      main.innerHTML = `<section id="quick-start"><h2>${t.start}</h2><p class="section-sub">${t.privacy}</p>${links(['docker', 'home-assistant', 'windows'])}</section>
+      main.innerHTML = `<section id="quick-start"><h2>${t.start}</h2><p class="section-sub">${t.privacy}</p>${links(['docker', 'home-assistant', 'windows', 'zimaos'])}</section>
       <section id="tour"><h2>${t.tour}</h2><p class="section-sub">${t.video}</p>${video.outerHTML}</section>${directory}
       <section id="features"><h2>${t.gallery}</h2><div class="gallery">${[
         'features',

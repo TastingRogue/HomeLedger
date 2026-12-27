@@ -2,7 +2,7 @@ import { GoalService } from './goal.service.js';
 import { createHash } from 'crypto';
 import { eq, and, gte, lte, sql } from 'drizzle-orm';
 import { getDb, getSqlite } from '../db/connection.js';
-import { alerts, accounts, subscriptions, budgets, budgetCategories, budgetTags, transactions, transactionTags, categories, tags } from '../db/schema.js';
+import { alerts, accounts, budgets, budgetCategories, budgetTags, transactions, transactionTags, categories, tags } from '../db/schema.js';
 import { AccountService } from './account.service.js';
 import { SubscriptionService } from './subscription.service.js';
 import { WebhookService } from './webhook.service.js';
@@ -256,23 +256,9 @@ export class AlertService {
    * Requirements: 9.3
    */
   static evaluatePaymentDue(userId: number) {
-    const db = getDb();
     const createdAlerts: unknown[] = [];
-
-    // Obtener suscripciones activas del usuario
-    const activeSubs = db
-      .select()
-      .from(subscriptions)
-      .where(
-        and(
-          eq(subscriptions.userId, userId),
-          eq(subscriptions.status, 'Activa')
-        )
-      )
-      .all();
-
-    for (const sub of activeSubs) {
-      const daysRemaining = SubscriptionService.calculateDaysRemaining(sub.nextPaymentDate);
+    for (const sub of SubscriptionService.getCalendar(userId)) {
+      const { daysRemaining } = sub;
 
       // Solo generar alerta si faltan entre 1 y 3 días (no 0 ni negativo, eso es overdue)
       if (daysRemaining >= 1 && daysRemaining <= 3) {
@@ -283,12 +269,13 @@ export class AlertService {
           userId,
           'payment_due',
           `Pago próximo: ${sub.name}`,
-          `La suscripción ${sub.name} vence en ${daysRemaining} día${daysRemaining > 1 ? 's' : ''}. Monto: MX$${sub.amount.toFixed(2)}`,
+          `La suscripción ${sub.name} vence en ${daysRemaining} día${daysRemaining > 1 ? 's' : ''}. Monto: ${sub.currency} ${sub.amount.toFixed(2)}`,
           'warning',
           hash,
           {
             subscriptionId: sub.id,
             subscriptionName: sub.name,
+            currency: sub.currency,
             amount: sub.amount,
             accountId: sub.accountId,
             daysRemaining,
@@ -324,23 +311,9 @@ export class AlertService {
    * Requirements: 8.5 (vía Motor_de_Alertas)
    */
   static evaluatePaymentOverdue(userId: number) {
-    const db = getDb();
     const createdAlerts: unknown[] = [];
-
-    // Obtener suscripciones activas del usuario
-    const activeSubs = db
-      .select()
-      .from(subscriptions)
-      .where(
-        and(
-          eq(subscriptions.userId, userId),
-          eq(subscriptions.status, 'Activa')
-        )
-      )
-      .all();
-
-    for (const sub of activeSubs) {
-      const daysRemaining = SubscriptionService.calculateDaysRemaining(sub.nextPaymentDate);
+    for (const sub of SubscriptionService.getCalendar(userId)) {
+      const { daysRemaining } = sub;
 
       // Generar alerta cuando los días restantes son 0 (hoy vence)
       if (daysRemaining <= 0) {
@@ -351,12 +324,13 @@ export class AlertService {
           userId,
           'payment_overdue',
           `Pago vencido: ${sub.name}`,
-          `La suscripción ${sub.name} ha llegado a su fecha de pago. Monto: MX$${sub.amount.toFixed(2)}`,
+          `La suscripción ${sub.name} ha llegado a su fecha de pago. Monto: ${sub.currency} ${sub.amount.toFixed(2)}`,
           'critical',
           hash,
           {
             subscriptionId: sub.id,
             subscriptionName: sub.name,
+            currency: sub.currency,
             amount: sub.amount,
             accountId: sub.accountId,
             daysRemaining,
@@ -674,6 +648,13 @@ export class AlertService {
       .set({ isRead: true })
       .where(eq(alerts.userId, userId))
       .run();
+  }
+
+  // Bound deletion to the list the user confirmed, including read and unread alerts.
+  static deleteThrough(userId: number, throughId: number): number {
+    return getDb().delete(alerts)
+      .where(and(eq(alerts.userId, userId), lte(alerts.id, throughId)))
+      .run().changes;
   }
 
   /**

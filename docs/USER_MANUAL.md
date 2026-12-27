@@ -562,7 +562,7 @@ Automatic notifications about important financial events.
 ### Managing Alerts
 
 - **Mark read** / **Mark all read**.
-- **Delete** individual alerts.
+- **Delete** individual alerts or select **Delete all alerts** and confirm the count. This includes read and unread alerts hidden by filters. Your alert settings stay active, so ongoing conditions may trigger new alerts.
 - **Evaluate now**: manually trigger alert evaluation (normally runs hourly).
 - **Settings**: toggle each alert type on/off.
 

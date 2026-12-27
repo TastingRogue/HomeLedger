@@ -2,6 +2,16 @@
 
 [Latest release](https://github.com/TastingRogue/HomeLedger/releases/latest) · [Installation and upgrades](INSTALLATION.md#upgrading) · [Commit conventions](../CONTRIBUTING.md#commit-messages-and-releases)
 
+## ZimaOS catalog
+
+Stable Docker releases update the image in [the Compose template](compose.zimaos.yaml).
+After publication, the release workflow calls Deploy GitHub Pages with the updated
+main branch. Betas, rehearsals and Windows-only releases leave the live catalog alone.
+Pages builds the [v2 store](https://www.zimaspace.com/docs/developer/app-store-create-from-scratch)
+alongside the localized site. Verify the [published index](https://tastingrogue.github.io/HomeLedger/zimaos-store/index.json)
+against the Docker tag. If deployment fails after publication, rerun Deploy GitHub
+Pages from main without creating another release.
+
 ## Automatic releases
 
 A push to main, including a merged pull request, starts [Main checks and automatic release](https://github.com/TastingRogue/HomeLedger/actions/workflows/main.yml). The workflow checks the changes since the stable tag matching the root package version. Use conventional commit subjects, including the final title when squashing a pull request.

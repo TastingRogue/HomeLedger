@@ -857,6 +857,8 @@
     "budgets.period_weekly": "Semanal",
     "alerts.title": "Alertas",
     "alerts.subtitle": "Confira eventos importantes das suas finanças.",
+    "alerts.delete_all": "Excluir todos os alertas",
+    "alerts.delete_all_confirm": "Excluir todos os {count} alertas, inclusive os ocultos pelos filtros? Esta ação não pode ser desfeita.",
     "alerts.mark_all_read": "Marcar todos como lidos",
     "alerts.marking": "Marcando...",
     "alerts.loading": "Carregando alertas...",

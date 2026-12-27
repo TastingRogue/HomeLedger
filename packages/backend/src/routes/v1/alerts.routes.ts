@@ -11,6 +11,7 @@ import type { TokenPayload } from '../../services/auth.service.js';
  *   GET    /settings     - Get alert configuration settings
  *   PUT    /settings     - Update alert configuration settings
  *   POST   /evaluate     - Manually trigger alert evaluation
+ *   DELETE /all?throughId=... - Clear alert history up to the confirmed ID
  *   DELETE /:id          - Delete an alert
  */
 export async function alertRoutes(app: FastifyInstance) {
@@ -90,6 +91,16 @@ export async function alertRoutes(app: FastifyInstance) {
     } catch {
       return reply.status(500).send({ success: false, error: { code: 'EVALUATION_ERROR', message: 'Error evaluating alerts' } });
     }
+  });
+
+  app.delete<{ Querystring: { throughId?: string } }>('/all', async (request, reply) => {
+    const { throughId } = request.query;
+    if (typeof throughId !== 'string' || !/^[1-9]\d*$/.test(throughId) || !Number.isSafeInteger(Number(throughId))) {
+      return reply.status(400).send({ success: false, error: { code: 'INVALID_ID', message: 'Invalid alert ID' } });
+    }
+    const { userId } = request.user as TokenPayload;
+    const deleted = AlertService.deleteThrough(userId, Number(throughId));
+    return reply.send({ success: true, data: { deleted } });
   });
 
   // DELETE /:id - Delete an alert

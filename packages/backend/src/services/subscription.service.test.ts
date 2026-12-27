@@ -647,6 +647,7 @@ describe('SubscriptionService', () => {
       const db = getDb();
       const now = new Date().toISOString();
 
+      db.update(accounts).set({ currency: 'EUR' }).where(eq(accounts.id, accountId)).run();
       // Create subscriptions with different nextPaymentDates
       const future5 = getFutureDateStr(5);
       const future2 = getFutureDateStr(2);
@@ -702,6 +703,7 @@ describe('SubscriptionService', () => {
       const calendar = SubscriptionService.getCalendar(userId);
 
       expect(calendar).toHaveLength(3);
+      expect(calendar[0]).toMatchObject({ currency: 'EUR', amount: 200 });
       expect(calendar[0]!.name).toBe('Sub 2 Days');
       expect(calendar[0]!.daysRemaining).toBe(2);
       expect(calendar[1]!.name).toBe('Sub 5 Days');

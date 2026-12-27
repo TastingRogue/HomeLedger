@@ -11,7 +11,8 @@
     name: string;
     amount: number;
     daysRemaining: number;
-    nextDate?: string;
+    nextPaymentDate: string;
+    currency?: string;
     accountName?: string;
     categoryName?: string;
     cycle?: string;
@@ -45,8 +46,8 @@
   let paymentsOnDay = $derived.by(() => {
     const map: Record<number, CalendarPayment[]> = {};
     for (const p of payments) {
-      if (!p.nextDate) continue;
-      const d = new Date(p.nextDate);
+      if (!p.nextPaymentDate) continue;
+      const d = new Date(p.nextPaymentDate.slice(0, 10) + 'T00:00:00');
       if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
         const day = d.getDate();
         if (!map[day]) map[day] = [];
@@ -123,7 +124,7 @@
                 {#if paymentsOnDay[day]}
                   <div class="day-payments">
                     {#each paymentsOnDay[day].slice(0, 2) as p}
-                      <span class="day-dot" title="{p.name} - {formatCurrency(p.amount)}"></span>
+                      <span class="day-dot" title="{p.name} - {formatCurrency(p.amount, p.currency)}"></span>
                     {/each}
                     {#if paymentsOnDay[day].length > 2}
                       <span class="day-more">+{paymentsOnDay[day].length - 2}</span>
@@ -147,7 +148,7 @@
                 <span class="ui-meta">{p.accountName ?? ''} · {p.cycle ?? ''}</span>
               </div>
               <div class="ui-right">
-                <span class="ui-amount">{formatCurrency(p.amount)}</span>
+                <span class="ui-amount">{formatCurrency(p.amount, p.currency)}</span>
                 <span class="ui-days" class:urgent={p.daysRemaining <= 3}>{$t('calendar.days_short', { n: p.daysRemaining })}</span>
               </div>
             </div>

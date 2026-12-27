@@ -577,7 +577,7 @@ Notificaciones automáticas sobre eventos financieros importantes.
 ### Gestionar alertas
 
 - **Marcar como leída** / **Marcar todas como leídas**.
-- **Eliminar** alertas individuales.
+- **Eliminar** alertas individuales o elegir **Eliminar todas las alertas** y confirmar la cantidad. Se incluyen las leídas y las no leídas, incluso las ocultas por filtros. La configuración se conserva y las condiciones que sigan activas pueden generar nuevas alertas.
 - **Evaluar ahora**: dispara manualmente la evaluación de alertas (normalmente
   corre cada hora).
 - **Ajustes**: activa/desactiva cada tipo de alerta.

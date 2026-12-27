@@ -74,7 +74,9 @@ jobs:
         run: node scripts/check-theme-build.mjs
 
       - name: Verify Pages resources
-        run: node scripts/check-pages.mjs
+        run: |
+          node scripts/check-pages.mjs
+          node scripts/pages/zimaos.mjs
 
       - name: Check Home Assistant options and currencies
         run: python3 scripts/check-ha.py

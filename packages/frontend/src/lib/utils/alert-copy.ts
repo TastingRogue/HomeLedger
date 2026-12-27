@@ -30,8 +30,8 @@ type AlertCopy = { id?: number; type?: unknown; title?: unknown; message?: unkno
       case 'budget_change': return tr('alerts.msg.budget_change_desc', { month: String(d.month ?? ''), priorMonth: String(d.previousMonth ?? ''), actual: formatCurrency(Number(d.actual)), previous: formatCurrency(Number(d.previous)), difference: formatCurrency(Number(d.difference)), percent: Number(d.percent).toFixed(1) }) + (d.inProgress ? ' ' + tr('alerts.msg.budget_change_partial') : '');
       case 'balance_low': return tr('alerts.msg.balance_low_desc', { account: String(d.accountName ?? '?'), balance: formatCurrency(Number(d.currentBalance ?? 0)), limit: formatCurrency(Number(d.balanceLimit ?? 0)) });
       case 'credit_high': return tr('alerts.msg.credit_high_desc', { account: String(d.accountName ?? '?'), pct: Number(d.utilization ?? 0).toFixed(1) });
-      case 'payment_due': return tr('alerts.msg.payment_due_desc', { name: String(d.subscriptionName ?? '?'), days: Number(d.daysRemaining ?? 0), amount: formatCurrency(Number(d.amount ?? 0)) });
-      case 'payment_overdue': return tr('alerts.msg.payment_overdue_desc', { name: String(d.subscriptionName ?? '?'), amount: formatCurrency(Number(d.amount ?? 0)) });
+      case 'payment_due': return tr('alerts.msg.payment_due_desc', { name: String(d.subscriptionName ?? '?'), days: Number(d.daysRemaining ?? 0), amount: formatCurrency(Number(d.amount ?? 0), typeof d.currency === 'string' ? d.currency : undefined) });
+      case 'payment_overdue': return tr('alerts.msg.payment_overdue_desc', { name: String(d.subscriptionName ?? '?'), amount: formatCurrency(Number(d.amount ?? 0), typeof d.currency === 'string' ? d.currency : undefined) });
       case 'goal_completed': return tr('alerts.msg.goal_completed_desc', { name: String(d.goalName ?? '?') });
       default: return String(alert.message ?? '');
     }

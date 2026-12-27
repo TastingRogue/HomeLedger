@@ -23,6 +23,7 @@ function formatLocalDate(date: Date): string {
 // ============================================
 
 export interface SubscriptionCalendarEntry {
+  currency: string;
   id: number;
   name: string;
   amount: number;
@@ -479,8 +480,9 @@ export class SubscriptionService {
 
     // Get all active subscriptions for user
     const activeSubs = db
-      .select()
+      .select({ sub: subscriptions, currency: accounts.currency })
       .from(subscriptions)
+      .innerJoin(accounts, and(eq(accounts.id, subscriptions.accountId), eq(accounts.userId, userId)))
       .where(
         and(
           eq(subscriptions.userId, userId),
@@ -490,7 +492,8 @@ export class SubscriptionService {
       .all();
 
     // Calculate days remaining for each and build calendar entries
-    const entries: SubscriptionCalendarEntry[] = activeSubs.map((sub) => ({
+    const entries: SubscriptionCalendarEntry[] = activeSubs.map(({ sub, currency }) => ({
+      currency,
       id: sub.id,
       name: sub.name,
       amount: sub.amount,

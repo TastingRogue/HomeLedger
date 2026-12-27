@@ -1,0 +1,32 @@
+# For a NEW installation. Set JWT_SECRET before starting, and keep it for upgrades.
+name: homeledger
+services:
+  homeledger:
+    image: irving1flores/homeledger:1.9.0
+    restart: unless-stopped
+    ports:
+      - target: 3000
+        published: "3000"
+        protocol: tcp
+    environment:
+      JWT_SECRET: "${JWT_SECRET:?Set a private random JWT_SECRET of at least 32 characters}"
+    volumes:
+      - homeledger-data:/data
+
+volumes:
+  homeledger-data: {}
+
+x-casaos:
+  id: io.github.tastingrogue.homeledger
+  main: homeledger
+  category: Productivity
+  developer: TastingRogue
+  index: /
+  port_map: "3000"
+  scheme: http
+  icon: https://tastingrogue.github.io/HomeLedger/homeledger.png
+  title:
+    en_US: HomeLedger
+  architectures:
+    - amd64
+    - arm64

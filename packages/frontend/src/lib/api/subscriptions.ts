@@ -27,6 +27,7 @@ export interface Subscription {
 }
 
 export interface SubscriptionCalendarEntry {
+  currency?: string;
   id: number;
   name: string;
   amount: number;

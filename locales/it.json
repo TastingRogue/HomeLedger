@@ -855,6 +855,8 @@
     "budgets.period_weekly": "Settimanale",
     "alerts.title": "Avvisi",
     "alerts.subtitle": "Recensione eventi importanti nelle vostre finanze.",
+    "alerts.delete_all": "Elimina tutti gli avvisi",
+    "alerts.delete_all_confirm": "Eliminare tutti gli avvisi ({count}), inclusi quelli nascosti dai filtri? L’operazione è irreversibile.",
     "alerts.mark_all_read": "Segna tutto come letto",
     "alerts.marking": "Segnare...",
     "alerts.loading": "Caricamento di avvisi...",

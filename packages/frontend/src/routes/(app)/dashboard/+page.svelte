@@ -741,7 +741,7 @@
               <span class="pi-name">{sub.name}</span>
               {#if sub.categoryName}<span class="pi-cat">{sub.categoryName}</span>{/if}
               <span class="days-badge" class:days-urgent={sub.daysRemaining <= 3}>{$t('days.n', { n: sub.daysRemaining })}</span>
-              <span class="pi-amount">{formatCurrency(sub.amount)}</span>
+              <span class="pi-amount">{formatCurrency(sub.amount, sub.currency ?? accounts.find(a => a.id === sub.accountId)?.currency)}</span>
             </button>
           {:else}
             <p class="empty-text">{$t('dashboard.no_upcoming')}</p>

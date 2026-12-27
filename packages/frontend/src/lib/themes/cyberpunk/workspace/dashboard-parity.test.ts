@@ -57,6 +57,27 @@ describe('Cyberpunk dashboard functional parity', () => {
     localStorage.clear();
   });
 
+  it.each(['normal','cyberpunk'] as const)('shows each upcoming payment in its account currency in %s (#54)', async theme => {
+    const fallback = vi.mocked(apiGet).getMockImplementation()!;
+    vi.mocked(apiGet).mockImplementation(async (path, ...args) => {
+      if (path === '/accounts') return [{ id: 1, currency: 'EUR', exchangeRate: 0.835, name: 'Euro' }];
+      if (path === '/subscriptions/calendar') return [
+        { id: 1, accountId: 1, name: 'Euro plan', amount: 10, daysRemaining: 1 },
+        { id: 2, accountId: 2, name: 'Euro card', amount: 15, currency: 'EUR', daysRemaining: 2 },
+        { id: 3, accountId: 3, name: 'Local plan', amount: 20, daysRemaining: 3 },
+      ];
+      return fallback(path, ...args);
+    });
+    localStorage.setItem('sf_preferences', JSON.stringify({ currency: 'GBP' }));
+    try {
+      const { container } = theme === 'normal' ? render(Dashboard) : render(Harness);
+      await screen.findByText('Euro plan');
+      expect([...container.querySelectorAll('.pi-amount')].map(el => el.textContent)).toEqual(['€10.00','€15.00','£20.00']);
+    } finally {
+      localStorage.removeItem('sf_preferences');
+    }
+  });
+
   it('shows original dashboard sections and actions by default, without Tools', async () => {
     render(Harness);
     expect(await screen.findByRole('button', { name: 'Add Expense' })).toBeVisible();

@@ -12,6 +12,7 @@ on:
       - 'scripts/check-pages.mjs'
       - 'scripts/pages/**'
   workflow_dispatch:
+  workflow_call:
 
 # Grant the token the permissions Pages deployment needs.
 permissions:
@@ -34,6 +35,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # The release job has just pushed the stable Docker tag to main.
+          ref: main
+          persist-credentials: false
 
       - name: Configure Pages
         uses: actions/configure-pages@v6
@@ -48,6 +53,20 @@ jobs:
         env:
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
         run: node scripts/check-pages.mjs
+
+      - name: Prepare localized ZimaOS catalog
+        run: node scripts/pages/zimaos.mjs
+      - uses: IceWhaleTech/build-appstore-action@c9bb47fad5b32d7928a07978fad68801f52e910f
+        with:
+          source: dist/zima-source
+          output: dist/pages/HomeLedger/zimaos-store
+          base-url: https://tastingrogue.github.io/HomeLedger/zimaos-store
+          install-system-deps: 'false'
+      - name: Verify catalog and installation files
+        run: |
+          node scripts/pages/zimaos.mjs --check
+          cd dist/pages/HomeLedger/zimaos-store
+          sha256sum -c metadata.sha256
 
       - name: Upload the verified site
         uses: actions/upload-pages-artifact@v5

@@ -10,6 +10,10 @@ const tr: Translate = (key, params) => Object.entries(params ?? {}).reduce(
 );
 
 describe('alert copy shared by themes', () => {
+  it.each(['payment_due', 'payment_overdue'])('uses native amounts in %s reminders', type => {
+    const alert = { type, data: { subscriptionName: 'Test', currency: 'EUR', amount: 19 } };
+    expect(getAlertMessage(alert, tr)).toContain('€19.00');
+  });
   it('localizes stored server alerts and legacy stringified metadata', () => {
     const alert = { type: 'payment_due', title: 'Pago próximo: Internet', message: 'Spanish stored message',
       data: JSON.stringify({ subscriptionName: 'Internet', daysRemaining: 3, amount: 599 }) };

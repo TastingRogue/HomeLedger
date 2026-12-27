@@ -26,6 +26,13 @@ export function closingIssues(log) {
   return [...new Set(Array.from(log.matchAll(/\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+#(\d+)\b/gi), m => Number(m[1])))];
 }
 
+export function zimaTemplate(template, version, docker) {
+  if (!docker || version.includes('-')) return template;
+  const image = /image: irving1flores\/homeledger:\d+\.\d+\.\d+(?=\s)/;
+  if (!image.test(template)) throw Error('Missing stable ZimaOS image');
+  return template.replace(image, 'image: irving1flores/homeledger:' + version);
+}
+
 export function updateVersions(base, version) {
   const update = obj => {
     if (obj.version !== base) throw Error('Inconsistent package versions');
@@ -75,6 +82,8 @@ function plan() {
   const details = issues.map(i => '- #' + i.number + ' — thanks @' + i.user.login).join('\n');
   const changes = highlights + (details ? '\n\n### Resolved issues\n\n' + details : '');
   updateVersions(base, version);
+  const compose = 'docs/compose.zimaos.yaml';
+  writeFileSync(compose, zimaTemplate(read(compose), version, process.env.DOCKER === 'true'));
   writeFileSync('CHANGELOG.md', changelog.replace(section[0], () =>
     '## [Unreleased]\n\n## [' + version + '] - ' + new Date().toISOString().slice(0,10) + '\n\n' + changes + '\n\n'));
   mkdirSync('release-plan', { recursive: true });

@@ -855,6 +855,8 @@
     "budgets.period_weekly": "Tygodniowo",
     "alerts.title": "Alerty",
     "alerts.subtitle": "Przejrzyj ważne wydarzenia w finansach.",
+    "alerts.delete_all": "Usuń wszystkie powiadomienia",
+    "alerts.delete_all_confirm": "Usunąć wszystkie powiadomienia ({count}), również te ukryte przez filtry? Tej operacji nie można cofnąć.",
     "alerts.mark_all_read": "Zaznacz wszystko jako przeczytane",
     "alerts.marking": "Znakowanie...",
     "alerts.loading": "Wczytywanie alarmów...",

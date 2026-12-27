@@ -37,6 +37,7 @@ export interface Transaction {
 }
 
 export interface SubscriptionCalendar {
+  currency?: string;
   id: number;
   name: string;
   amount: number;

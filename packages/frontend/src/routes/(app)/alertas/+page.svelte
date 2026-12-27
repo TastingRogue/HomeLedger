@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ClearAlerts from '#lib/components/ClearAlerts.svelte';
   import { getBudgetComparisonLink, getAlertTitle as localizedAlertTitle, getAlertMessage as localizedAlertMessage } from '#lib/utils/alert-copy.ts';
   import { onMount } from 'svelte';
   import {
@@ -236,6 +237,7 @@
           {markingAll ? $t('alerts.marking') : $t('alerts.mark_all_read')}
         </button>
       {/if}
+      <ClearAlerts {alerts} refresh={loadAlerts} />
     </div>
   </header>
 
@@ -318,7 +320,7 @@
   .page { width: 100%; margin: 0; }
 
   .page-header {
-    display: flex; align-items: flex-start; justify-content: space-between;
+    display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
     margin-bottom: 1.25rem; gap: var(--spacing-sm);
   }
   .header-left { display: flex; align-items: center; gap: var(--spacing-sm); }
@@ -370,7 +372,7 @@
   .btn-mark:disabled { opacity: 0.4; cursor: not-allowed; }
   .btn-dismiss { background: none; border: none; color: var(--text-muted); font-size: 0.8rem; cursor: pointer; padding: 0.1rem 0.3rem; border-radius: var(--radius-sm); margin-left: 0.3rem; }
   .btn-dismiss:hover { color: var(--accent-red); background: var(--tag-red-bg); }
-  .header-actions { display: flex; align-items: center; gap: 0.5rem; }
+  .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
   .eval-msg { font-size: 0.72rem; color: var(--accent-green); }
 
   /* States */

@@ -29,6 +29,8 @@ Tap either screenshot to enlarge it. [See the mobile calendar](https://raw.githu
 
 ## Start with Docker Compose
 
+Using ZimaOS or CasaOS? [Set the HomeLedger icon or import the custom app template](https://github.com/TastingRogue/HomeLedger/blob/main/docs/INSTALLATION.md#homeledger-icon-on-zimaos-and-casaos).
+
 In a new private folder, create a file named `compose.yaml` with the following contents. Change the currency and time zone before the first start.
 
 ```yaml

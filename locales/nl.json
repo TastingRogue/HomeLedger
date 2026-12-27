@@ -855,6 +855,8 @@
     "budgets.period_weekly": "Per week",
     "alerts.title": "Meldingen",
     "alerts.subtitle": "Bekijk belangrijke gebeurtenissen in uw financiën.",
+    "alerts.delete_all": "Alle meldingen verwijderen",
+    "alerts.delete_all_confirm": "Alle meldingen ({count}) verwijderen, ook de meldingen die door filters verborgen zijn? Dit kan niet ongedaan worden gemaakt.",
     "alerts.mark_all_read": "Alles als gelezen markeren",
     "alerts.marking": "Markering...",
     "alerts.loading": "Waarschuwingen worden geladen...",

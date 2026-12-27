@@ -1,5 +1,7 @@
 ﻿import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import Database from 'better-sqlite3';
+import Fastify from 'fastify';
+import { alertRoutes } from '../routes/v1/alerts.routes.js';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { eq } from 'drizzle-orm';
@@ -352,9 +354,11 @@ describe('AlertService', () => {
         nextPaymentDate: daysFromToday(2),
       });
 
+      testDb.update(schema.accounts).set({ currency: 'EUR' }).where(eq(schema.accounts.id, account.id)).run();
       const result = AlertService.evaluatePaymentDue(userId);
 
       expect(result).toHaveLength(1);
+      expect(AlertService.list(userId)[0]?.message).toContain('EUR 115.00');
     });
 
     it('no debe generar alerta si faltan m�s de 3 d�as', () => {
@@ -645,6 +649,42 @@ describe('AlertService', () => {
       const allAlerts = AlertService.list(userId);
       expect(allAlerts[0]!.isRead).toBe(true);
     });
+  });
+
+  it('requires a valid alert cutoff and uses the signed-in user on DELETE /alerts/all', async () => {
+    const userId = seedTestUser();
+    const alert = AlertService.createAlert(userId, 'balance_low', 'A', 'Msg', 'warning', 'first')!;
+    const app = Fastify();
+    app.addHook('onRequest', async request => { Object.assign(request, { user: { userId } }); });
+    await app.register(alertRoutes, { prefix: '/alerts' });
+    try {
+      for (const suffix of ['', '?throughId=0', '?throughId=42x', '?throughId=-1']) {
+        const invalid = await app.inject({ method: 'DELETE', url: '/alerts/all' + suffix });
+        expect(invalid.statusCode).toBe(400);
+      }
+      expect(AlertService.list(userId)).toHaveLength(1);
+      const res = await app.inject({ method: 'DELETE', url: '/alerts/all?throughId=' + alert.id });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().data.deleted).toBe(1);
+      expect(AlertService.list(userId)).toHaveLength(0);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('clears only the current user’s confirmed history, preserving later arrivals (#55)', () => {
+    const user = seedTestUser();
+    const other = seedTestUser(2);
+    const add = (owner: number, key: string) =>
+      AlertService.createAlert(owner, 'balance_low', key, 'Msg', 'warning', AlertService.generateHash(key))!;
+    AlertService.markAsRead(add(user, 'read').id, user);
+    add(other, 'private');
+    const last = add(user, 'unread');
+    const recent = add(user, 'new');
+    expect(AlertService.deleteThrough(user, last.id)).toBe(2);
+    expect(AlertService.deleteThrough(user, last.id)).toBe(0);
+    expect(AlertService.list(user).map(a => a.id)).toEqual([recent.id]);
+    expect(AlertService.list(other)).toHaveLength(1);
   });
 
   describe('markAllAsRead()', () => {
