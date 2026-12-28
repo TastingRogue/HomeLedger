@@ -30,10 +30,10 @@ export const comparisons = {
     de: [
       'YNAB',
       'HomeLedger oder YNAB?',
-      'Vergleichen Sie ein YNAB-Abo mit eigener Serververwaltung und entscheiden Sie, wer Ihre Daten betreuen soll.',
+      'Vergleiche ein YNAB-Abo mit eigener Serververwaltung und entscheide, wer deine Daten betreuen soll.',
       'YNAB bietet eine Testphase und ein kostenpflichtiges Abo. Der Anbieter übernimmt den Betrieb und die Updates.',
-      'HomeLedger kostet keine Abogebühr. Berücksichtigen Sie die Kosten für Speicherplatz, Updates, Fernzugriff und Sicherungen in eigener Verantwortung.',
-      'Testen Sie einen Monat mit Beispieldaten. Planen Sie notwendige Ausgaben, übertragen Sie Restbeträge und prüfen Sie die verfügbaren Summen.',
+      'HomeLedger kostet keine Abogebühr. Berücksichtige die Kosten für Speicherplatz, Updates, Fernzugriff und Sicherungen in eigener Verantwortung.',
+      'Teste einen Monat mit Beispieldaten. Plane notwendige Ausgaben, übertrage Restbeträge und prüfe die verfügbaren Beträge.',
     ],
     fr: [
       'YNAB',
@@ -142,10 +142,10 @@ export const comparisons = {
     de: [
       'Actual Budget',
       'HomeLedger oder Actual Budget?',
-      'Vergleichen Sie die Umschlagmethode mit Monatsbudgets und erfahren Sie, was ein CSV-Import aus Actual Budget übernimmt.',
-      'Mit Actual Budget verteilen Sie vorhandenes Geld auf Kategorien. So bekommt jeder verfügbare Euro eine Aufgabe.',
-      'HomeLedger vergleicht Ausgaben mit dem Plan und optional mit erwarteten Einnahmen. Den Kategorieverlauf sehen Sie schon vor der ersten Zuteilung.',
-      'Exportieren Sie je Konto und Währung eine CSV mit englischen Spaltennamen. Prüfen Sie Vorzeichen und Währung. Erfassen Sie Umbuchungen separat. Nur Buchungen werden importiert. Legen Sie Kategorien, Pläne und Regeln neu an.',
+      'Vergleiche die Umschlagmethode mit Monatsbudgets und erfahre, was ein CSV-Import aus Actual Budget übernimmt.',
+      'Mit Actual Budget verteilst du vorhandenes Geld auf Kategorien. So bekommt jeder verfügbare Euro eine Aufgabe.',
+      'HomeLedger vergleicht Ausgaben mit dem Plan und optional mit erwarteten Einnahmen. Den Kategorieverlauf siehst du schon vor der ersten Zuteilung.',
+      'Exportiere je Konto und Währung eine CSV mit englischen Spaltennamen. Prüfe Vorzeichen und Währung. Erfasse Umbuchungen separat. Nur Buchungen werden importiert. Lege Kategorien, Pläne und Regeln neu an.',
     ],
     fr: [
       'Actual Budget',
@@ -254,10 +254,10 @@ export const comparisons = {
     de: [
       'Firefly III',
       'HomeLedger oder Firefly III?',
-      'Vergleichen Sie den Bankimport und testen Sie den Umstieg von Firefly III zunächst mit einem Konto.',
-      'Firefly III bietet einen separaten Data Importer mit API-Automatisierung. Prüfen Sie bei geplanten Importen, wie sich Ihr Ablauf ändern würde.',
-      'Die Web-App von HomeLedger zeigt eine Importvorschau. Prüfen Sie das Zielkonto und Warnungen vor Duplikaten vor der Bestätigung.',
-      'Exportieren Sie Ein- und Auszahlungen je Konto und Währung als CSV mit englischen Spaltennamen. HomeLedger prüft die Währung. Erfassen Sie Umbuchungen separat. Erstellen Sie Budgets, Regeln und Kategorien neu und gleichen Sie den Endsaldo ab.',
+      'Vergleiche den Bankimport und teste den Umstieg von Firefly III zunächst mit einem Konto.',
+      'Firefly III bietet einen separaten Data Importer mit API-Automatisierung. Prüfe bei geplanten Importen, wie sich dein Ablauf ändern würde.',
+      'Die Web-App von HomeLedger zeigt eine Importvorschau. Prüfe das Zielkonto und Warnungen vor Duplikaten vor der Bestätigung.',
+      'Exportiere Ein- und Auszahlungen je Konto und Währung als CSV mit englischen Spaltennamen. HomeLedger prüft die Währung. Erfasse Umbuchungen separat. Erstelle Budgets, Regeln und Kategorien neu und gleiche den Endsaldo ab.',
     ],
     fr: [
       'Firefly III',

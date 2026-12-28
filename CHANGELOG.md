@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Improved German translations in both themes, default categories, receipts and the desktop app with contributions from [@matz1514](https://github.com/matz1514) in [#52](https://github.com/TastingRogue/HomeLedger/pull/52). Updated the German website and guides to match.
+
 ## [1.11.1] - 2026-12-28
 
 - fix: align currency totals and add searchable monthly transaction history (62b3617)

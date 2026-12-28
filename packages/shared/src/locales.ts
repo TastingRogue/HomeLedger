@@ -206,26 +206,26 @@ export const backendTranslations = {
       "housing": "Wohnen",
       "groceries": "Lebensmittel",
       "dining": "Essen gehen",
-      "transportation": "Verkehr",
+      "transportation": "Mobilität",
       "utilities": "Nebenkosten",
       "health": "Gesundheit",
       "entertainment": "Unterhaltung",
-      "shopping": "Einkaufen",
+      "shopping": "Einkäufe",
       "personal": "Körperpflege",
       "education": "Bildung",
       "savings": "Ersparnisse",
-      "debt": "Schulden und Kredite",
-      "gifts": "Geschenke und Spenden",
+      "debt": "Schulden & Kredite",
+      "gifts": "Geschenke & Spenden",
       "other": "Sonstiges",
       "uncategorized": "Ohne Kategorie"
     },
     "receipts": {
       "fileNotFound": "Datei nicht gefunden",
-      "fileMissingOnDisk": "Datei nicht auf der Festplatte gefunden",
-      "analyzeFailed": "Konnte die Datei nicht analysieren",
-      "pdfUnreadable": "Konnte dieses PDF nicht lesen: Es hat keinen eingebetteten Text und konnte nicht für OCR konvertiert werden. Laden Sie stattdessen ein Bild des Dokuments hoch.",
-      "imageNoText": "OCR konnte keinen Text im Bild erkennen. Versuchen Sie ein schärferes, gut beleuchtetes Foto.",
-      "unsupportedType": "Nicht unterstützter Dateityp für die Analyse: {type}"
+      "fileMissingOnDisk": "Datei auf dem Datenträger nicht gefunden",
+      "analyzeFailed": "Datei konnte nicht analysiert werden",
+      "pdfUnreadable": "Dieses PDF enthält keinen eingebetteten Text und konnte nicht für die Texterkennung konvertiert werden. Lade ein Bild des Dokuments hoch.",
+      "imageNoText": "Kein Text im Bild erkannt. Versuche es mit einem schärferen, gut beleuchteten Foto.",
+      "unsupportedType": "Dateityp für die Analyse nicht unterstützt: {type}"
     }
   },
   "fr": {

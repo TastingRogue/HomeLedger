@@ -91,7 +91,7 @@ Choose your language in **Settings → Profile**.
 | English | `en` | Original project language |
 | Spanish (Español) | `es` | Original project language |
 | Brazilian Portuguese (Português do Brasil) | `pt-BR` | [Thiago Alves (@ThiaAlves)](https://github.com/ThiaAlves), [PR #20](https://github.com/TastingRogue/HomeLedger/pull/20) |
-| German (Deutsch) | `de` | HomeLedger · native review welcome |
+| German (Deutsch) | `de` | [@matz1514](https://github.com/matz1514) |
 | French (Français) | `fr` | HomeLedger · native review welcome |
 | Italian (Italiano) | `it` | HomeLedger · native review welcome |
 | Dutch (Nederlands) | `nl` | HomeLedger · native review welcome |
