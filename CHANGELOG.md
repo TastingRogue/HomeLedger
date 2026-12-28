@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-28
+
+- fix: align currency totals and add searchable monthly transaction history (62b3617)
+
 ## [1.11.0] - 2026-12-27
 
 - feat(i18n): add Japanese, Simplified Chinese, Korean, Russian and Turkish to HomeLedger and GitHub Pages (667a3dc)
