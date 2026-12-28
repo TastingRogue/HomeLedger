@@ -332,6 +332,8 @@
     "transactions.filter_account": "Счёт",
     "transactions.filters": "Фильтры",
     "transactions.filter_category": "Категория",
+    "transactions.search_text": "Поиск по названию, продавцу или заметкам",
+    "transactions.all_dates": "За всё время",
     "transactions.filter_from": "С",
     "transactions.filter_to": "По",
     "transactions.clear_filters": "× Очистить",

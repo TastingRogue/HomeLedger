@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { apiGet } from '#lib/api/client.ts';
 import { preferences } from '#lib/stores/preferences.ts';
 import { supportedLocales, getIntlTag } from '#lib/i18n/registry.ts';
 import { formatDateShort } from '#lib/utils/format.ts';
@@ -48,6 +49,38 @@ describe('transactions UI', () => {
       if (state.failDelete) throw new Error('Offline');
       state.deleted = true;
     });
+  });
+
+  it.each([false, true])('loads the entire month, then searches across dates and types (composed=%s)', async composed => {
+    state.composed = composed;
+    const original = vi.mocked(apiGet).getMockImplementation()!;
+    const date = new Date().toISOString().slice(0, 10);
+    const mock = vi.mocked(apiGet);
+    mock.mockImplementation(async (url, params) => {
+      if (url !== '/transactions') return original(url, params);
+      const items = Array.from({ length: 101 }, (_, i) => ({
+        id: i + 1, name: 'Coffee ' + i, date, accountName: 'Test account', categoryName: 'Groceries',
+        accountId: 1, categoryId: 1, amount: 2, accountCurrency: 'EUR', type: i === 100 ? 'Ingreso' : 'Gasto',
+      })).filter(row => !params?.type || row.type === params.type);
+      const start = Number(params?.page) === 2 ? 100 : 0;
+      return { items: items.slice(start, start + 100), total: items.length, totalPages: Math.ceil(items.length / 100),
+        monthlyTotals: [{ month: date.slice(0, 7), type: 'Ingreso', amount: 1.67 }] };
+    });
+    try {
+      render(TransactionsPage);
+      expect(await screen.findByText('Coffee 100')).toBeVisible();
+      expect(screen.getByText('Coffee 0')).toBeVisible();
+      expect(screen.getAllByText(/1\.67/).length).toBeGreaterThan(0);
+      await fireEvent.click(screen.getByRole('button', { name: /^Income/ }));
+      await waitFor(() => expect(screen.queryByText('Coffee 0')).toBeNull());
+      await fireEvent.click(screen.getByRole('button', { name: 'All dates' }));
+      await fireEvent.input(screen.getByRole('searchbox'), { target: { value: 'coffee' } });
+      await waitFor(() => expect(mock).toHaveBeenCalledWith('/transactions', expect.objectContaining({
+        type: 'Ingreso', search: 'coffee', startDate: undefined, endDate: undefined, page: 1, summary: 1,
+      })));
+    } finally {
+      mock.mockImplementation(original);
+    }
   });
 
   it.each([false, true])('updates month headings when the language changes (composed=%s)', async composed => {

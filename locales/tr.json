@@ -332,6 +332,8 @@
     "transactions.filter_account": "Hesap",
     "transactions.filters": "Filtreler",
     "transactions.filter_category": "Kategori",
+    "transactions.search_text": "Ad, iş yeri veya notlarda ara",
+    "transactions.all_dates": "Tüm tarihler",
     "transactions.filter_from": "Başlangıç",
     "transactions.filter_to": "Bitiş",
     "transactions.clear_filters": "× Temizle",

@@ -5,7 +5,7 @@
   let dashboardAlerts = $state<AlertData[]>([]);
   import { accountSummary, allTransactions, inBaseCurrency } from "#lib/utils/financial-data.ts";
   import { getViewCharts } from '#lib/themes/view-actions.ts';
-  import { dashboardCategories } from '#lib/utils/dashboard-period.ts';
+  import { dashboardCategories, transactionDate } from '#lib/utils/dashboard-period.ts';
   const viewCharts=getViewCharts();
   import { dashboardCashFlow } from '#lib/utils/dashboard-cash-flow.ts';
   import type { BudgetWithProgress } from '@homeledger/shared';
@@ -152,8 +152,13 @@
   let balances = $derived(accountSummary(accounts));
   let totalBalance = $derived(balances.equity);
   let upcomingPayments = $derived([...calendar].sort((a, b) => a.daysRemaining - b.daysRemaining || a.id - b.id).slice(0, 4));
-  let totalIncome = $derived.by(() => dashboard?.monthlySummary?.totalIncome ?? 0);
-  let totalExpenses = $derived.by(() => dashboard?.monthlySummary?.totalExpenses ?? 0);
+  // Use the chart's actuals cutoff even when the selected chart period changes.
+  const converted = $derived(inBaseCurrency(transactions, accounts));
+  const flow = $derived(dashboardCashFlow(converted, inBaseCurrency(calendar, accounts).map(sub => ({ ...sub, type: categories.find(c => c.id === sub.categoryId)?.type === 'Ingreso' ? 'Ingreso' : 'Gasto' })), chartPeriod));
+  let transactionsReady = $state(false);
+  const monthActuals = $derived(chartPeriod === 'month' ? flow : dashboardCashFlow(converted, [], 'month'));
+  let totalIncome = $derived.by(() => transactionsReady ? monthActuals.totalIncome : dashboard?.monthlySummary?.totalIncome ?? 0);
+  let totalExpenses = $derived.by(() => transactionsReady ? monthActuals.totalExpenses : dashboard?.monthlySummary?.totalExpenses ?? 0);
   let savings = $derived(totalIncome - totalExpenses);
   let activeGoals = $derived(goals.filter(g => g.status === 'Activa'));
 
@@ -224,7 +229,6 @@
   });
 
   // Chart data filtered by period
-  const flow = $derived(dashboardCashFlow(inBaseCurrency(transactions, accounts), inBaseCurrency(calendar, accounts).map(sub => ({ ...sub, type: categories.find(c => c.id === sub.categoryId)?.type === 'Ingreso' ? 'Ingreso' : 'Gasto' })), chartPeriod));
   let periodIncome = $derived(flow.totalIncome);
   let periodExpenses = $derived(flow.totalExpenses);
   const flowDatasets = $derived([
@@ -242,7 +246,12 @@
 
 
   // Category data filtered by donut period
-  const periodCatData=$derived(dashboardCategories(inBaseCurrency(transactions,accounts),donutPeriod,$t('dashboard.other_category')));
+  const periodCatData = $derived.by(() => {
+    const today = new Date();
+    today.setHours(23, 59, 59, 999);
+    return dashboardCategories(converted.filter(row => transactionDate(row.date) <= today),
+      donutPeriod, $t('dashboard.other_category'), today);
+  });
 
   // ─── Helpers ───
   function getAccountBalance(account: AccountData): number {
@@ -610,7 +619,10 @@
       if (alertsRes.status === 'fulfilled') dashboardAlerts = alertsRes.value.filter(row=>!row.isRead);
       accountsReady = accRes.status === 'fulfilled';
       if (accRes.status === 'fulfilled') accounts = accRes.value;
-      if (txRes.status === 'fulfilled') transactions = txRes.value;
+      if (txRes.status === 'fulfilled') {
+        transactions = txRes.value;
+        transactionsReady = true;
+      }
       if (calRes.status === 'fulfilled') calendar = Array.isArray(calRes.value) ? calRes.value : (calRes.value as any).items ?? [];
       if (catRes.status === 'fulfilled') catAnalysis = Array.isArray(catRes.value) ? catRes.value : (catRes.value as any).items ?? [];
       if (goalRes.status === 'fulfilled') { const raw = goalRes.value; goals = Array.isArray(raw) ? raw : (raw as any).data ?? []; }
@@ -679,7 +691,7 @@
       </div>
       <span class="sc-icon teal"><Icon name="wallet" size={20} /></span>
     </div>
-    <div class="summary-card" title={$t('dashboard.income_tooltip')}>
+    <div class="summary-card" title={$t('dashboard.income_tooltip') + ' · ' + $t('dashboard.cumulative_actual')}>
       <div class="sc-content">
         <span class="sc-label">{$t('dashboard.income_month')}</span>
         <span class="sc-value sc-green">{formatCurrency(totalIncome)}</span>
@@ -687,7 +699,7 @@
       </div>
       <span class="sc-icon green"><Icon name="trending-up" size={20} /></span>
     </div>
-    <div class="summary-card" title={$t('dashboard.expenses_tooltip')}>
+    <div class="summary-card" title={$t('dashboard.expenses_tooltip') + ' · ' + $t('dashboard.cumulative_actual')}>
       <div class="sc-content">
         <span class="sc-label">{$t('dashboard.expenses_month')}</span>
         <span class="sc-value sc-red">{formatCurrency(totalExpenses)}</span>
@@ -896,7 +908,7 @@
                 </div>
                 <div class="tx-right">
                   <span class="tx-amount" class:tx-income={tx.type === 'Ingreso'} class:tx-expense={tx.type === 'Gasto'}>
-                    {tx.type === 'Gasto' ? '-' : '+'}{formatCurrency(Math.abs(tx.amount))}
+                    {tx.type === 'Gasto' ? '-' : '+'}{formatCurrency(Math.abs(tx.amount), tx.accountCurrency)}
                   </span>
                   <span class="tx-date">{formatDateShort(tx.date)}</span>
                 </div>
@@ -1296,7 +1308,7 @@
               <label for="attach-target">{$t('dashboard.attach_pick_tx')}</label>
               <select id="attach-target" bind:value={attachTargetId}>
                 <option value={null}>{$t('dashboard.attach_pick_placeholder')}</option>
-                {#each transactions as tx}<option value={tx.id}>{tx.name} ({tx.type === 'Gasto' ? '-' : '+'}{formatCurrency(tx.amount)})</option>{/each}
+                {#each transactions as tx}<option value={tx.id}>{tx.name} ({tx.type === 'Gasto' ? '-' : '+'}{formatCurrency(tx.amount, tx.accountCurrency)})</option>{/each}
               </select>
             {:else}
               <label for="attach-target">{$t('dashboard.attach_pick_tf')}</label>

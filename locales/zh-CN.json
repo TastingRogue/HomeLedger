@@ -338,6 +338,8 @@
     "transactions.filter_account": "账户",
     "transactions.filters": "过滤器",
     "transactions.filter_category": "类别",
+    "transactions.search_text": "搜索名称、商家或备注",
+    "transactions.all_dates": "全部日期",
     "transactions.filter_from": "从",
     "transactions.filter_to": "至",
     "transactions.clear_filters": "× 清除",

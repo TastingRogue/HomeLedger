@@ -17,6 +17,8 @@ export type TransactionSubtype = 'refund' | 'reimbursement' | 'adjustment';
 export type TransactionStatus = 'pending' | 'posted';
 
 export interface Transaction {
+	accountCurrency?: string;
+	accountExchangeRate?: number;
 	id: number;
 	name: string;
 	amount: number;
@@ -71,6 +73,7 @@ export interface QuickTransactionInput {
 }
 
 export interface TransactionFilters {
+	search?: string;
 	accountId?: number;
 	categoryId?: number;
 	type?: TransactionType;

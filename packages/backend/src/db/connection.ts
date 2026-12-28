@@ -70,6 +70,10 @@ function getMigrationsPath(): string {
 function createSqliteConnection(): Database.Database {
   const dbPath = getDatabasePath();
   const sqlite = new Database(dbPath);
+  // SQLite's built-in lower() handles ASCII only.
+  sqlite.function('hl_fold', { deterministic: true }, value =>
+    String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  );
 
   // Enable WAL mode for better concurrent read performance
   sqlite.pragma('journal_mode = WAL');

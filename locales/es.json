@@ -332,6 +332,8 @@
     "transactions.filter_account": "Cuenta",
     "transactions.filters": "Filtros",
     "transactions.filter_category": "Categoría",
+    "transactions.search_text": "Buscar por nombre, comercio o notas",
+    "transactions.all_dates": "Todas las fechas",
     "transactions.filter_from": "Desde",
     "transactions.filter_to": "Hasta",
     "transactions.clear_filters": "× Limpiar",

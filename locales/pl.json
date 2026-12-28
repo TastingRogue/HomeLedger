@@ -332,6 +332,8 @@
     "transactions.filter_account": "Konto",
     "transactions.filters": "Filtry",
     "transactions.filter_category": "Kategoria",
+    "transactions.search_text": "Szukaj po nazwie, sprzedawcy lub notatkach",
+    "transactions.all_dates": "Wszystkie daty",
     "transactions.filter_from": "Od",
     "transactions.filter_to": "Do",
     "transactions.clear_filters": "× Wyczyść",

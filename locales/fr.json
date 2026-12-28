@@ -332,6 +332,8 @@
     "transactions.filter_account": "Compte",
     "transactions.filters": "Filtres",
     "transactions.filter_category": "Catégorie",
+    "transactions.search_text": "Rechercher par nom, commerçant ou notes",
+    "transactions.all_dates": "Toutes les dates",
     "transactions.filter_from": "Du",
     "transactions.filter_to": "Au",
     "transactions.clear_filters": "× Effacer",

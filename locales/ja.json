@@ -332,6 +332,8 @@
     "transactions.filter_account": "口座",
     "transactions.filters": "フィルター",
     "transactions.filter_category": "カテゴリ",
+    "transactions.search_text": "名前・店舗名・メモで検索",
+    "transactions.all_dates": "全期間",
     "transactions.filter_from": "開始",
     "transactions.filter_to": "終了",
     "transactions.clear_filters": "× クリア",

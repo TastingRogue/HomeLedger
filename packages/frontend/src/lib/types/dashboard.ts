@@ -25,6 +25,8 @@ export interface DashboardData {
 }
 
 export interface Transaction {
+  accountCurrency?: string;
+  accountExchangeRate?: number;
   id: number;
   name: string;
   amount: number;

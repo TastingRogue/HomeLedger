@@ -217,6 +217,34 @@ describe('TransactionService', () => {
   // create()
   // =========================================
 
+  it('keeps totals and search independent of page size and account status', () => {
+    for (let i = 0; i < 23; i++) {
+      TransactionService.create(testUserId, {
+        name: i === 0 ? 'Café 10%' : 'Order', merchant: 'Café Central',
+        amount: 43.27, accountId: testAccountId, categoryId: testCategoryId,
+        date: '2026-12-31T22:00:00', type: TransactionType.Ingreso,
+      });
+    }
+    const db = getSqlite();
+    db.prepare("UPDATE transactions SET notes='Tea' WHERE account_id=?").run(testAccountId);
+    db.prepare("UPDATE accounts SET currency='EUR', exchange_rate=0.835 WHERE id=?").run(testAccountId);
+    const filters = { search: 'CAFE', summary: true, startDate: '2026-12-01', endDate: '2026-12-31',
+      accountId: testAccountId, categoryId: testCategoryId, type: TransactionType.Ingreso };
+    const before = TransactionService.list(testUserId, filters);
+    db.prepare("UPDATE accounts SET status='Inactivo' WHERE id=?").run(testAccountId);
+    const after = TransactionService.list(testUserId, filters);
+    expect(after.items).toHaveLength(20);
+    expect(after.items[0]).toMatchObject({ amount: 43.27, accountCurrency: 'EUR', accountExchangeRate: 0.835 });
+    expect(after.monthlyTotals).toEqual(before.monthlyTotals);
+    expect(after.monthlyTotals?.[0]?.amount).toBeCloseTo(23 * 43.27 * 0.835);
+    expect(after.total).toBe(23);
+    expect(TransactionService.list(testUserId, { ...filters, page: 2 }).items).toHaveLength(3);
+    expect(TransactionService.listAllForExport(testUserId, filters)).toHaveLength(23);
+    expect(TransactionService.list(testUserId, { search: '%' }).total).toBe(1);
+    expect(TransactionService.list(testUserId, { search: 'tea' }).total).toBe(23);
+    expect(TransactionService.list(testUserId, { ...filters, endDate: '2026-12-30' }).total).toBe(0);
+  });
+
   describe('create()', () => {
     it('debe crear una transacción de tipo Gasto y reflejarla en el balance calculado', async () => {
       const result = TransactionService.create(testUserId, {

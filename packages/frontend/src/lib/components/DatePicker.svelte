@@ -5,7 +5,7 @@
 
   import { localDateString, toDatetimeLocal } from '#lib/utils/format.ts';
 
-  let { value = $bindable(), showTime = false, mode = 'date', label, onchange }: { value: string; showTime?: boolean; mode?: 'date' | 'month'; label?: string; onchange?: (value: string) => void } = $props();
+  let { value = $bindable(), showTime = false, mode = 'date', compactMonth = false, label, onchange }: { value: string; showTime?: boolean; mode?: 'date' | 'month'; compactMonth?: boolean; label?: string; onchange?: (value: string) => void } = $props();
 
   let open = $state(false);
   let viewYear = $state(new Date().getFullYear());
@@ -37,9 +37,9 @@
   });
 
   let displayText = $derived.by(() => {
-    if (!selectedDate) return $t('datepicker.select_date');
+    if (!selectedDate) return compactMonth && label ? label : $t('datepicker.select_date');
     const d = selectedDate;
-    if (mode === 'month') return new Intl.DateTimeFormat(localeTag, { month: 'long', year: 'numeric' }).format(d);
+    if (mode === 'month') return new Intl.DateTimeFormat(localeTag, { month: compactMonth ? 'short' : 'long', year: 'numeric' }).format(d);
     const date = `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear()}`;
     if (showTime) {
       const time = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;

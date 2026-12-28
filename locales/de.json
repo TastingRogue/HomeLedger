@@ -332,6 +332,8 @@
     "transactions.filter_account": "Konto",
     "transactions.filters": "Filter",
     "transactions.filter_category": "Kategorie",
+    "transactions.search_text": "Name, Händler oder Notizen suchen",
+    "transactions.all_dates": "Alle Zeiträume",
     "transactions.filter_from": "Von",
     "transactions.filter_to": "Bis",
     "transactions.clear_filters": "× Leeren",

@@ -78,29 +78,21 @@ export async function transactionRoutes(app: FastifyInstance): Promise<void> {
       status,
       subtype,
       tagId: query.tagId ? parseInt(query.tagId, 10) : undefined,
+      search: typeof query.search === 'string' ? query.search : undefined,
       page: query.page ? parseInt(query.page, 10) : undefined,
       pageSize: query.pageSize ? parseInt(query.pageSize, 10) : undefined,
     };
 
-    const result = TransactionService.list(user.userId, filters);
-
-    // Enrich items with account and category names
-    const { getDb } = await import('../../db/connection.js');
-    const { accounts, categories } = await import('../../db/schema.js');
-    const { eq } = await import('drizzle-orm');
-    const db = getDb();
+    const result = TransactionService.list(user.userId, { ...filters, summary: query.summary === '1' });
 
     // Bulk-load tags for the page (single query, no N+1). (P4.1 Phase 2)
     const { TagService } = await import('../../services/tag.service.js');
     const tagMap = TagService.mapForTransactions(result.items.map((i) => i.id));
 
     const enrichedItems = result.items.map((item) => {
-      const account = db.select({ name: accounts.name }).from(accounts).where(eq(accounts.id, item.accountId)).get();
-      const category = db.select({ name: categories.name }).from(categories).where(eq(categories.id, item.categoryId)).get();
       return {
         ...item,
-        accountName: account?.name ?? '—',
-        categoryName: category?.name ?? '—',
+        categoryName: item.categoryName ?? '—',
         tags: tagMap.get(item.id) ?? [],
       };
     });
@@ -132,6 +124,7 @@ export async function transactionRoutes(app: FastifyInstance): Promise<void> {
       type: validType,
       startDate: query.startDate || undefined,
       endDate: query.endDate || undefined,
+      search: typeof query.search === 'string' ? query.search : undefined,
     });
 
     const headers = ['Date', 'Name', 'Merchant', 'Type', 'Amount', 'Account', 'Category', 'Notes'];

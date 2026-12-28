@@ -199,10 +199,10 @@ export class ReportService {
 
     // 2. Monthly income/expense summary for the current month
     const now = new Date();
-    const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const lastDayOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-    const startDate = firstDayOfMonth.toISOString().split('T')[0]!;
-    const endDate = lastDayOfMonth.toISOString().split('T')[0]!;
+    // Actuals use the stored civil date, through today. Future entries belong to forecasts.
+    const currentMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const startDate = currentMonth + '-01';
+    const endDate = currentMonth + '-' + String(now.getDate()).padStart(2, '0');
 
     const db = getDb();
 

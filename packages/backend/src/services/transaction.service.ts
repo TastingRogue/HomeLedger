@@ -1,8 +1,8 @@
-import { eq, and, desc, gte, lte, count, inArray } from 'drizzle-orm';
+import { getTableColumns, sql, eq, and, desc, gte, lte, count, inArray } from 'drizzle-orm';
 import { getDb, getSqlite } from '../db/connection.js';
 import { transactions, transactionSplits, transactionTags, transactionAudit, accounts, categories, subcategories } from '../db/schema.js';
 import type { CreateTransactionSchema, UpdateTransactionSchema, QuickTransactionInput } from '../validators/transaction.schema.js';
-import type { TransactionFilters, PaginatedResult } from '@homeledger/shared';
+import type { TransactionFilters } from '@homeledger/shared';
 import { TransactionType } from '@homeledger/shared';
 import { TagService } from './tag.service.js';
 import { WebhookService } from './webhook.service.js';
@@ -358,31 +358,14 @@ export class TransactionService {
    * Filtros: accountId, categoryId, type, startDate, endDate.
    * Requisitos: 2.6
    */
-  static list(userId: number, filters: TransactionFilters): PaginatedResult<typeof transactions.$inferSelect> {
+  static list(userId: number, filters: TransactionFilters & { summary?: boolean }) {
     const db = getDb();
 
     const page = filters.page ?? 1;
     const pageSize = Math.min(filters.pageSize ?? 20, 100);
     const offset = (page - 1) * pageSize;
 
-    // Build conditions
-    const conditions = [eq(transactions.userId, userId)];
-
-    if (filters.accountId) {
-      conditions.push(eq(transactions.accountId, filters.accountId));
-    }
-    if (filters.categoryId) {
-      conditions.push(eq(transactions.categoryId, filters.categoryId));
-    }
-    if (filters.type) {
-      conditions.push(eq(transactions.type, filters.type));
-    }
-    if (filters.startDate) {
-      conditions.push(gte(transactions.date, filters.startDate));
-    }
-    if (filters.endDate) {
-      conditions.push(lte(transactions.date, filters.endDate));
-    }
+    const conditions = historyConditions(userId, filters);
     // P4.1 richer-model filters.
     if (filters.reconciled !== undefined) {
       conditions.push(eq(transactions.reconciled, filters.reconciled));
@@ -405,28 +388,40 @@ export class TransactionService {
 
     const whereClause = and(...conditions);
 
-    // Get total count
-    const totalResult = db
+    // Only the history view needs monthly totals across multiple pages.
+    const month = sql<string>`substr(${transactions.date}, 1, 7)`;
+    const monthlyTotals = filters.summary ? db
+      .select({ month, type: transactions.type, count: count(),
+        amount: sql<number>`sum(${transactions.amount} * ${accounts.exchangeRate})` })
+      .from(transactions)
+      .innerJoin(accounts, eq(accounts.id, transactions.accountId))
+      .where(whereClause)
+      .groupBy(month, transactions.type)
+      .all() : undefined;
+    const total = monthlyTotals?.reduce((sum, row) => sum + row.count, 0) ?? db
       .select({ value: count() })
       .from(transactions)
       .where(whereClause)
-      .get();
-
-    const total = totalResult?.value ?? 0;
+      .get()?.value ?? 0;
     const totalPages = Math.ceil(total / pageSize);
 
     // Get paginated results ordered by date desc
     const items = db
-      .select()
+      .select({ ...getTableColumns(transactions), accountName: accounts.name,
+        accountCurrency: accounts.currency, accountExchangeRate: accounts.exchangeRate,
+        categoryName: categories.name })
       .from(transactions)
+      .innerJoin(accounts, eq(accounts.id, transactions.accountId))
+      .leftJoin(categories, eq(categories.id, transactions.categoryId))
       .where(whereClause)
-      .orderBy(desc(transactions.date))
+      .orderBy(desc(transactions.date), desc(transactions.id))
       .limit(pageSize)
       .offset(offset)
       .all();
 
     return {
       items,
+      ...(monthlyTotals && { monthlyTotals }),
       total,
       page,
       pageSize,
@@ -444,7 +439,7 @@ export class TransactionService {
    */
   static listAllForExport(
     userId: number,
-    filters: Pick<TransactionFilters, 'accountId' | 'categoryId' | 'type' | 'startDate' | 'endDate'>
+    filters: HistoryFilters
   ): {
     date: string;
     name: string;
@@ -457,12 +452,7 @@ export class TransactionService {
   }[] {
     const db = getDb();
 
-    const conditions = [eq(transactions.userId, userId)];
-    if (filters.accountId) conditions.push(eq(transactions.accountId, filters.accountId));
-    if (filters.categoryId) conditions.push(eq(transactions.categoryId, filters.categoryId));
-    if (filters.type) conditions.push(eq(transactions.type, filters.type));
-    if (filters.startDate) conditions.push(gte(transactions.date, filters.startDate));
-    if (filters.endDate) conditions.push(lte(transactions.date, filters.endDate));
+    const conditions = historyConditions(userId, filters);
 
     const rows = db
       .select({
@@ -479,7 +469,7 @@ export class TransactionService {
       .leftJoin(accounts, eq(transactions.accountId, accounts.id))
       .leftJoin(categories, eq(transactions.categoryId, categories.id))
       .where(and(...conditions))
-      .orderBy(desc(transactions.date))
+      .orderBy(desc(transactions.date), desc(transactions.id))
       .all();
 
     return rows.map((r) => ({
@@ -758,4 +748,25 @@ export class TransactionService {
       .orderBy(desc(transactionAudit.createdAt), desc(transactionAudit.id))
       .all();
   }
+}
+
+type HistoryFilters = Pick<TransactionFilters, 'accountId' | 'categoryId' | 'type' | 'startDate' | 'endDate' | 'search'>;
+
+function historyConditions(userId: number, filters: HistoryFilters) {
+  const conditions = [eq(transactions.userId, userId)];
+  if (filters.accountId) conditions.push(eq(transactions.accountId, filters.accountId));
+  if (filters.categoryId) conditions.push(eq(transactions.categoryId, filters.categoryId));
+  if (filters.type) conditions.push(eq(transactions.type, filters.type));
+  if (filters.startDate) conditions.push(gte(transactions.date, filters.startDate));
+  if (filters.endDate) {
+    const end = filters.endDate;
+    conditions.push(lte(transactions.date, end.length === 10 ? end + 'T23:59:59.999Z' : end));
+  }
+  if (filters.search?.trim()) conditions.push(matchesText(filters.search.trim()));
+  return conditions;
+}
+
+function matchesText(text: string) {
+  return sql`instr(hl_fold(${transactions.name} || char(10) || coalesce(${transactions.merchant}, '') ||
+    char(10) || coalesce(${transactions.notes}, '')), hl_fold(${text})) > 0`;
 }

@@ -4,6 +4,20 @@ import { inBaseCurrency } from './financial-data';
 
 describe('dashboard cumulative cash flow', () => {
   const now = new Date(2026, 11, 10, 15);
+  it('keeps EUR income converted after its account is deactivated (#58)', () => {
+    const entries = [
+      { date: '2026-12-01', amount: 1652.85, type: 'Ingreso', accountId: 3, accountExchangeRate: 0.835 },
+      { date: '2026-12-01', amount: 1583.16, type: 'Ingreso', accountId: 1, accountExchangeRate: 1 },
+      { date: '2026-12-02', amount: 43.27, type: 'Ingreso', accountId: 2, accountExchangeRate: 0.835 },
+    ];
+    expect(entries.reduce((total, row) => total + row.amount, 0)).toBeCloseTo(3279.28);
+    const active = [{ id: 1, exchangeRate: 1 }, { id: 3, exchangeRate: 0.835 }];
+    const all = [...active, { id: 2, exchangeRate: 0.835 }];
+    for (const accounts of [all, active]) {
+      expect(dashboardCashFlow(inBaseCurrency(entries, accounts), [], 'month', now).totalIncome).toBe(2999.42);
+    }
+  });
+
   it('accumulates actual income and spending only through today, including zero days', () => {
     const result = dashboardCashFlow([
       { date: '2026-12-01', amount: 100, type: 'Ingreso' },

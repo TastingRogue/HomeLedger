@@ -20,6 +20,8 @@ export interface Tag {
 
 // Entidad principal de Transacción
 export interface Transaction {
+  accountCurrency?: string;
+  accountExchangeRate?: number;
   id: number;
   userId: number;
   name: string;                      // máximo 100 caracteres

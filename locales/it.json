@@ -332,6 +332,8 @@
     "transactions.filter_account": "Conto",
     "transactions.filters": "Filtri",
     "transactions.filter_category": "Categoria",
+    "transactions.search_text": "Cerca per nome, esercente o note",
+    "transactions.all_dates": "Tutte le date",
     "transactions.filter_from": "Da",
     "transactions.filter_to": "A",
     "transactions.clear_filters": "× Cancella",

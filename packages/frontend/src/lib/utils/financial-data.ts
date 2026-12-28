@@ -16,11 +16,11 @@ export function inMonth(date: string, year: number, month: number): boolean {
   return value.getFullYear() === year && value.getMonth() === month;
 }
 
-export function inBaseCurrency<T extends { amount: number; accountId?: number }>(
+export function inBaseCurrency<T extends { amount: number; accountId?: number; accountExchangeRate?: number }>(
   items: T[], accounts: { id: number; exchangeRate?: unknown }[],
 ): T[] {
   const rates = new Map(accounts.map(account => [account.id, Number(account.exchangeRate ?? 1)]));
-  return items.map(item => ({ ...item, amount: item.amount * (rates.get(item.accountId ?? 0) ?? 1) }));
+  return items.map(item => ({ ...item, amount: item.amount * (item.accountExchangeRate ?? rates.get(item.accountId ?? 0) ?? 1) }));
 }
 
 /** Account balances stay native; use this only for consolidated base-currency totals. */

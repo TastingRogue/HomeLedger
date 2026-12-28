@@ -332,6 +332,8 @@
     "transactions.filter_account": "Account",
     "transactions.filters": "Filters",
     "transactions.filter_category": "Category",
+    "transactions.search_text": "Search name, merchant or notes",
+    "transactions.all_dates": "All dates",
     "transactions.filter_from": "From",
     "transactions.filter_to": "To",
     "transactions.clear_filters": "× Clear",

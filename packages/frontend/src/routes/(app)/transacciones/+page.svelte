@@ -3,13 +3,13 @@
   import Icon from '#lib/components/Icon.svelte';
   import TransactionLog from '#lib/components/TransactionLog.svelte';
   const composedView=hasViewActions();
-  import { onMount } from 'svelte';
+  import { onMount, onDestroy } from 'svelte';
   import { groupTransactionsByMonth } from '#lib/utils/transaction-groups.ts';
   import { goto } from '$app/navigation';
   import { apiGet, apiPost, apiPut, apiDelete, ApiError } from '#lib/api/client.ts';
   import { getTransactionById, splitTransaction, clearSplits, exportTransactionsCsv, setTransactionTags, getTransactionAudit, type TransactionSplit, type TransactionAudit } from '#lib/api/transactions.ts';
   import { suggestRule, createRule, applyRules, type RuleSuggestion } from '#lib/api/rules.ts';
-  import { formatCurrency, formatDateShort, toDatetimeLocal, nowDatetimeLocal } from '#lib/utils/format.ts';
+  import { localDateString, formatCurrency, formatDateShort, toDatetimeLocal, nowDatetimeLocal } from '#lib/utils/format.ts';
   import type { Transaction, Account, Category, PaginatedResult, TransactionType as TxType } from '@homeledger/shared';
   import Dropdown from '#lib/components/Dropdown.svelte';
   import DatePicker from '#lib/components/DatePicker.svelte';
@@ -34,19 +34,52 @@
   let currentPage = $state(1);
   let totalPages = $state(1);
   let total = $state(0);
-  const pageSize = 20;
+  const pageSize = 100;
+  const thisMonth = localDateString().slice(0, 7);
+  let month = $state(thisMonth);
+  let search = $state('');
+  let inactive = $state<Account[]>([]);
+  let requestId = 0;
+  let debounce: ReturnType<typeof setTimeout>;
+  onDestroy(() => { clearTimeout(debounce); requestId++; });
+
+  interface MonthlyTotal { month: string; type: string; amount: number }
+  let totals = $state<MonthlyTotal[]>([]);
+
+  function monthEnd(key: string) {
+    return localDateString(new Date(Number(key.slice(0, 4)), Number(key.slice(5)), 0));
+  }
+
+  function selectMonth(key: string) {
+    month = key;
+    filterStartDate = key ? key + '-01' : '';
+    filterEndDate = key ? monthEnd(key) : '';
+    applyFilters();
+  }
+
+  function stepMonth(delta: number) {
+    const key = month || filterStartDate.slice(0, 7) || thisMonth;
+    selectMonth(localDateString(new Date(Number(key.slice(0, 4)), Number(key.slice(5)) - 1 + delta, 1)).slice(0, 7));
+  }
+
+  function searchChanged(value: string) {
+    search = value;
+    clearTimeout(debounce);
+    debounce = setTimeout(applyFilters, 250);
+  }
 
   // Filters
   let filterAccountId = $state('');
   let filterCategoryId = $state('');
   let filterType = $state('');
-  let filterStartDate = $state('');
-  let filterEndDate = $state('');
+  let filterStartDate = $state(thisMonth + '-01');
+  let filterEndDate = $state(monthEnd(thisMonth));
   let filtersExpanded = $state(false);
-  let selectedFilterCount = $derived([filterAccountId, filterCategoryId, filterStartDate, filterEndDate].filter(Boolean).length);
+  let selectedFilterCount = $derived([filterAccountId, filterCategoryId, !month && filterStartDate, !month && filterEndDate].filter(Boolean).length);
 
   // Dropdown options
-  let accountOptions = $derived([{ value: '', label: $t('common.all') }, ...accounts.map(a => ({ value: String(a.id), label: a.name }))]);
+  let accountOptions = $derived([{ value: '', label: $t('common.all') }, ...accounts.map(a => ({ value: String(a.id), label: a.name })),
+    ...inactive.map(a => ({ value: String(a.id), label: a.name + ' · ' + $t('enum.status.inactive') }))]);
   let categoryOptions = $derived([{ value: '', label: $t('common.all') }, ...categories.map(c => ({ value: String(c.id), label: c.name }))]);
 
   import { readTransactionView, saveTransactionView } from '#lib/utils/transaction-view.ts';
@@ -114,78 +147,101 @@
 
   let isEditing = $derived(editingTransaction !== null);
 
-  // Table totals include expenses only; gallery totals use each type separately.
-  let monthGroups = $derived(groupTransactionsByMonth(transactions, tx => tx.type === 'Gasto' ? tx.amount : 0, $preferences.locale));
-
-  // Split transactions by type
-  let gastos = $derived(transactions.filter(t => t.type === 'Gasto'));
-  let ingresos = $derived(transactions.filter(t => t.type === 'Ingreso'));
-  let totalGastos = $derived(gastos.reduce((s, t) => s + Math.abs(t.amount), 0));
-  let totalIngresos = $derived(ingresos.reduce((s, t) => s + t.amount, 0));
-
-  let gastosByMonth = $derived(groupTransactionsByMonth(gastos, undefined, $preferences.locale));
-  let ingresosByMonth = $derived(groupTransactionsByMonth(ingresos, undefined, $preferences.locale));
-
-  // Current month key for auto-expand
-  let currentMonthKey = $derived.by(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  });
-
-  // Expanded months (current month starts expanded)
-  let expandedMonths = $state<Set<string>>(new Set());
-
-  function isMonthExpanded(key: string): boolean {
-    if (expandedMonths.has(key)) return true;
-    // Auto-expand current month (key formats: 'g-YYYY-MM', 'i-YYYY-MM', 'gt-YYYY-MM', 'it-YYYY-MM')
-    const monthPart = key.replace(/^[a-z]+-/, '');
-    return monthPart === currentMonthKey && !collapsedMonths.has(key);
+  function sumFor(type: string, key?: string) {
+    return totals.reduce((sum, row) => row.type === type && (!key || row.month === key) ? sum + row.amount : sum, 0);
   }
+  let totalGastos = $derived(sumFor('Gasto'));
+  let totalIngresos = $derived(sumFor('Ingreso'));
+  function grouped(type: string) {
+    return groupTransactionsByMonth(transactions.filter(tx => tx.type === type), undefined, $preferences.locale)
+      .map(group => ({ ...group, total: sumFor(type, group.key) }));
+  }
+  let gastosByMonth = $derived(grouped('Gasto'));
+  let ingresosByMonth = $derived(grouped('Ingreso'));
 
+  function isMonthExpanded(key: string) { return !collapsedMonths.has(key); }
   function toggleMonthExpand(key: string) {
-    if (isMonthExpanded(key)) {
-      expandedMonths.delete(key);
-      expandedMonths = new Set(expandedMonths);
-      collapsedMonths.add(key);
-      collapsedMonths = new Set(collapsedMonths);
-    } else {
-      expandedMonths.add(key);
-      expandedMonths = new Set(expandedMonths);
-      collapsedMonths.delete(key);
-      collapsedMonths = new Set(collapsedMonths);
-    }
+    if (collapsedMonths.has(key)) collapsedMonths.delete(key);
+    else collapsedMonths.add(key);
+    collapsedMonths = new Set(collapsedMonths);
   }
 
-  // --- API ---
+  function filters() {
+    return {
+      search: search.trim() || undefined,
+      accountId: filterAccountId ? Number(filterAccountId) : undefined,
+      categoryId: filterCategoryId ? Number(filterCategoryId) : undefined,
+      type: (filterType || undefined) as TxType | undefined,
+      startDate: filterStartDate || undefined,
+      endDate: filterEndDate || undefined,
+    };
+  }
+
+  let applied = $state<ReturnType<typeof filters>>();
   async function loadTransactions() {
+    const id = ++requestId;
     loading = true;
     error = '';
+    const wholeMonth = Boolean(month);
+    const query = currentPage > 1 && applied ? applied : filters();
+    type Results = PaginatedResult<Transaction> & { monthlyTotals: MonthlyTotal[] };
     try {
-      const params: Record<string, string | number | undefined> = {
-        page: currentPage, pageSize,
-        accountId: filterAccountId || undefined,
-        categoryId: filterCategoryId || undefined,
-        type: filterType || undefined,
-        startDate: filterStartDate || undefined,
-        endDate: filterEndDate || undefined,
-      };
-      const result = await apiGet<PaginatedResult<Transaction>>('/transactions', params);
-      transactions = result.items;
-      totalPages = result.totalPages;
+      const result = await apiGet<Results>('/transactions', { ...query, page: currentPage, pageSize, summary: 1 });
+      if (id !== requestId) return;
+      if (currentPage > Math.max(1, result.totalPages)) {
+        currentPage = Math.max(1, result.totalPages);
+        await loadTransactions();
+        return;
+      }
+      const rows = [...result.items];
+      // A month is one logical page. Keep custom ranges and all-history bounded.
+      for (let page = 2; wholeMonth && page <= result.totalPages; page++) {
+        const next = await apiGet<PaginatedResult<Transaction>>('/transactions', { ...query, page, pageSize });
+        if (id !== requestId) return;
+        rows.push(...next.items);
+      }
+      applied = query;
+      transactions = rows;
+      totals = result.monthlyTotals ?? [];
+      totalPages = wholeMonth ? 1 : result.totalPages;
       total = result.total;
     } catch (e) {
+      if (id !== requestId) return;
+      transactions = [];
+      totals = [];
+      total = totalPages = 0;
       error = e instanceof ApiError ? e.message : $t('transactions.error_loading');
     } finally {
-      loading = false;
+      if (id === requestId) loading = false;
     }
   }
 
-  async function loadAccounts() { try { accounts = await apiGet<Account[]>('/accounts'); } catch { error = $t('common.error_loading_options'); } }
+  async function loadAccounts() {
+    try {
+      accounts = await apiGet<Account[]>('/accounts');
+      inactive = await apiGet<Account[]>('/accounts', { status: 'Inactivo' });
+    } catch { error = $t('common.error_loading_options'); }
+  }
   async function loadCategories() { try { categories = await apiGet<Category[]>('/categories'); } catch { error = $t('common.error_loading_options'); } }
 
-  function goToPage(page: number) { if (page >= 1 && page <= totalPages) { currentPage = page; loadTransactions(); } }
-  function applyFilters() { currentPage = 1; loadTransactions(); }
-  function clearFilters() { filterAccountId = ''; filterCategoryId = ''; filterType = ''; filterStartDate = ''; filterEndDate = ''; currentPage = 1; loadTransactions(); }
+  function goToPage(page: number) {
+    if (page >= 1 && page <= totalPages && !loading) {
+      currentPage = page;
+      loadTransactions();
+    }
+  }
+  function applyFilters() {
+    clearTimeout(debounce);
+    month = filterStartDate.endsWith('-01') && filterEndDate === monthEnd(filterStartDate.slice(0, 7))
+      ? filterStartDate.slice(0, 7) : '';
+    collapsedMonths = new Set();
+    currentPage = 1;
+    loadTransactions();
+  }
+  function clearFilters() {
+    filterAccountId = filterCategoryId = filterType = search = '';
+    selectMonth(thisMonth);
+  }
 
   // --- CSV export (respects the current filters; exports the full dataset) ---
   let exporting = $state(false);
@@ -193,13 +249,7 @@
     exporting = true;
     error = '';
     try {
-      const blob = await exportTransactionsCsv({
-        accountId: filterAccountId ? Number(filterAccountId) : undefined,
-        categoryId: filterCategoryId ? Number(filterCategoryId) : undefined,
-        type: (filterType || undefined) as TxType | undefined,
-        startDate: filterStartDate || undefined,
-        endDate: filterEndDate || undefined,
-      });
+      const blob = await exportTransactionsCsv(applied);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -223,7 +273,8 @@
   let auditLoaded = $state(false);
 
   function openDetail(tx: Transaction) {
-    selectedTransaction = tx;
+    selectedTransaction = { ...tx, accountCurrency: tx.accountCurrency ??
+      [...accounts, ...inactive].find(a => a.id === tx.accountId)?.currency };
     auditOpen = false; auditRows = []; auditLoaded = false;
   }
 
@@ -452,7 +503,7 @@
   }
 
   // --- Helpers ---
-  function getAccountName(id: number): string { return accounts.find(a => a.id === id)?.name ?? '—'; }
+  function getAccountName(id: number): string { return [...accounts, ...inactive].find(a => a.id === id)?.name ?? '—'; }
   function getCategoryName(id: number): string { return categories.find(c => c.id === id)?.name ?? '—'; }
 
   function formatCardDate(dateStr: string): string {
@@ -600,15 +651,34 @@
     </div>
   {/if}
 
-  {#if !composedView}
-    <button class="filters-toggle" class:has-filters={selectedFilterCount > 0} aria-expanded={filtersExpanded} aria-controls="transaction-filters" onclick={() => (filtersExpanded = !filtersExpanded)}>
+  <div class="history-controls">
+    <div class="period-controls">
+      <button aria-label={$t('budgets.previous_month')} onclick={() => stepMonth(-1)}>‹</button>
+      <DatePicker mode="month" compactMonth value={month} label={$t('budgets.month')} onchange={selectMonth} />
+      <button aria-label={$t('budgets.next_month')} onclick={() => stepMonth(1)}>›</button>
+      <button aria-pressed={!filterStartDate && !filterEndDate} onclick={() => selectMonth('')}>{$t('transactions.all_dates')}</button>
+    </div>
+    <input type="search" aria-label={$t('transactions.search_text')} placeholder={$t('transactions.search_text')}
+      value={search} oninput={event => searchChanged(event.currentTarget.value)}
+      onkeydown={event => { if (event.key === 'Enter') applyFilters(); }} />
+    <div class="type-controls">
+      {#each [['', 'common.all'], ['Gasto', 'transactions.expenses'], ['Ingreso', 'transactions.income']] as [type, label]}
+        <button aria-pressed={filterType === type} onclick={() => { filterType = type; applyFilters(); }}>
+          {$t(label)}
+          {#if composedView && viewMode === 'table' && type && (!filterType || filterType === type) && !loading}
+            <strong>{formatCurrency(type === 'Gasto' ? totalGastos : totalIngresos)}</strong>
+          {/if}
+        </button>
+      {/each}
+    </div>
+  </div>
+  <button class="filters-toggle" class:has-filters={selectedFilterCount > 0} aria-expanded={filtersExpanded} aria-controls="transaction-filters" onclick={() => (filtersExpanded = !filtersExpanded)}>
       <Icon name="filter" size={16} />
       {$t('transactions.filters')}
       {#if selectedFilterCount > 0}<span class="filter-count">{selectedFilterCount}</span>{/if}
       <span class="filter-chevron" aria-hidden="true">{filtersExpanded ? '−' : '+'}</span>
-    </button>
-  {/if}
-  <div id="transaction-filters" class="filters-bar" class:filters-collapsed={!filtersExpanded && !composedView}>
+  </button>
+  <div id="transaction-filters" class="filters-bar" class:filters-collapsed={!filtersExpanded}>
     <div class="filter-item">
       <span class="filter-label">{$t('transactions.filter_account')}</span>
       <Dropdown bind:value={filterAccountId} options={accountOptions} />
@@ -626,10 +696,10 @@
       <DatePicker bind:value={filterEndDate} />
     </div>
     <button class="btn-filter" onclick={applyFilters}>{$t('common.filter')}</button>
-    {#if filterAccountId || filterCategoryId || filterStartDate || filterEndDate}
+    {#if filterAccountId || filterCategoryId || filterType || search || month !== thisMonth}
       <button class="btn-clear" onclick={clearFilters}>{$t('transactions.clear_filters')}</button>
     {/if}
-    <button class="btn-export" onclick={handleExportCsv} disabled={exporting || total === 0} title={$t('transactions.export_csv')}>
+    <button class="btn-export" onclick={handleExportCsv} disabled={loading || exporting || total === 0} title={$t('transactions.export_csv')}>
       {exporting ? $t('common.loading') : $t('transactions.export_csv')}
     </button>
   </div>
@@ -646,7 +716,7 @@
     <TransactionLog items={transactions} open={row=>{const item=transactions.find(tx=>tx.id===row.id);if(item)openDetail(item);}} edit={row=>{const item=transactions.find(tx=>tx.id===row.id);if(item)openEditForm(item);}} remove={row=>{const item=transactions.find(tx=>tx.id===row.id);if(item)openDeleteModal(item);}}/>
   {:else if viewMode === 'gallery'}
     <!-- Split View: Gastos | Ingresos grouped by month -->
-    <div class="split-view">
+    <div class="split-view" class:expensesOnly={filterType === 'Gasto'} class:incomeOnly={filterType === 'Ingreso'}>
       <!-- Gastos Column -->
       <div class="split-col">
         <div class="split-header expense">
@@ -664,7 +734,7 @@
               {#each group.transactions as tx (tx.id)}
                 <button class="tx-card card-gasto" type="button" onclick={() => openDetail(tx)}>
                   <span class="tx-visual" aria-hidden="true"><Icon name={tx.type === 'Ingreso' ? 'trending-up' : 'coins'} size={18}/></span><span class="card-name">{tx.name}</span>
-                  <span class="card-amount amount-red">-{formatCurrency(tx.amount)}</span>
+                  <span class="card-amount amount-red">-{formatCurrency(tx.amount, tx.accountCurrency)}</span>
                   <span class="card-meta"><span class="meta-dot expense"></span> {getCategoryName(tx.categoryId)}</span>
                   <span class="card-meta"><span class="meta-dot account"></span> {getAccountName(tx.accountId)}</span>
                   <span class="card-date">{formatCardDate(tx.date)}</span>
@@ -694,7 +764,7 @@
               {#each group.transactions as tx (tx.id)}
                 <button class="tx-card card-ingreso" type="button" onclick={() => openDetail(tx)}>
                   <span class="tx-visual" aria-hidden="true"><Icon name={tx.type === 'Ingreso' ? 'trending-up' : 'coins'} size={18}/></span><span class="card-name">{tx.name}</span>
-                  <span class="card-amount amount-green">+{formatCurrency(tx.amount)}</span>
+                  <span class="card-amount amount-green">+{formatCurrency(tx.amount, tx.accountCurrency)}</span>
                   <span class="card-meta"><span class="meta-dot income"></span> {getCategoryName(tx.categoryId)}</span>
                   <span class="card-meta"><span class="meta-dot account"></span> {getAccountName(tx.accountId)}</span>
                   <span class="card-date">{formatCardDate(tx.date)}</span>
@@ -709,7 +779,7 @@
     </div>
   {:else}
     <!-- Table View — split by type with month groups -->
-    <div class="split-view">
+    <div class="split-view" class:expensesOnly={filterType === 'Gasto'} class:incomeOnly={filterType === 'Ingreso'}>
       <!-- Gastos Table -->
       <div class="split-col">
         <div class="split-header expense">
@@ -731,7 +801,7 @@
                     <td class="col-name card-title-cell">{tx.name}</td>
                     <td class="col-date" data-label={$t('transactions.col_date')}>{formatDateShort(tx.date)}</td>
                     <td data-label={$t('transactions.col_category')}><span class="tag tag-blue">{getCategoryName(tx.categoryId)}</span></td>
-                    <td class="text-right expense" data-label={$t('transactions.col_amount')}>-{formatCurrency(tx.amount)}</td>
+                    <td class="text-right expense" data-label={$t('transactions.col_amount')}>-{formatCurrency(tx.amount, tx.accountCurrency)}</td>
                     <td class="col-account" data-label={$t('transactions.col_account')}>{getAccountName(tx.accountId)}</td>
                     <td class="col-actions">
                       <button class="btn-action" onclick={(e) => { e.stopPropagation(); openEditForm(tx); }}>✎</button>
@@ -768,7 +838,7 @@
                     <td class="col-name card-title-cell">{tx.name}</td>
                     <td class="col-date" data-label={$t('transactions.col_date')}>{formatDateShort(tx.date)}</td>
                     <td data-label={$t('transactions.col_category')}><span class="tag tag-blue">{getCategoryName(tx.categoryId)}</span></td>
-                    <td class="text-right income" data-label={$t('transactions.col_amount')}>+{formatCurrency(tx.amount)}</td>
+                    <td class="text-right income" data-label={$t('transactions.col_amount')}>+{formatCurrency(tx.amount, tx.accountCurrency)}</td>
                     <td class="col-account" data-label={$t('transactions.col_account')}>{getAccountName(tx.accountId)}</td>
                     <td class="col-actions">
                       <button class="btn-action" onclick={(e) => { e.stopPropagation(); openEditForm(tx); }}>✎</button>
@@ -808,7 +878,7 @@
       </header>
       <div class="detail-body">
         <div class="detail-amount" class:amount-red={selectedTransaction.type === 'Gasto'} class:amount-green={selectedTransaction.type === 'Ingreso'}>
-          {selectedTransaction.type === 'Ingreso' ? '+' : '-'}{formatCurrency(selectedTransaction.amount)}
+          {selectedTransaction.type === 'Ingreso' ? '+' : '-'}{formatCurrency(selectedTransaction.amount, selectedTransaction.accountCurrency)}
         </div>
         <div class="detail-props">
           <div class="detail-prop">
@@ -1094,7 +1164,7 @@
         <button class="close-btn" onclick={closeSplitModal} aria-label={$t('common.close')}>×</button>
       </header>
       <div class="split-body">
-        <p class="split-total">{$t('transactions.split_total')}: <strong>{formatCurrency(splitTx.amount)}</strong></p>
+        <p class="split-total">{$t('transactions.split_total')}: <strong>{formatCurrency(splitTx.amount, splitTx.accountCurrency)}</strong></p>
         {#if splitError}<p class="form-alert">{splitError}</p>{/if}
 
         {#each splitRows as row, i}
@@ -1113,7 +1183,7 @@
         <button type="button" class="split-add" onclick={addSplitRow}>+ {$t('transactions.split_add')}</button>
 
         <div class="split-summary" class:ok={Math.abs(splitRemaining) < 0.001} class:bad={Math.abs(splitRemaining) >= 0.001}>
-          {$t('transactions.split_remaining')}: <strong>{formatCurrency(splitRemaining)}</strong>
+          {$t('transactions.split_remaining')}: <strong>{formatCurrency(splitRemaining, splitTx.accountCurrency)}</strong>
         </div>
       </div>
       <footer class="modal-footer-actions split-actions">
@@ -1132,6 +1202,45 @@
 {/if}
 
 <style>
+  .history-controls, .period-controls, .type-controls {
+    display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; min-width: 0;
+  }
+  .history-controls { gap: .8rem; margin-bottom: 1rem; }
+  .history-controls input, .history-controls button {
+    min-height: 2.6rem; border: 1px solid var(--border-default); border-radius: var(--radius-sm);
+    background: var(--bg-elevated); color: var(--text-primary); font: inherit; font-size: .84rem;
+    padding: .5rem .8rem;
+  }
+  .history-controls input { min-width: 0; flex: 1 1 16rem; }
+  .history-controls button { cursor: pointer; flex: auto; }
+  .history-controls button[aria-pressed=true] { background: #2563eb; color: white; font-weight: 700; }
+  :global([data-ui='cyberpunk']) .history-controls button[aria-pressed=true] {
+    background: var(--accent-yellow, #fcee0a); color: #100d11;
+  }
+  .history-controls strong { display: block; font-size: .78rem; }
+  .period-controls :global(.datepicker) { width: auto; }
+  .period-controls :global(.dp-trigger) {
+    min-height: 2.6rem; white-space: nowrap; padding: .4rem .55rem; gap: .4rem;
+  }
+  .split-view.expensesOnly, .split-view.incomeOnly { grid-template-columns: minmax(0,1fr); }
+  .expensesOnly > :last-child, .incomeOnly > :first-child { display: none; }
+  @media (max-width: 768px) {
+    .type-controls, .period-controls { flex: 1 1 100%; }
+    .type-controls button { min-height: 44px; overflow-wrap: anywhere; }
+    .history-controls input { width: 100%; font-size: 1rem; }
+    .type-controls { order: -1; align-items: stretch; }
+    .period-controls button:not([aria-pressed]) { flex: 0 0 40px; }
+    :global([data-ui='cyberpunk']) .transactions-page .filters-toggle {
+      display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 44px;
+      padding: .6rem; background: var(--bg-elevated); color: var(--text-primary);
+      border: 1px solid var(--border-default); margin-bottom: .75rem;
+    }
+    .filter-chevron { margin-left: auto; }
+    .transactions-page #transaction-filters.filters-collapsed { display: none; }
+    .transactions-page #transaction-filters .filter-item { flex: none; }
+    .period-controls :global(.datepicker) { flex: 1 0 auto; }
+    .period-controls button[aria-pressed] { padding-inline: .55rem; }
+  }
   .filters-toggle { display: none; }
   /* --- No Accounts Modal --- */
   .no-accounts-body { padding: 0.25rem 0 0.75rem; }
@@ -1214,7 +1323,7 @@
 
   /* --- Split View --- */
   .split-view { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
-  .split-col { display: flex; flex-direction: column; }
+  .split-col { min-width: 0; display: flex; flex-direction: column; }
   .split-header { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0.75rem; border-radius: var(--radius-md); margin-bottom: 0.75rem; }
   .split-header h3 { font-size: 0.9rem; font-weight: 600; color: var(--text-primary); margin: 0; }
   .split-header.expense { background: rgba(239, 68, 68, 0.06); border: 1px solid rgba(239, 68, 68, 0.15); }

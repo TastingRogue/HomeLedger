@@ -332,6 +332,8 @@
     "transactions.filter_account": "Rekening",
     "transactions.filters": "Filters",
     "transactions.filter_category": "Categorie",
+    "transactions.search_text": "Zoek op naam, winkel of notities",
+    "transactions.all_dates": "Alle datums",
     "transactions.filter_from": "Van",
     "transactions.filter_to": "Tot",
     "transactions.clear_filters": "× Wissen",

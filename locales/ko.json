@@ -332,6 +332,8 @@
     "transactions.filter_account": "계좌",
     "transactions.filters": "필터",
     "transactions.filter_category": "카테고리",
+    "transactions.search_text": "이름, 가맹점 또는 메모 검색",
+    "transactions.all_dates": "전체 기간",
     "transactions.filter_from": "시작",
     "transactions.filter_to": "종료",
     "transactions.clear_filters": "× 지우기",
