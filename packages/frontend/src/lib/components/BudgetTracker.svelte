@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { display } from '#lib/stores/displayCurrency.ts';
   import DatePicker from './DatePicker.svelte';
   import BudgetCategoryHistory from './BudgetCategoryHistory.svelte';
   import type { BudgetComparison } from '#lib/api/budget-comparison.ts';
@@ -85,7 +86,7 @@
   let activityLoading = $state(false);
   let activityError = $state('');
   let activityVersion = 0;
-  const money = formatCurrency;
+  const money = $derived($display.money);
   function adjacent(offset: number) {
     const [year, value] = month.split('-').map(Number);
     return new Date(Date.UTC(year, value - 1 + offset, 1)).toISOString().slice(0, 7);
@@ -187,7 +188,7 @@
           {@const warning = !row.income && available > 0 && row.spent >= available * budget.alertThreshold / 100}
           <tr><th scope="row"><span>{row.label}</span>{#if !row.income}<div class="usage-track" aria-hidden="true"><span class:warning class:over={row.remaining < 0} style:width={`${Math.min(100, available > 0 ? row.spent / available * 100 : 0)}%`}></span></div>{/if}{#if isOverview}<small class="allocation-links">{#each budgets.filter(p => p.categories.some(c => c.categoryId === row.categoryId)) as plan}<button class="text-button" onclick={() => selectedId = plan.id}>{plan.name}</button>{/each}</small>{/if}</th>
             <td data-label={$t('budgets.budgeted')}>{#if isOverview}{money(row.allocated)}{:else if editId === row.categoryId}<form class="inline-editor" onsubmit={e => { e.preventDefault(); void saveAllocation(); }}>
-              <input aria-label={`${$t('budgets.budgeted')} · ${row.label}`} type="number" min="0.01" max="999999999.99" step="0.01" bind:value={amount} disabled={busy} />
+              {#if $display.active}{$display.base}{/if}<input aria-label={`${$t('budgets.budgeted')} · ${row.label}`} type="number" min="0.01" max="999999999.99" step="0.01" bind:value={amount} disabled={busy} />
               <button type="submit" disabled={busy} aria-label={$t('common.save')}>✓</button><button type="button" disabled={busy} onclick={() => editId = null} aria-label={$t('common.cancel')}>×</button>
             </form>{:else}<button class="amount-button" aria-label={`${$t('common.edit')} · ${row.label}`} onclick={() => { editId = row.categoryId; amount = row.allocated; }}>{money(row.allocated)} <span aria-hidden="true">✎</span></button>{/if}</td>
             <td data-label={$t('budgets.actual')}><button class="text-button" aria-label={`${$t('budgets.view_activity')} · ${row.label}`} onclick={() => showActivity(row.label, row.categoryId)}>{money(row.spent)}</button>
@@ -226,9 +227,9 @@
       {:else if previous.length}<label>{$t('budgets.select_budget')}<select bind:value={sourceId}>{#each previous as source}<option value={source.id}>{source.name}</option>{/each}</select></label>
         {@const source = previous.find(item => item.id === Number(sourceId))}
         {#if source}<section class="copy-preview" aria-label={$t('budgets.copy_preview')}><h4>{$t('budgets.copy_preview')}</h4>
-          <div class="preview-line"><span>{$t('budgets.expected_income')}</span><strong>{source.expectedIncome == null ? '—' : money(source.expectedIncome)}</strong></div>
-          {#each source.categories as item}<div class="preview-line"><span>{categoryName(item.categoryId)}</span><strong>{money(item.allocated)}</strong></div>{/each}
-          {#each source.tags ?? [] as item}<div class="preview-line"><span>#{item.tagName ?? item.tagId}</span><strong>{money(item.allocated)}</strong></div>{/each}
+          <div class="preview-line"><span>{$t('budgets.expected_income')}</span><strong>{source.expectedIncome == null ? '—' : formatCurrency(source.expectedIncome)}</strong></div>
+          {#each source.categories as item}<div class="preview-line"><span>{categoryName(item.categoryId)}</span><strong>{formatCurrency(item.allocated)}</strong></div>{/each}
+          {#each source.tags ?? [] as item}<div class="preview-line"><span>#{item.tagName ?? item.tagId}</span><strong>{formatCurrency(item.allocated)}</strong></div>{/each}
           <div class="preview-line"><span>{$t('budgets.form_alert_threshold')}</span><strong>{source.alertThreshold}%</strong></div>
           <div class="preview-line"><span>{$t('budgets.form_rollover')}</span><strong>{source.rolloverEnabled ? $t('common.yes') : $t('common.no')}</strong></div>
           <p>{$t('budgets.copy_rules_hint')}</p></section>{/if}

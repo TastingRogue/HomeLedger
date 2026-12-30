@@ -1,3 +1,4 @@
+import { historicalRate } from './fx.js';
 import { categorySpent, categorySpending } from './category-spending.js';
 import { eq, and, or, gte, lte, sql } from 'drizzle-orm';
 import { getDb, getSqlite } from '../db/connection.js';
@@ -10,7 +11,7 @@ import { roundMoney } from '../utils/money.js';
 
 // P4.11: budgets are base-currency. Spent is summed as amount×account.exchange_rate
 // (join transactions→accounts) so it's comparable to the base-currency allocation.
-const spentInBase = sql<number>`COALESCE(SUM(${transactions.amount} * ${accounts.exchangeRate}), 0)`;
+const spentInBase = sql<number>`COALESCE(SUM(${transactions.amount} * ${historicalRate}), 0)`;
 
 // ============================================
 // Types
@@ -64,7 +65,7 @@ export class BudgetService {
     const effectiveCategory = sql<number>`COALESCE(${transactionSplits.categoryId}, ${transactions.categoryId})`;
     return getDb().select({ transactionId: transactions.id, splitId: transactionSplits.id, name: transactions.name,
       date: transactions.date, account: accounts.name,
-      amount: sql<number>`COALESCE(${transactionSplits.amount}, ${transactions.amount}) * ${accounts.exchangeRate}`,
+      amount: sql<number>`COALESCE(${transactionSplits.amount}, ${transactions.amount}) * ${historicalRate}`,
     }).from(transactions).innerJoin(accounts, eq(accounts.id, transactions.accountId))
       .leftJoin(transactionSplits, eq(transactionSplits.transactionId, transactions.id))
       .where(and(eq(transactions.userId, userId), eq(transactions.type, categoryId !== undefined && BudgetService.isIncome(categoryId) ? 'Ingreso' : 'Gasto'),
@@ -698,7 +699,7 @@ export class BudgetService {
     return db.select({
       transactionId: transactions.id, splitId: transactionSplits.id, name: transactions.name,
       date: transactions.date, account: accounts.name,
-      amount: sql<number>`COALESCE(${transactionSplits.amount}, ${transactions.amount}) * ${accounts.exchangeRate}`,
+      amount: sql<number>`COALESCE(${transactionSplits.amount}, ${transactions.amount}) * ${historicalRate}`,
     }).from(transactions).innerJoin(accounts, eq(accounts.id, transactions.accountId))
       .leftJoin(transactionSplits, eq(transactionSplits.transactionId, transactions.id))
       .where(and(eq(transactions.userId, userId), eq(transactions.type, categoryId !== undefined && BudgetService.isIncome(categoryId) ? 'Ingreso' : 'Gasto'),

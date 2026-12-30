@@ -64,3 +64,5 @@
   :root[data-ui='cyberpunk'][data-ui] .cp-workspace[data-view='reportes'] .sc-value { font-size:27px; }
   :root[data-ui='cyberpunk'][data-ui] .cp-workspace[data-view='reportes'] .rank-amount { font-size:13px; }
 }
+
+:root[data-ui='cyberpunk'][data-ui] .cp-workspace[data-view='reportes'] .chart-card.fx-impact { grid-column:1/-1; }

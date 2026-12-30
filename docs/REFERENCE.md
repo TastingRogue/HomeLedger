@@ -23,7 +23,7 @@
 - **Dashboard**: Complete financial summary with editable items, combo charts, period dropdowns
 - **Receipts**: Analyze uploaded receipts/attachments to extract transaction details
 - **Admin**: User management, registration control (first-user/open/closed + allowlist), and instance settings — admin-gated
-- **Currency**: base currency per install (MXN, USD, EUR, GBP, COP, ARS, CLP, PEN, BRL), with per-account currencies and manual exchange rates
+- **Currency**: base currency per install (MXN, USD, EUR, GBP, COP, ARS, CLP, PEN, BRL, PLN, JPY, CNY, KRW, RUB, TRY), with per-account currencies and manual exchange rates
 - **Language**: English, Spanish, Brazilian Portuguese, German, French, Italian, Dutch, Polish, Japanese, Simplified Chinese, Korean, Russian and Turkish
 - **Responsive**: Scales to any screen resolution with dynamic font sizing
 - **Home Assistant**: Addon + Custom Integration with sensors and services

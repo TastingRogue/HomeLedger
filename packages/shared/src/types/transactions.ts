@@ -22,6 +22,8 @@ export interface Tag {
 export interface Transaction {
   accountCurrency?: string;
   accountExchangeRate?: number;
+  fxRate?: number | null;
+  fxSource?: string | null;
   id: number;
   userId: number;
   name: string;                      // máximo 100 caracteres

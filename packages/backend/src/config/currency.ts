@@ -4,7 +4,7 @@ import { SettingsService } from '../services/settings.service.js';
  * Base currency for consolidated reports. Individual accounts may use another
  * supported currency and a manually configured exchange rate to this base.
  */
-export const SUPPORTED_CURRENCIES = ['MXN', 'USD', 'EUR', 'GBP', 'COP', 'ARS', 'CLP', 'PEN', 'BRL'] as const;
+export const SUPPORTED_CURRENCIES = ['MXN', 'USD', 'EUR', 'GBP', 'COP', 'ARS', 'CLP', 'PEN', 'BRL', 'PLN', 'JPY', 'CNY', 'KRW', 'RUB', 'TRY'] as const;
 export type SupportedCurrency = (typeof SUPPORTED_CURRENCIES)[number];
 
 export const SETTING_INSTANCE_CURRENCY = 'instance_currency';

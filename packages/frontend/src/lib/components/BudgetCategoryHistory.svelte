@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { display } from '#lib/stores/displayCurrency.ts';
   import { t } from '#lib/i18n/index.ts';
   import { apiGet, apiPut } from '#lib/api/client.ts';
   import type { CategoryHistory, ComparisonRule } from '#lib/api/budget-comparison.ts';
@@ -58,9 +59,9 @@
       {#if activeTab === 'history'}
       <p class="hint">{$t('budgets.compare_history_help')}</p>
       <div class="history-chart">
-        {#each history as row}<button class="history-row" disabled={row.isFuture} aria-label={`${monthLabel(row.month)}: ${row.isFuture ? $t('budgets.compare_future') : money(row.actual)}`} onclick={() => onactivity(row.month, row.end)}>
-          <span>{monthLabel(row.month)}</span><span class="bar-track" aria-hidden="true"><span class="bar" style:width={`${row.actual / maximum * 100}%`}></span></span><strong>{row.isFuture ? '—' : money(row.actual)}</strong>
-          <small>{row.isFuture ? $t('budgets.compare_future') : row.isCurrent ? $t('budgets.compare_until', { date: new Intl.DateTimeFormat(getIntlTag($preferences.locale), { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(row.end + 'T12:00:00Z')) }) : $t('budgets.compare_complete')}</small>{#if !row.isFuture}<small class="difference">{row.difference > 0 ? '+' : ''}{money(row.difference)} · {row.percent === null ? $t('budgets.compare_no_baseline') : `${row.percent > 0 ? '+' : ''}${row.percent}%`}</small>{/if}
+        {#each history as row}<button class="history-row" disabled={row.isFuture} aria-label={`${monthLabel(row.month)}: ${row.isFuture ? $t('budgets.compare_future') : $display.money(row.actual)}`} onclick={() => onactivity(row.month, row.end)}>
+          <span>{monthLabel(row.month)}</span><span class="bar-track" aria-hidden="true"><span class="bar" style:width={`${row.actual / maximum * 100}%`}></span></span><strong>{row.isFuture ? '—' : $display.money(row.actual)}</strong>
+          <small>{row.isFuture ? $t('budgets.compare_future') : row.isCurrent ? $t('budgets.compare_until', { date: new Intl.DateTimeFormat(getIntlTag($preferences.locale), { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(row.end + 'T12:00:00Z')) }) : $t('budgets.compare_complete')}</small>{#if !row.isFuture}<small class="difference">{row.difference > 0 ? '+' : ''}{$display.money(row.difference)} · {row.percent === null ? $t('budgets.compare_no_baseline') : `${row.percent > 0 ? '+' : ''}${row.percent}%`}</small>{/if}
         </button>{/each}
       </div>
       {:else if !income}<form onsubmit={e => { e.preventDefault(); void save(); }}>

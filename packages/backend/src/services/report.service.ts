@@ -1,3 +1,4 @@
+import { historicalRate } from './fx.js';
 import { eq, and, gte, lte, sql } from 'drizzle-orm';
 import { getDb } from '../db/connection.js';
 import { transactions, categories, loans, accounts } from '../db/schema.js';
@@ -208,7 +209,7 @@ export class ReportService {
 
     // P4.11: convert to base by joining accounts and weighting by exchange_rate.
     const incomeResult = db
-      .select({ total: sql<number>`COALESCE(SUM(${transactions.amount} * ${accounts.exchangeRate}), 0)` })
+      .select({ total: sql<number>`COALESCE(SUM(${transactions.amount} * ${historicalRate}), 0)` })
       .from(transactions)
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
       .where(
@@ -222,7 +223,7 @@ export class ReportService {
       .get();
 
     const expenseResult = db
-      .select({ total: sql<number>`COALESCE(SUM(${transactions.amount} * ${accounts.exchangeRate}), 0)` })
+      .select({ total: sql<number>`COALESCE(SUM(${transactions.amount} * ${historicalRate}), 0)` })
       .from(transactions)
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
       .where(
@@ -295,7 +296,7 @@ export class ReportService {
       .select({
         period: sql<string>`strftime('%Y-%m', ${transactions.date})`,
         type: transactions.type,
-        total: sql<number>`COALESCE(SUM(${transactions.amount} * ${accounts.exchangeRate}), 0)`,
+        total: sql<number>`COALESCE(SUM(${transactions.amount} * ${historicalRate}), 0)`,
       })
       .from(transactions)
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
@@ -365,7 +366,7 @@ export class ReportService {
       .select({
         month: sql<string>`strftime('%Y-%m', ${transactions.date})`,
         type: transactions.type,
-        total: sql<number>`COALESCE(SUM(${transactions.amount} * ${accounts.exchangeRate}), 0)`,
+        total: sql<number>`COALESCE(SUM(${transactions.amount} * ${historicalRate}), 0)`,
       })
       .from(transactions)
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
@@ -586,7 +587,7 @@ export class ReportService {
     const rows = db
       .select({
         merchant: sql<string>`COALESCE(NULLIF(TRIM(${transactions.merchant}), ''), ${transactions.name})`,
-        total: sql<number>`COALESCE(SUM(${transactions.amount} * ${accounts.exchangeRate}), 0)`,
+        total: sql<number>`COALESCE(SUM(${transactions.amount} * ${historicalRate}), 0)`,
         count: sql<number>`COUNT(*)`,
       })
       .from(transactions)

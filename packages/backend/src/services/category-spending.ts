@@ -1,3 +1,4 @@
+import { historicalRate } from './fx.js';
 import { and, eq, gte, lte, sql } from 'drizzle-orm';
 import { getDb } from '../db/connection.js';
 import { accounts, categories, transactions, transactionSplits } from '../db/schema.js';
@@ -16,7 +17,7 @@ export function categorySpending(
     .select({
       categoryId: effectiveCategory,
       categoryName: categories.name,
-      total: sql<number>`COALESCE(SUM(COALESCE(${transactionSplits.amount}, ${transactions.amount}) * ${accounts.exchangeRate}), 0)`,
+      total: sql<number>`COALESCE(SUM(COALESCE(${transactionSplits.amount}, ${transactions.amount}) * ${historicalRate}), 0)`,
     })
     .from(transactions)
     .innerJoin(accounts, eq(accounts.id, transactions.accountId))

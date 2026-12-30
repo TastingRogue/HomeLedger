@@ -27,6 +27,8 @@ export interface Account {
   name: string;                          // máximo 50 caracteres, no vacío
   initialBalance: number;                // -999,999,999.99 a 999,999,999.99
   currentBalance: number;                // calculado: initialBalance + ingresos - gastos + transferencias recibidas - transferencias enviadas
+  rateMode?: 'custom' | 'general';
+  exchangeRate?: number;
   currency: string;                      // MXN por defecto
   type: AccountType;
   bank: string | null;                   // máximo 50 caracteres, opcional

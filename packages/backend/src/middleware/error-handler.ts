@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyError, FastifyRequest, FastifyReply } from 'fastify';
+import { FxError } from '../services/fx.js';
 import { ZodError } from 'zod';
 import { AuthError } from '../services/auth.service.js';
 
@@ -49,6 +50,9 @@ export function registerErrorHandler(app: FastifyInstance): void {
     }
 
     // Handle Zod validation errors
+    if (error instanceof FxError) {
+      return reply.status(409).send({ success: false, error: { code: error.code, message: error.message } });
+    }
     if (error instanceof ZodError) {
       return reply.status(422).send({
         success: false,

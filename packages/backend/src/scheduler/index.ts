@@ -1,3 +1,10 @@
+import { refreshDue } from '../services/exchange-sync.js';
+
+let rateTimer: ReturnType<typeof setInterval> | undefined;
+function updateRates() {
+  void refreshDue().catch(() => console.warn('[Scheduler] Exchange rate update failed'));
+}
+
 import { startAutoChargeJob, stopAutoChargeJob } from './auto-charge.job.js';
 import { startAlertEvaluationJob, stopAlertEvaluationJob } from './alert-evaluation.job.js';
 import { startBudgetResetJob, stopBudgetResetJob } from './budget-reset.job.js';
@@ -11,6 +18,9 @@ import { startNetWorthJob, stopNetWorthJob } from './networth.job.js';
 export function startScheduler(): void {
   console.log('[Scheduler] Iniciando jobs programados...');
 
+  updateRates();
+  rateTimer ??= setInterval(updateRates, 3600000);
+  rateTimer.unref();
   startAutoChargeJob();
   startAlertEvaluationJob();
   startBudgetResetJob();
@@ -27,6 +37,8 @@ export function startScheduler(): void {
 export function stopScheduler(): void {
   console.log('[Scheduler] Deteniendo jobs programados...');
 
+  clearInterval(rateTimer);
+  rateTimer = undefined;
   stopAutoChargeJob();
   stopAlertEvaluationJob();
   stopBudgetResetJob();

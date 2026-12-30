@@ -1,4 +1,8 @@
 <script lang="ts">
+  import CurrencyPicker from '#lib/components/CurrencyPicker.svelte';
+  import ExchangeRates from '#lib/components/ExchangeRates.svelte';
+  import { getIntlTag } from '#lib/i18n/registry.ts';
+  const currencyNames = $derived(new Intl.DisplayNames([getIntlTag($preferences.locale)], {type:'currency'}));
   import { page } from '$app/state';
   import { loadUserProfile } from '#lib/stores/user.ts';
   import { formatDateTime } from '#lib/utils/format.ts';
@@ -92,7 +96,10 @@
 
   // Active tab
   let activeTab = $state('perfil');
-  $effect(() => { if (page.url.searchParams.get('tab') === 'perfil') activeTab = 'perfil'; });
+  $effect(() => {
+    const tab = page.url.searchParams.get('tab');
+    if (tab === 'perfil' || tab === 'rates') activeTab = tab;
+  });
 
   // ─── Admin: user management (P1.10) ───
   let users = $state<AdminUser[]>([]);
@@ -219,6 +226,7 @@
       currencyMsg = $t('admin.saved');
       setTimeout(() => { currencyMsg = ''; }, 3000);
     } catch (e) {
+      currencyValue = $preferences.currency;
       currencyMsg = e instanceof ApiError ? e.message : $t('common.error');
     } finally { currencySaving = false; }
   }
@@ -659,6 +667,9 @@
       <button class="tab-item" class:active={activeTab === 'perfil'} onclick={() => activeTab = 'perfil'}>
         <Icon name="building" size={15} /> {$t('settings.profile')}
       </button>
+      <button class="tab-item" class:active={activeTab === 'rates'} onclick={() => activeTab = 'rates'}>
+        ⇄ {$t('fx.title')}
+      </button>
       <button class="tab-item" class:active={activeTab === 'seguridad'} onclick={() => activeTab = 'seguridad'}>
         <Icon name="settings" size={15} /> {$t('settings.security')}
       </button>
@@ -730,19 +741,10 @@
               <!-- Single-currency per install: only the admin can change it (here or in
                    the Registration tab, or via DISPLAY_CURRENCY); everyone else sees it read-only. -->
               {#if isAdmin && currencySupported.length > 0}
-                <select
-                  class="currency-select"
-                  bind:value={currencyValue}
-                  onchange={saveCurrency}
-                  disabled={currencySaving}
-                  aria-label={$t('settings.currency')}
-                >
-                  {#each currencySupported as c (c)}
-                    <option value={c}>{currencyConfig[c as SupportedCurrency]?.symbol ?? ''} — {currencyConfig[c as SupportedCurrency]?.name ?? c}</option>
-                  {/each}
-                </select>
+                <div class="currency-select"><CurrencyPicker label={$t('settings.currency')} value={currencyValue} options={currencySupported}
+                  disabled={currencySaving} onchange={code=>{currencyValue=code; void saveCurrency();}} /></div>
               {:else}
-                <span class="pref-value">{currencyConfig[$preferences.currency]?.symbol} — {currencyConfig[$preferences.currency]?.name}</span>
+                <span class="pref-value">{currencyConfig[$preferences.currency]?.symbol} — {$preferences.currency} · {currencyNames.of($preferences.currency)}</span>
               {/if}
             </div>
             <div class="pref-row">
@@ -782,6 +784,8 @@
             <a href="https://github.com/TastingRogue/HomeLedger/issues/new/choose" target="_blank" rel="noreferrer">{$t('guide.issue')}</a>
           </div>
         </div>
+      {:else if activeTab === 'rates'}
+        <ExchangeRates />
       {:else if activeTab === 'seguridad'}
         <div class="card">
           <h3 class="card-title">{$t('settings.password_title')}</h3>
@@ -1095,11 +1099,8 @@
               <span class="pref-label">{$t('settings.currency')}</span>
               <span class="pref-desc">{$t('admin.currency_desc')}</span>
             </div>
-            <select bind:value={currencyValue} class="currency-select">
-              {#each currencySupported as c}
-                <option value={c}>{currencyConfig[c as SupportedCurrency]?.symbol ?? ''} — {c}</option>
-              {/each}
-            </select>
+            <div class="currency-select"><CurrencyPicker label={$t('settings.currency')} value={currencyValue} options={currencySupported}
+                  disabled={currencySaving} onchange={code=>{currencyValue=code;}} /></div>
           </div>
           <div class="card-footer">
             {#if currencyMsg}<span class="msg success">{currencyMsg}</span>{/if}

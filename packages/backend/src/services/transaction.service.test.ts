@@ -38,7 +38,7 @@ describe('TransactionService', () => {
       );
       CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users(email);
 
-      CREATE TABLE IF NOT EXISTS accounts (
+      CREATE TABLE IF NOT EXISTS accounts (rate_mode TEXT NOT NULL DEFAULT 'custom',
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         name TEXT NOT NULL,
@@ -77,7 +77,7 @@ describe('TransactionService', () => {
         created_at TEXT NOT NULL
       );
 
-      CREATE TABLE IF NOT EXISTS transactions (
+      CREATE TABLE IF NOT EXISTS transactions (fx_rate REAL, fx_source TEXT,
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
@@ -218,6 +218,7 @@ describe('TransactionService', () => {
   // =========================================
 
   it('keeps totals and search independent of page size and account status', () => {
+    getSqlite().prepare("UPDATE accounts SET currency='EUR', exchange_rate=0.835 WHERE id=?").run(testAccountId);
     for (let i = 0; i < 23; i++) {
       TransactionService.create(testUserId, {
         name: i === 0 ? 'Café 10%' : 'Order', merchant: 'Café Central',
@@ -227,7 +228,7 @@ describe('TransactionService', () => {
     }
     const db = getSqlite();
     db.prepare("UPDATE transactions SET notes='Tea' WHERE account_id=?").run(testAccountId);
-    db.prepare("UPDATE accounts SET currency='EUR', exchange_rate=0.835 WHERE id=?").run(testAccountId);
+
     const filters = { search: 'CAFE', summary: true, startDate: '2026-12-01', endDate: '2026-12-31',
       accountId: testAccountId, categoryId: testCategoryId, type: TransactionType.Ingreso };
     const before = TransactionService.list(testUserId, filters);

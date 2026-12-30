@@ -7,6 +7,7 @@ import { formatDateShort } from '#lib/utils/format.ts';
 import TransactionsPage from './+page.svelte';
 
 const state = vi.hoisted(() => ({ composed: false, deleted: false, failDelete: false, includeIncome: false }));
+const apiPost = vi.hoisted(() => vi.fn(async () => ({id:9})));
 const apiDelete = vi.hoisted(() => vi.fn());
 vi.mock('$app/env', () => ({ browser: true }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
@@ -19,6 +20,8 @@ vi.mock('#lib/api/client.ts', async importOriginal => {
   const original = await importOriginal<typeof import('#lib/api/client.ts')>();
   return {
     ...original,
+    apiPost,
+    apiPut: vi.fn(),
     apiDelete,
     apiGet: vi.fn(async (url: string) => {
       if (url === '/accounts') return [{ id: 1, name: 'Test account' }];
@@ -49,6 +52,23 @@ describe('transactions UI', () => {
       if (state.failDelete) throw new Error('Offline');
       state.deleted = true;
     });
+  });
+
+  it('submits the selected local day and time without converting to UTC', async () => {
+    state.composed = false;
+    const { container } = render(TransactionsPage);
+    await screen.findByText('Deletion regression fixture');
+    await fireEvent.click(container.querySelector('.btn-new') as HTMLButtonElement);
+    for (const [id,value] of Object.entries({name:'Late income',account:'1',cat:'1',amount:'2000'})) {
+      const input = container.querySelector('#fm-'+id) as HTMLInputElement;
+      if (input.tagName === 'SELECT') await fireEvent.change(input,{target:{value}});
+      else await fireEvent.input(input,{target:{value}});
+    }
+    await fireEvent.click(container.querySelector('form .dp-trigger') as HTMLButtonElement);
+    await fireEvent.change(container.querySelector('input[type=time]') as HTMLInputElement,{target:{value:'23:51'}});
+    await fireEvent.submit(container.querySelector('#fm-name')?.closest('form') as HTMLFormElement);
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/transactions',
+      expect.objectContaining({date:expect.stringMatching(/T23:51:00$/)})));
   });
 
   it.each([false, true])('loads the entire month, then searches across dates and types (composed=%s)', async composed => {

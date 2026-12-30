@@ -1,3 +1,4 @@
+import { FxError, snapshotRate } from './fx.js';
 import { eq, and, gte, lte } from 'drizzle-orm';
 import { getDb, getSqlite } from '../db/connection.js';
 import { subscriptions, transactions, accounts, categories } from '../db/schema.js';
@@ -167,6 +168,7 @@ export class SubscriptionService {
           db.insert(transactions)
             .values({
               userId,
+              ...snapshotRate(userId, result.accountId, currentDate),
               accountId: result.accountId,
               categoryId: result.categoryId,
               name: result.name,
@@ -435,10 +437,19 @@ export class SubscriptionService {
 
         // Loop: create a transaction for each missed cycle until nextPaymentDate is in the future
         while (nextDate <= todayStr) {
+          let valuation;
+          try {
+            valuation = snapshotRate(sub.userId, sub.accountId, nextDate);
+          } catch (error) {
+            // Keep this payment due for retry without blocking other users.
+            if (error instanceof FxError && error.code === 'FX_MISSING') break;
+            throw error;
+          }
           // Create a category-appropriate transaction for this due date (Req 4.7 — regardless of balance)
           db.insert(transactions)
             .values({
               userId: sub.userId,
+              ...valuation,
               accountId: sub.accountId,
               categoryId: sub.categoryId,
               name: sub.name,

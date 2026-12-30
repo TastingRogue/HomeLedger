@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { display } from '#lib/stores/displayCurrency.ts';
+  import DisplayCurrency from '#lib/components/DisplayCurrency.svelte';
   import { exposeViewActions } from '#lib/themes/view-actions.ts';
   import { onMount } from 'svelte';
   import {
@@ -9,7 +11,7 @@
     type NetWorthSnapshot, type NetWorthRange
   } from '#lib/api/networth.ts';
   import { ApiError } from '#lib/api/client.ts';
-  import { formatCurrency, formatDateShort } from '#lib/utils/format.ts';
+  import { formatDateShort } from '#lib/utils/format.ts';
   import { t } from '#lib/i18n/index.ts';
   import { modalPanel, scrim } from '#lib/motion/index.ts';
 
@@ -134,6 +136,7 @@
       <p class="page-subtitle">{$t('networth.subtitle')}</p>
     </div>
   </header>
+  <DisplayCurrency />
 
   {#if error}<div class="error" role="alert">{error}</div>{/if}
 
@@ -144,16 +147,16 @@
     <div class="summary-row">
       <div class="summary-card">
         <span class="sc-label">{$t('networth.total_assets')}</span>
-        <span class="sc-value positive">{formatCurrency(data.totalAssets)}</span>
-        <span class="sc-hint">{$t('networth.account_balances')}: {formatCurrency(data.accountBalances)} · {$t('networth.asset_values')}: {formatCurrency(data.assetValues)}</span>
+        <span class="sc-value positive">{$display.money(data.totalAssets)}</span>
+        <span class="sc-hint">{$t('networth.account_balances')}: {$display.money(data.accountBalances)} · {$t('networth.asset_values')}: {$display.money(data.assetValues)}</span>
       </div>
       <div class="summary-card">
         <span class="sc-label">{$t('networth.total_liabilities')}</span>
-        <span class="sc-value negative">{formatCurrency(data.totalLiabilities)}</span>
+        <span class="sc-value negative">{$display.money(data.totalLiabilities)}</span>
       </div>
       <div class="summary-card highlight">
         <span class="sc-label">{$t('networth.net_worth')}</span>
-        <span class="sc-value" class:positive={data.netWorth >= 0} class:negative={data.netWorth < 0}>{formatCurrency(data.netWorth)}</span>
+        <span class="sc-value" class:positive={data.netWorth >= 0} class:negative={data.netWorth < 0}>{$display.money(data.netWorth)}</span>
       </div>
     </div>
 
@@ -174,9 +177,9 @@
           <polyline points={chart.points} fill="none" stroke="var(--accent-purple)" stroke-width="1.2" vector-effect="non-scaling-stroke" />
         </svg>
         <div class="history-legend">
-          <span>{formatDateShort(history[0]!.date)}: {formatCurrency(chart.first)}</span>
+          <span>{formatDateShort(history[0]!.date)}: {$display.money(chart.first)}</span>
           <span class:positive={chart.last >= chart.first} class:negative={chart.last < chart.first}>
-            {formatDateShort(history[history.length - 1]!.date)}: {formatCurrency(chart.last)}
+            {formatDateShort(history[history.length - 1]!.date)}: {$display.money(chart.last)}
           </span>
         </div>
       {:else}
@@ -201,7 +204,7 @@
                   <span class="item-name">{a.name}</span>
                   <span class="item-type">{a.type}{a.notes ? ` · ${a.notes}` : ''}</span>
                 </div>
-                <span class="item-amount positive">{formatCurrency(a.value)}</span>
+                <span class="item-amount positive">{$display.money(a.value)}</span>
                 <div class="item-actions">
                   <button class="btn-icon" onclick={() => openEditAsset(a)} aria-label={$t('common.edit')}>✎</button>
                   <button class="btn-icon danger" onclick={() => removeAsset(a)} aria-label={$t('common.delete')}>✕</button>
@@ -228,7 +231,7 @@
                   <span class="item-name">{l.name}</span>
                   <span class="item-type">{l.type}{l.notes ? ` · ${l.notes}` : ''}</span>
                 </div>
-                <span class="item-amount negative">{formatCurrency(l.balance)}</span>
+                <span class="item-amount negative">{$display.money(l.balance)}</span>
                 <div class="item-actions">
                   <button class="btn-icon" onclick={() => openEditLiability(l)} aria-label={$t('common.edit')}>✎</button>
                   <button class="btn-icon danger" onclick={() => removeLiability(l)} aria-label={$t('common.delete')}>✕</button>
@@ -249,7 +252,7 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="modal" role="dialog" aria-modal="true" tabindex="-1" onclick={(e) => e.stopPropagation()} transition:modalPanel>
       <header class="modal-head">
-        <h2>{modalKind === 'asset' ? (isEditing ? $t('networth.edit_asset') : $t('networth.new_asset')) : (isEditing ? $t('networth.edit_liability') : $t('networth.new_liability'))}</h2>
+        <h2>{modalKind === 'asset' ? (isEditing ? $t('networth.edit_asset') : $t('networth.new_asset')) : (isEditing ? $t('networth.edit_liability') : $t('networth.new_liability'))}{#if $display.active} · {$display.base}{/if}</h2>
         <button class="close" onclick={closeModal}>×</button>
       </header>
       {#if formError}<div class="error">{formError}</div>{/if}

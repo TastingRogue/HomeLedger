@@ -22,6 +22,7 @@ export const createAccountSchema = z
       .max(999999999.99, 'El balance inicial no puede exceder 999,999,999.99')
       .refine(hasAtMostTwoDecimals, { message: twoDecimalMsg }),
 
+    rateMode: z.enum(['general', 'custom']).optional(),
     currency: z
       .string()
       .optional(),
@@ -120,6 +121,7 @@ export const updateAccountSchema = z
       .refine(hasAtMostTwoDecimals, { message: twoDecimalMsg })
       .optional(),
 
+    rateMode: z.enum(['general', 'custom']).optional(),
     currency: z
       .string()
       .optional(),

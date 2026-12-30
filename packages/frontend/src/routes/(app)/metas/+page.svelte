@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { display } from '#lib/stores/displayCurrency.ts';
+  import DisplayCurrency from '#lib/components/DisplayCurrency.svelte';
   import { listAccounts, listInactiveAccounts, type AccountData } from '#lib/api/accounts.ts';
   import type { TrackingMode } from '#lib/api/goals.ts';
   let trackingMode = $state<TrackingMode>('manual');
@@ -285,6 +287,7 @@
     </div>
     <button class="btn btn-primary" onclick={openCreateForm}>{$t('goals.new')}</button>
   </header>
+  <DisplayCurrency />
 
   {#if loading}
     <div class="state-msg"><p>{$t('goals.loading')}</p></div>
@@ -321,9 +324,9 @@
             {#if goal.trackingMode === 'monthly_expenses'} · {$t('goals.' + goal.trackingState)} · {goal.period}{/if}
           </div>
           <div class="goal-amounts">
-            {#if goal.trackingMode === 'monthly_expenses'}<span>{$t('goals.spent_month')}: </span>{/if}<span class="amount-saved">{formatCurrency(goal.savedAmount)}</span>
+            {#if goal.trackingMode === 'monthly_expenses'}<span>{$t('goals.spent_month')}: </span>{/if}<span class="amount-saved">{$display.money(goal.savedAmount)}</span>
             <span class="amount-sep">/</span>
-            <span class="amount-target">{formatCurrency(goal.targetAmount)}</span>
+            <span class="amount-target">{$display.money(goal.targetAmount)}</span>
             {#if goal.deadline}
               <span class="goal-deadline">· {formatDateShort(goal.deadline)}</span>
             {/if}
@@ -338,7 +341,7 @@
                 {:else if f.onTrackForDeadline === false}
                   <span class="fc-badge fc-late">{$t('goals.forecast_behind')}</span>
                 {/if}
-                {#if f.estimated}<span class="fc-hint">{$t('goals.forecast_estimated', { amount: formatCurrency(f.monthlyContribution) })}</span>{/if}
+                {#if f.estimated}<span class="fc-hint">{$t('goals.forecast_estimated', { amount: $display.money(f.monthlyContribution) })}</span>{/if}
               {:else}
                 <span class="fc-hint">{$t('goals.forecast_no_rate')}</span>
               {/if}
@@ -368,7 +371,7 @@
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div class="modal" onclick={(e) => e.stopPropagation()} role="document" transition:modalPanel>
       <header class="modal-header">
-        <h2>{editingGoal ? $t('goals.edit_title') : $t('goals.new_title')}</h2>
+        <h2>{editingGoal ? $t('goals.edit_title') : $t('goals.new_title')}{#if $display.active} · {$display.base}{/if}</h2>
         <button class="close-btn" onclick={closeForm} aria-label={$t('common.close')}>&times;</button>
       </header>
 
@@ -439,7 +442,7 @@
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div class="modal modal-sm" onclick={(e) => e.stopPropagation()} role="document" transition:modalPanel>
       <header class="modal-header">
-        <h2>{$t('goals.fund_title')}</h2>
+        <h2>{$t('goals.fund_title')}{#if $display.active} · {$display.base}{/if}</h2>
         <button class="close-btn" onclick={closeFundModal} aria-label={$t('common.close')}>&times;</button>
       </header>
 
@@ -477,7 +480,7 @@
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div class="modal modal-sm" onclick={(e) => e.stopPropagation()} role="document" transition:modalPanel>
       <header class="modal-header">
-        <h2>{$t('goals.withdraw_title')}</h2>
+        <h2>{$t('goals.withdraw_title')}{#if $display.active} · {$display.base}{/if}</h2>
         <button class="close-btn" onclick={closeWithdrawModal} aria-label={$t('common.close')}>&times;</button>
       </header>
 

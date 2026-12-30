@@ -82,7 +82,7 @@ export class GoalService {
     } else if (mode === 'monthly_expenses') {
       const today = new Intl.DateTimeFormat('en-CA', { timeZone: getTimezone(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
       period = today.slice(0, 7);
-      const row = getSqlite().prepare(`SELECT COALESCE(SUM(t.amount * a.exchange_rate), 0) AS amount FROM transactions t JOIN accounts a ON a.id = t.account_id AND a.user_id = t.user_id WHERE t.user_id = ? AND t.type = 'Gasto' AND t.status = 'posted' AND substr(t.date, 1, 10) BETWEEN ? AND ?`).get(goal.userId, `${period}-01`, today) as { amount: number };
+      const row = getSqlite().prepare(`SELECT COALESCE(SUM(t.amount * COALESCE(t.fx_rate,a.exchange_rate)), 0) AS amount FROM transactions t JOIN accounts a ON a.id = t.account_id AND a.user_id = t.user_id WHERE t.user_id = ? AND t.type = 'Gasto' AND t.status = 'posted' AND substr(t.date, 1, 10) BETWEEN ? AND ?`).get(goal.userId, `${period}-01`, today) as { amount: number };
       amount = roundMoney(row.amount);
     }
     const status = mode === 'monthly_expenses' ? 'Activa' : amount >= goal.targetAmount ? 'Completada' : 'Activa';

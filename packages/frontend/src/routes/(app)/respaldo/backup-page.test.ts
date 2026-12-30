@@ -1,3 +1,5 @@
+import { get } from 'svelte/store';
+import { t } from '#lib/i18n/index.ts';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { ApiError } from '#lib/api/client.ts';
@@ -108,7 +110,7 @@ describe('backup page', () => {
     await waitFor(() => expect(importBackup).toHaveBeenCalledTimes(1));
     expect(importBackup.mock.calls[0][1]).toBe(true); // destructive replace flag
     await waitFor(() => expect(getBackupHistory).toHaveBeenCalled());
-    expect(await screen.findByRole('status')).toHaveTextContent(/importado/i);
+    expect(await screen.findByRole('status')).toHaveTextContent(get(t)('backup.import_success'));
   });
 
   it('cancelling the import closes the dialog without importing', async () => {

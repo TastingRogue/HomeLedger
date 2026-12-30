@@ -28,6 +28,7 @@ export interface AccountData {
   status: string;
   currency: string;
   // P4.11: rate to convert this account's currency to the instance/base currency.
+  rateMode?: 'general' | 'custom';
   exchangeRate: number;
   createdAt: string;
   updatedAt: string;
@@ -70,6 +71,7 @@ export interface CreateAccountPayload {
   name: string;
   initialBalance: number;
   currency?: string;
+  rateMode?: 'general' | 'custom';
   exchangeRate?: number;
   type: AccountType;
   bank?: string;
@@ -88,6 +90,7 @@ export interface UpdateAccountPayload {
   initialBalance?: number;
   type?: AccountType;
   currency?: string;
+  rateMode?: 'general' | 'custom';
   exchangeRate?: number;
   bank?: string;
   balanceLimit?: number | null;

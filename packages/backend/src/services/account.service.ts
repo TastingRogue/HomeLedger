@@ -1,3 +1,4 @@
+import { FxError, generalRate, rateValue } from './fx.js';
 import { eq, and, ne, desc, sql } from 'drizzle-orm';
 import { getDb } from '../db/connection.js';
 import { accounts, transactions, transfers, creditSubscriptions, subscriptions } from '../db/schema.js';
@@ -9,11 +10,6 @@ import { getInstanceCurrency, isSupportedCurrency } from '../config/currency.js'
  * Tipo de estado de salud crediticia.
  */
 export type CreditHealthStatus = 'saludable' | 'moderado' | 'crítico';
-
-/** Rounds an exchange rate to 6 decimals (enough precision for FX). */
-function roundRate(rate: number): number {
-  return Math.round(rate * 1e6) / 1e6;
-}
 
 /**
  * Error personalizado para operaciones de cuentas.
@@ -55,15 +51,13 @@ export class AccountService {
     return normalized;
   }
 
-  /**
-   * Resolves the exchange rate to base for an account (P4.11). A base-currency
-   * account is always rate 1; a foreign-currency account uses the provided rate
-   * (must be > 0) or falls back to 1 when none is given.
-   */
-  private static resolveExchangeRate(currency: string, requestedRate?: number | null): number {
-    if (currency === getInstanceCurrency()) return 1;
-    if (requestedRate != null && requestedRate > 0) return roundRate(requestedRate);
-    return 1;
+  private static valuation(user: number, currency: string, mode?: string, rate?: number) {
+    if (currency === getInstanceCurrency()) return {rateMode:'custom', exchangeRate:1};
+    if (mode === 'general' || (!mode && rate == null)) {
+      return {rateMode:'general', exchangeRate: generalRate(user, currency)};
+    }
+    if (!rate) throw new FxError('FX_MISSING');
+    return {rateMode:'custom', exchangeRate:rateValue.parse(rate)};
   }
 
   /**
@@ -104,7 +98,7 @@ export class AccountService {
         minimumPayment: input.minimumPayment ?? null,
         status: 'Activo',
         currency: resolvedCurrency,
-        exchangeRate: AccountService.resolveExchangeRate(resolvedCurrency, input.exchangeRate),
+        ...AccountService.valuation(userId, resolvedCurrency, input.rateMode, input.exchangeRate),
         createdAt: now,
         updatedAt: now,
       })
@@ -151,19 +145,12 @@ export class AccountService {
 
     const now = new Date().toISOString();
 
-    // P4.11: currency + exchangeRate move together. If either is provided,
-    // recompute the effective currency and its rate (base currency → rate 1).
-    let currencyUpdate: { currency: string; exchangeRate: number } | undefined;
-    if (input.currency !== undefined || input.exchangeRate !== undefined) {
-      const currency = input.currency !== undefined
-        ? AccountService.resolveCurrency(input.currency)
-        : existing.currency;
-      const rate = AccountService.resolveExchangeRate(
-        currency,
-        input.exchangeRate !== undefined ? input.exchangeRate : existing.exchangeRate,
-      );
-      currencyUpdate = { currency, exchangeRate: rate };
+    if (input.currency && AccountService.resolveCurrency(input.currency) !== existing.currency) {
+      throw new FxError('FX_LOCKED');
     }
+    const currencyUpdate = input.rateMode || input.exchangeRate !== undefined
+      ? AccountService.valuation(userId, existing.currency, input.rateMode, input.exchangeRate)
+      : undefined;
 
     const result = db
       .update(accounts)

@@ -1,3 +1,4 @@
+import { historicalRate, snapshotRate } from './fx.js';
 import { getTableColumns, sql, eq, and, desc, gte, lte, count, inArray } from 'drizzle-orm';
 import { getDb, getSqlite } from '../db/connection.js';
 import { transactions, transactionSplits, transactionTags, transactionAudit, accounts, categories, subcategories } from '../db/schema.js';
@@ -37,7 +38,7 @@ export class TransactionError extends Error {
  */
 const AUDITED_FIELDS = [
   'name', 'amount', 'type', 'date', 'categoryId', 'subcategoryId', 'accountId',
-  'notes', 'merchant', 'subtype', 'reconciled', 'status', 'externalId',
+  'notes', 'merchant', 'subtype', 'reconciled', 'status', 'externalId', 'fxRate', 'fxSource',
 ] as const;
 
 type TxRow = typeof transactions.$inferSelect;
@@ -139,6 +140,7 @@ export class TransactionService {
           amount: input.amount,
           type: input.type,
           date: input.date,
+          ...snapshotRate(userId, input.accountId, input.date, input.fxRate),
           // P4.1 richer fields (optional; sensible defaults preserve prior behavior)
           merchant: input.merchant ?? null,
           subtype: input.subtype ?? null,
@@ -281,6 +283,9 @@ export class TransactionService {
       const updated = db
         .update(transactions)
         .set({
+          ...((input.fxRate !== undefined || (input.accountId && input.accountId !== existing.accountId)
+            || (input.date && input.date.slice(0,10) !== existing.date.slice(0,10) && existing.fxSource === 'general'))
+            ? snapshotRate(userId, input.accountId ?? existing.accountId, input.date ?? existing.date, input.fxRate) : {}),
           ...(input.name !== undefined && { name: input.name }),
           ...(input.accountId !== undefined && { accountId: input.accountId }),
           ...(input.date !== undefined && { date: input.date }),
@@ -392,7 +397,7 @@ export class TransactionService {
     const month = sql<string>`substr(${transactions.date}, 1, 7)`;
     const monthlyTotals = filters.summary ? db
       .select({ month, type: transactions.type, count: count(),
-        amount: sql<number>`sum(${transactions.amount} * ${accounts.exchangeRate})` })
+        amount: sql<number>`sum(${transactions.amount} * ${historicalRate})` })
       .from(transactions)
       .innerJoin(accounts, eq(accounts.id, transactions.accountId))
       .where(whereClause)
@@ -408,7 +413,7 @@ export class TransactionService {
     // Get paginated results ordered by date desc
     const items = db
       .select({ ...getTableColumns(transactions), accountName: accounts.name,
-        accountCurrency: accounts.currency, accountExchangeRate: accounts.exchangeRate,
+        accountCurrency: accounts.currency, accountExchangeRate: historicalRate,
         categoryName: categories.name })
       .from(transactions)
       .innerJoin(accounts, eq(accounts.id, transactions.accountId))
@@ -566,6 +571,7 @@ export class TransactionService {
           amount: input.amount,
           type,
           date: cstDate,
+          ...snapshotRate(userId, input.accountId, cstDate),
           createdAt: nowIso,
           updatedAt: nowIso,
         })
@@ -721,7 +727,9 @@ export class TransactionService {
     // Attached tags (P4.1 Phase 2).
     const tags = TagService.listForTransaction(id);
 
-    return { ...transaction, splits, tags };
+    const owner = db.select({ currency: accounts.currency, rate: accounts.exchangeRate }).from(accounts)
+      .where(and(eq(accounts.id, transaction.accountId), eq(accounts.userId,userId))).get();
+    return { ...transaction, splits, tags, accountCurrency: owner?.currency, accountExchangeRate: transaction.fxRate ?? owner?.rate };
   }
 
   /**

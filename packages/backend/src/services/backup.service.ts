@@ -1,3 +1,5 @@
+import { generalRate, history, quoteSchema, saveQuote, rateValue } from './fx.js';
+import { getInstanceCurrency, isSupportedCurrency } from '../config/currency.js';
 import { eq, and } from 'drizzle-orm';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -66,6 +68,7 @@ export class BackupError extends Error {
  * Estructura de datos exportada en el respaldo.
  */
 export interface BackupData {
+  exchangeRates?: unknown[];
   accounts: unknown[];
   transactions: unknown[];
   transactionSplits: unknown[];
@@ -110,6 +113,7 @@ export interface BackupData {
  * Estructura completa del archivo de respaldo JSON.
  */
 export interface BackupFile {
+  baseCurrency?: string;
   version: string;
   exportedAt: string;
   userId: number;
@@ -186,6 +190,7 @@ export class BackupService {
       : [];
 
     const data: BackupData = {
+      exchangeRates: tableExists('exchange_rates') ? history(userId) : [],
       accounts: db.select().from(accounts).where(eq(accounts.userId, userId)).all(),
       transactions: db.select().from(transactions).where(eq(transactions.userId, userId)).all(),
       transactionSplits: db
@@ -292,6 +297,7 @@ export class BackupService {
 
     const backup = {
       version: APP_VERSION,
+      baseCurrency: getInstanceCurrency(),
       exportedAt: new Date().toISOString(),
       userId,
       data,
@@ -536,9 +542,17 @@ export class BackupService {
       }
 
       // Accounts (parents of transactions/transfers/subscriptions; drop id)
+      if (tableExists('exchange_rates')) {
+        sqlite.prepare('DELETE FROM exchange_rates WHERE user_id=?').run(userId);
+        sqlite.prepare('DELETE FROM exchange_sync WHERE user_id=?').run(userId);
+        for (const quote of backupData.exchangeRates ?? []) saveQuote(userId, quote, [], 'restore');
+      }
       for (const acc of backupData.accounts ?? []) {
         const rec = acc as Record<string, unknown>;
         const { id: _drop, ...rest } = rec;
+        if (rest.currency != null && !isSupportedCurrency(String(rest.currency))) throw new BackupError('Invalid currency', 'INVALID_DATA_FIELD');
+        if (rest.exchangeRate != null && !rateValue.safeParse(rest.exchangeRate).success) throw new BackupError('Invalid exchange rate', 'INVALID_DATA_FIELD');
+        if (rest.rateMode === 'general') rest.exchangeRate = generalRate(userId, String(rest.currency));
         const inserted = db.insert(accounts).values({
           ...(rest as typeof accounts.$inferInsert),
           userId,
@@ -569,6 +583,9 @@ export class BackupService {
         const prev = oldId(rec);
         if (prev != null) txMap.set(prev, inserted.id);
       }
+
+      sqlite.prepare(`UPDATE transactions SET fx_rate=(SELECT exchange_rate FROM accounts WHERE accounts.id=transactions.account_id),
+        fx_source='migrated' WHERE user_id=? AND fx_rate IS NULL`).run(userId);
 
       // Transaction splits (transactionId, categoryId remapped)
       for (const split of backupData.transactionSplits ?? []) {
@@ -994,7 +1011,7 @@ export class BackupService {
     // Validate that data contains expected arrays (optional, but must be arrays if present)
     const data = obj['data'] as Record<string, unknown>;
     const expectedArrayFields = [
-      'accounts', 'transactions', 'transactionSplits', 'tags', 'transactionTags', 'transactionAudit', 'transfers',
+      'exchangeRates', 'accounts', 'transactions', 'transactionSplits', 'tags', 'transactionTags', 'transactionAudit', 'transfers',
       'subscriptions', 'goals', 'budgets', 'budgetCategories', 'budgetTags',
       'categories', 'subcategories', 'rules', 'alerts',
       'assets', 'liabilities', 'loans', 'loanPayments',
@@ -1011,6 +1028,18 @@ export class BackupService {
       }
     }
 
+    if (obj.baseCurrency && obj.baseCurrency !== getInstanceCurrency()) {
+      throw new BackupError('Different base currency', 'INVALID_DATA_FIELD');
+    }
+    for (const item of (data.exchangeRates as unknown[] | undefined) ?? []) {
+      const quote = quoteSchema.safeParse(item);
+      if (!quote.success || quote.data.base !== getInstanceCurrency() || quote.data.currency === quote.data.base) {
+        throw new BackupError('Invalid exchange rate', 'INVALID_DATA_FIELD');
+      }
+    }
+    for (const item of (data.transactions as {fxRate?: number}[] | undefined) ?? []) {
+      if (item?.fxRate != null && !rateValue.safeParse(item.fxRate).success) throw new BackupError('Invalid rate', 'INVALID_DATA_FIELD');
+    }
     for (const value of (data['customReports'] as unknown[] | undefined) ?? []) {
       const report = value as Record<string, unknown> | null;
       if (!report || typeof report.name !== 'string' || !report.name.trim() ||
@@ -1024,6 +1053,7 @@ export class BackupService {
       exportedAt: obj['exportedAt'] as string,
       userId: typeof obj['userId'] === 'number' ? obj['userId'] : 0,
       data: {
+        exchangeRates: Array.isArray(data['exchangeRates']) ? data['exchangeRates'] : [],
         accounts: Array.isArray(data['accounts']) ? data['accounts'] : [],
         transactions: Array.isArray(data['transactions']) ? data['transactions'] : [],
         transactionSplits: Array.isArray(data['transactionSplits']) ? data['transactionSplits'] : [],
@@ -1105,6 +1135,8 @@ export class BackupService {
     const sqlite = getSqlite();
     const tableExists = (name: string): boolean =>
       !!sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name = ?").get(name);
+    if (tableExists('transaction_audit')) currentCounts.transactionAudit = BackupService.countByUser('transaction_audit', userId);
+    if (tableExists('exchange_rates')) currentCounts.exchangeRates = BackupService.countByUser('exchange_rates', userId);
     if (tableExists('custom_reports')) currentCounts['customReports'] = BackupService.countByUser('custom_reports', userId);
     if (tableExists('attachments')) currentCounts['attachments'] = BackupService.countByUser('attachments', userId);
     if (tableExists('receipt_analyses')) currentCounts['receiptAnalyses'] = BackupService.countByUser('receipt_analyses', userId);

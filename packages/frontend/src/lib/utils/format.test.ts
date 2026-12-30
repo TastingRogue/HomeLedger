@@ -80,8 +80,18 @@ describe('formatCurrency', () => {
     expect(formatCurrency(42)).toBe('MX$42.00');
   });
 
+  it('displays all six new account currencies without mixing yen and yuan', () => {
+    expect(formatCurrency(100, 'JPY')).toBe('JP¥100');
+    expect(formatCurrency(100, 'KRW')).toBe('₩100');
+    expect(formatCurrency(100, 'CNY')).toBe('CN¥100.00');
+    expect(formatCurrency(100, 'PLN')).toBe('zł100.00');
+    expect(formatCurrency(100, 'TRY')).toBe('₺100.00');
+    expect(formatCurrency(100, 'RUB')).toBe('₽100.00');
+    expect(formatCurrency(100.25, 'JPY')).toBe('JP¥100.25');
+  });
+
   it('falls back to a generic $ for an unknown currency code', () => {
-    localStorage.setItem('sf_preferences', JSON.stringify({ currency: 'JPY' }));
+    localStorage.setItem('sf_preferences', JSON.stringify({ currency: 'ZZZ' }));
     expect(formatCurrency(100)).toBe('$100.00');
   });
 });

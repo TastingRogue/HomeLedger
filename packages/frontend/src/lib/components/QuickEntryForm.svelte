@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { apiGet, apiPost, ApiError } from '#lib/api/client.ts';
-  import { formatCurrency } from '#lib/utils/format.ts';
+  import { formatCurrency, nowDatetimeLocal } from '#lib/utils/format.ts';
   import { t } from '#lib/i18n/index.ts';
   import { enumLabel } from '#lib/i18n/labels.ts';
   import { preferences, currencyConfig } from '#lib/stores/preferences.ts';
@@ -43,6 +43,7 @@
   // --- Computed ---
   let sortedAccounts = $derived(sortByRecent(accounts, RECENT_ACCOUNTS_KEY));
   let sortedCategories = $derived(sortByRecent(categories, RECENT_CATEGORIES_KEY));
+  const nativeCode = $derived(accounts.find(a => a.id === selectedAccountId)?.currency ?? $preferences.currency);
   let selectedAccountName = $derived(accounts.find(a => a.id === selectedAccountId)?.name ?? '');
   let selectedCategoryName = $derived(categories.find(c => c.id === selectedCategoryId)?.name ?? '');
   let parsedAmount = $derived(parseFloat(amount) || 0);
@@ -176,7 +177,7 @@
           accountId: selectedAccountId!,
           categoryId: selectedCategoryId!,
           type: transactionType,
-          date: new Date().toISOString(),
+          date: nowDatetimeLocal() + ':00',
         };
         await apiPost('/transactions', payload);
       } else {
@@ -197,7 +198,7 @@
 
       // Show confirmation toast
       const displayName = String(transactionName ?? '').trim() || selectedCategoryName;
-      toastMessage = $t('quick.registered', { amount: formatCurrency(parsedAmount), name: displayName });
+      toastMessage = $t('quick.registered', { amount: formatCurrency(parsedAmount, nativeCode), name: displayName });
       showToast = true;
 
       // Reset form
@@ -311,7 +312,7 @@
         </div>
 
         <div class="amount-display">
-          <span class="amount-prefix">{currencyConfig[$preferences.currency]?.symbol ?? '$'}</span>
+          <span class="amount-prefix">{currencyConfig[nativeCode as keyof typeof currencyConfig]?.symbol ?? '$'}</span>
           <span class="amount-value">{amount || '0.00'}</span>
         </div>
         {#if errors.amount}
@@ -345,7 +346,7 @@
       <section class="qr-step" aria-label={$t('a11y.quick_step2')}>
         <div class="amount-summary">
           <span>{transactionType === 'Ingreso' ? `↑ ${$t('enum.tx.income')}` : `↓ ${$t('enum.tx.expense')}`}:</span>
-          <strong>{formatCurrency(parsedAmount)}</strong>
+          <strong>{formatCurrency(parsedAmount, nativeCode)}</strong>
         </div>
 
         <div class="selector-section">
@@ -402,7 +403,7 @@
         <div class="confirm-summary">
           <div class="confirm-row">
             <span class="confirm-label">{$t('common.amount')}</span>
-            <span class="confirm-value">{formatCurrency(parsedAmount)}</span>
+            <span class="confirm-value">{formatCurrency(parsedAmount, nativeCode)}</span>
           </div>
           <div class="confirm-row">
             <span class="confirm-label">{$t('common.account')}</span>

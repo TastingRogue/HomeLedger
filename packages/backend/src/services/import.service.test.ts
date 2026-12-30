@@ -34,7 +34,7 @@ describe('ImportService', () => {
       );
       CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users(email);
 
-      CREATE TABLE IF NOT EXISTS accounts (
+      CREATE TABLE IF NOT EXISTS accounts (rate_mode TEXT NOT NULL DEFAULT 'custom',
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         name TEXT NOT NULL,
@@ -66,7 +66,7 @@ describe('ImportService', () => {
         created_at TEXT NOT NULL
       );
 
-      CREATE TABLE IF NOT EXISTS transactions (
+      CREATE TABLE IF NOT EXISTS transactions (fx_rate REAL, fx_source TEXT,
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,

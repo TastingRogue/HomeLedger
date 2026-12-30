@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { display } from '#lib/stores/displayCurrency.ts';
+  import DisplayCurrency from '#lib/components/DisplayCurrency.svelte';
   import BudgetTracker from '#lib/components/BudgetTracker.svelte';
   import { localDateString } from '#lib/utils/format.ts';
   import { exposeViewActions } from '#lib/themes/view-actions.ts';
@@ -300,6 +302,7 @@
     </div>
     <button class="btn btn-primary" onclick={openCreateForm}>{$t('budgets.new')}</button>
   </header>
+  <DisplayCurrency />
 
   {#if loading}
     <div class="state-msg"><p>{$t('budgets.loading')}</p></div>
@@ -326,7 +329,7 @@
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div class="modal" onclick={(e) => e.stopPropagation()} role="document" transition:modalPanel>
       <header class="modal-header">
-        <h2>{editingBudget ? $t('budgets.edit_title') : $t('budgets.new_title')}</h2>
+        <h2>{editingBudget ? $t('budgets.edit_title') : $t('budgets.new_title')}{#if $display.active} · {$display.base}{/if}</h2>
         <button class="close-btn" onclick={closeForm} aria-label={$t('common.close')}>&times;</button>
       </header>
 
@@ -453,7 +456,7 @@
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div class="modal modal-sm" onclick={(e) => e.stopPropagation()} role="document" transition:modalPanel>
       <header class="modal-header">
-        <h2>{$t('budgets.delete_title')}</h2>
+        <h2>{$t('budgets.delete_title')}{#if $display.active} · {$display.base}{/if}</h2>
         <button class="close-btn" onclick={closeDeleteConfirm} aria-label={$t('common.close')}>&times;</button>
       </header>
 

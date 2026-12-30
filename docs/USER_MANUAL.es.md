@@ -143,9 +143,7 @@ Administra todas tus cuentas financieras en un solo lugar.
 1. Haz clic en **Nueva cuenta**.
 2. Completa: **nombre**, **tipo**, **banco** (opcional), **saldo inicial**.
 3. **Moneda y tipo de cambio** (opcional): si esta cuenta usa una moneda distinta
-   a la moneda base de la instalación, selecciónala e ingresa el tipo de cambio.
-   Las agregaciones (panel, reportes, patrimonio) convertirán con este tipo de
-   cambio; las vistas por cuenta se mantienen en la moneda nativa.
+   a la moneda base de la instalación, elige una tasa general o personalizada. Los importes individuales se muestran en la moneda de la cuenta.
 
 ### Campos de tarjeta de crédito (para cuentas de Crédito)
 
@@ -332,7 +330,7 @@ La vista mensual incluye **Mes anterior** y **Variación** junto a Real. El impo
 
 El mes en curso se compara hasta hoy, según la zona horaria del servidor. Los movimientos posteriores siguen en Real, pero no en la variación; se muestra **Hasta hoy** si los importes difieren. La referencia inicial es el mes anterior completo. **Mismos días del mes anterior** compara el mismo tramo, limitado al último día en meses más cortos. Los meses terminados se comparan completos. Los planes semanales o personalizados conservan sus fechas; la comparación calendario está en la vista mensual.
 
-Si el importe anterior es cero, se muestra **Sin importe anterior**, sin porcentaje infinito. Ingresos y gastos se mantienen separados. Se usan los tipos de cambio actuales de las cuentas: modificarlos también puede cambiar la comparación histórica, sin que eso signifique que el proveedor aumentó un cobro.
+Si el importe anterior es cero, se muestra **Sin importe anterior**, sin porcentaje infinito. Ingresos y gastos se mantienen separados. Cada movimiento conserva su tasa. Cambiar la tasa vigente no modifica la comparación histórica.
 
 En el historial de una categoría de gastos, abre **Avisos de aumento de gastos** y activa la vigilancia. Configura un porcentaje y una diferencia monetaria mínima en la moneda principal; deben cumplirse ambos y el importe anterior debe ser mayor que cero. El ejemplo permite revisar el umbral antes de guardar.
 
@@ -872,8 +870,22 @@ Controla quién puede crear una cuenta:
 
 ### Moneda de la instancia
 
-Cambia la moneda de visualización de la instalación (MXN, USD, EUR, GBP, COP,
-ARS, CLP, PEN, BRL). Afecta todos los montos y símbolos en toda la app.
+Elige la moneda base antes de registrar datos financieros (MXN, USD, EUR, GBP, COP,
+ARS, CLP, PEN, BRL, PLN, JPY, CNY, KRW, RUB, TRY). El idioma y la moneda son independientes. Al registrar datos financieros se bloquea la moneda base para proteger los importes.
+
+En **Configuración → Tipos de cambio**, activa la actualización diaria por moneda si lo deseas. Frankfurter recibe el par de monedas y ve la IP del servidor. La tasa manual tiene prioridad para la misma fecha. Una cotización posterior puede sustituirla. Si falla la consulta, se conserva la última tasa y se reintenta cada hora. Tras restaurar un JSON personal, vuelve a activar las consultas. En **Reportes**, la variación cambiaria compara el neto confirmado del mes hasta hoy con su valor a tasas actuales. Es una estimación y no genera movimientos.
+
+En **Tasas de mis cuentas**, compara la tasa vigente con los saldos que verás al guardar. Consultar una tasa en línea rellena el formulario. Confirma con **Guardar tasa** o descarta el cambio con **Cancelar**. El conversor tiene su propia pestaña y no guarda cambios.
+
+En el panel principal, reportes, presupuestos, metas y patrimonio, **Mostrar en** cambia los totales y las gráficas de esa pestaña. La conversión usa la última tasa guardada. Si falta, puedes consultar Frankfurter una vez o guardar una tasa en Configuración. El botón de retorno restaura la moneda base. Las cuentas y movimientos mantienen su moneda original. Los formularios de planificación usan la moneda base.
+
+El **Conversor de monedas** permite elegir origen, destino e importe. Calcula el cruce con las tasas guardadas. Puedes introducir una tasa temporal o consultar Frankfurter sin cambiar saldos ni activar actualizaciones.
+
+### Tipos de cambio
+
+Abre **Configuración → Tipos de cambio**. Elige la moneda, la fecha de vigencia y cuánto vale una unidad en la moneda base. Por ejemplo, si 100 € equivalen a 85 £, escribe 0,85 para EUR con base GBP. Revisa la vista previa y marca las cuentas existentes que quieras vincular. Guardar otra tasa para la misma fecha reemplaza esa cotización y conserva las transacciones registradas. Puedes añadir fechas anteriores. El historial es privado para cada usuario.
+
+Las cuentas nuevas usan la tasa general si está disponible. Para fijar una tasa bancaria propia, desmarca **Usar tasa general** en Cuentas. Cada movimiento utiliza la última cotización vigente en su fecha. Si falta, añade una o indica una tasa específica para ese movimiento. Los movimientos anteriores a la actualización conservan la tasa de su cuenta al migrar. Los saldos usan la última tasa. Las transferencias mantienen los importes enviados y recibidos.
 
 ---
 

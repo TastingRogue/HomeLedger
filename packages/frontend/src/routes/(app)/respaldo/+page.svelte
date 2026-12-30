@@ -44,7 +44,7 @@
   // Entities to surface in the preview table, in a sensible order. Anything in
   // the backup/current counts that isn't listed still shows via the union below.
   const PREVIEW_ORDER = [
-    'accounts', 'categories', 'subcategories', 'transactions', 'transactionSplits',
+    'accounts', 'exchangeRates', 'categories', 'subcategories', 'transactions', 'transactionSplits',
     'transfers', 'subscriptions', 'goals', 'budgets', 'budgetCategories', 'rules',
     'alerts', 'assets', 'liabilities', 'loans', 'loanPayments', 'networthSnapshots',
     'creditSubscriptions', 'attachments', 'receiptAnalyses', 'receiptItems',
@@ -176,8 +176,8 @@
     importing = true;
     importError = null;
     try {
-      const result = await importBackup(parsedBackup, true);
-      importSuccess = result.message || $t('backup.import_success');
+      await importBackup(parsedBackup, true);
+      importSuccess = $t('backup.import_success');
       showConfirmDialog = false;
       selectedFile = null;
       parsedBackup = null;
@@ -290,7 +290,7 @@
               <div class="preview-rows">
                 {#each previewRows as row (row.key)}
                   <div class="preview-row">
-                    <span class="preview-entity">{$t(`backup.entity.${row.key}`)}</span>
+                    <span class="preview-entity">{$t(row.key === 'transactionAudit' ? 'transactions.history' : `backup.entity.${row.key}`)}</span>
                     <span class="preview-nums">
                       <span class="preview-backup">{row.backup}</span>
                       <span class="preview-current" class:replaced={row.current > 0}>{row.current}</span>

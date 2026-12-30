@@ -1,3 +1,4 @@
+import { rateValue } from '../services/fx.js';
 import { z } from 'zod';
 import { TransactionType } from '@homeledger/shared';
 
@@ -17,6 +18,7 @@ function hasAtMostTwoDecimals(value: number): boolean {
  * Requisitos: 2.1, 2.7, 11.7
  */
 export const createTransactionSchema = z.object({
+  fxRate: rateValue.optional(),
   name: z
     .string({ error: 'El nombre es obligatorio' })
     .trim()
@@ -96,6 +98,7 @@ export const createTransactionSchema = z.object({
  * Schema de validación para actualización de transacciones.
  */
 export const updateTransactionSchema = z.object({
+  fxRate: rateValue.nullable().optional(),
   name: z
     .string()
     .trim()

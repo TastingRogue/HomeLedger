@@ -1,11 +1,13 @@
 <script lang="ts">
+  import { display } from '#lib/stores/displayCurrency.ts';
+  import DisplayCurrency from '#lib/components/DisplayCurrency.svelte';
   import { formatPercentage } from '#lib/utils/format.ts';
   import { getViewCharts } from '#lib/themes/view-actions.ts';
   import Icon from '#lib/components/Icon.svelte';
   const viewCharts = getViewCharts();
   import { onMount } from 'svelte';
   import { apiGet } from '#lib/api/client.ts';
-  import { formatCurrency } from '#lib/utils/format.ts';
+
   import BarChart from '#lib/components/BarChart.svelte';
   import DoughnutChart from '#lib/components/DoughnutChart.svelte';
   import LineChart from '#lib/components/LineChart.svelte';
@@ -28,6 +30,13 @@
   interface MerchantEntry { merchant: string; total: number; count: number; }
   interface MerchantReport { merchants: MerchantEntry[]; totalSpend: number; }
 
+  interface Impact {
+    base:string;
+    start:string;
+    end:string;
+    rows:{currency:string; booked:number; current:number; estimated:number}[];
+  }
+  let impact = $state<Impact | null>(null);
   let loading = $state(true);
   let dashboard = $state<DashboardData | null>(null);
   let trends = $state<TrendEntry[]>([]);
@@ -66,13 +75,15 @@
       const startD = new Date(); startD.setFullYear(startD.getFullYear() - 1);
       const start = startD.toISOString().slice(0, 10);
 
-      const [dashRes, trendsRes, debtRes, creditRes, merchRes] = await Promise.allSettled([
+      const [dashRes, trendsRes, debtRes, creditRes, merchRes, impactRes] = await Promise.allSettled([
         apiGet<DashboardData>('/reports/dashboard'),
         apiGet<{ entries: TrendEntry[] }>('/reports/trends', { months: 6 }),
         apiGet<DebtReport>('/reports/debt'),
         apiGet<CreditReport>('/reports/credit-utilization'),
         apiGet<MerchantReport>('/reports/merchant', { startDate: start, endDate: end, limit: 8 }),
+        apiGet<Impact>('/reports/exchange-impact'),
       ]);
+      if (impactRes.status === 'fulfilled') impact = impactRes.value;
       if (dashRes.status === 'fulfilled') dashboard = dashRes.value;
       if (trendsRes.status === 'fulfilled') {
         const raw = trendsRes.value as any;
@@ -96,6 +107,7 @@
       <p class="page-subtitle">{$t('reports.subtitle')}</p>
     </div>
   </header>
+  <DisplayCurrency />
 
   {#if loading}
     <div class="loading"><div class="spinner"></div></div>
@@ -104,15 +116,15 @@
     <div class="summary-row">
       <div class="summary-card">
         <span class="sc-label">{$t('reports.income')}</span>
-        <span class="sc-value green">{formatCurrency(income)}</span>
+        <span class="sc-value green">{$display.money(income)}</span>
       </div>
       <div class="summary-card">
         <span class="sc-label">{$t('reports.expenses')}</span>
-        <span class="sc-value red">{formatCurrency(expenses)}</span>
+        <span class="sc-value red">{$display.money(expenses)}</span>
       </div>
       <div class="summary-card">
         <span class="sc-label">{$t('reports.net_savings')}</span>
-        <span class="sc-value" class:green={savings >= 0} class:red={savings < 0}>{formatCurrency(savings)}</span>
+        <span class="sc-value" class:green={savings >= 0} class:red={savings < 0}>{$display.money(savings)}</span>
       </div>
       <div class="summary-card">
         <span class="sc-label">{$t('reports.savings_title')}</span>
@@ -120,7 +132,7 @@
       </div>
       <div class="summary-card">
         <span class="sc-label">{$t('reports.current_networth')}</span>
-        <span class="sc-value">{formatCurrency(dashboard?.consolidatedBalance ?? 0)}</span>
+        <span class="sc-value">{$display.money(dashboard?.consolidatedBalance ?? 0)}</span>
       </div>
     </div>
 
@@ -138,8 +150,8 @@
           <LineChart
             labels={trendLabels}
             datasets={[
-              { label: $t('reports.income'), data: trends.map(t => t.income), borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,0.08)', fill: true, tension: 0.3 },
-              { label: $t('reports.expenses'), data: trends.map(t => t.expenses), borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.08)', fill: true, tension: 0.3 },
+              { label: $t('reports.income'), data: trends.map(t => $display.convert(t.income)), borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,0.08)', fill: true, tension: 0.3 },
+              { label: $t('reports.expenses'), data: trends.map(t => $display.convert(t.expenses)), borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.08)', fill: true, tension: 0.3 },
             ]}
             height={240}
           />
@@ -156,10 +168,10 @@
           <div class="donut-area">
             <DoughnutChart
               labels={dashboard.categoryBreakdown.map(c => c.categoryName)}
-              data={dashboard.categoryBreakdown.map(c => c.total)}
+              data={dashboard.categoryBreakdown.map(c => $display.convert(c.total))}
               colors={catColors.slice(0, dashboard.categoryBreakdown.length)}
               height={180}
-              centerText={formatCurrency(dashboard.categoryBreakdown.reduce((s, c) => s + c.total, 0))}
+              centerText={$display.money(dashboard.categoryBreakdown.reduce((s, c) => s + c.total, 0))}
             />
           </div>
           <div class="cat-list">
@@ -168,7 +180,7 @@
                 <span class="cat-dot" style="background: {catColors[i % catColors.length]}"></span>
                 <span class="cat-name">{cat.categoryName}</span>
                 <span class="cat-pct">{formatPercentage(cat.percentage)}</span>
-                <span class="cat-amount">{formatCurrency(cat.total)}</span>
+                <span class="cat-amount">{$display.money(cat.total)}</span>
               </div>
             {/each}
           </div>
@@ -183,7 +195,7 @@
         <p class="card-desc">{$t('common.this_month')}</p>
         <BarChart
           labels={[$t('reports.income'), $t('reports.expenses'), $t('reports.net_savings')]}
-          datasets={[{ label: $t('reports.chart_amount'), data: [income, expenses, savings], backgroundColor: ['#22c55e', '#ef4444', savings >= 0 ? '#3b82f6' : '#f59e0b'], borderRadius: viewCharts ? 0 : 4 }]}
+          datasets={[{ label: $t('reports.chart_amount'), data: [income, expenses, savings].map($display.convert), backgroundColor: ['#22c55e', '#ef4444', savings >= 0 ? '#3b82f6' : '#f59e0b'], borderRadius: viewCharts ? 0 : 4 }]}
           height={200}
         />
       </div>
@@ -203,9 +215,9 @@
           </div>
         </div>
         <div class="savings-breakdown">
-          <div class="sb-item"><span class="sb-label">{$t('reports.income')}</span><span class="sb-value green">{formatCurrency(income)}</span></div>
-          <div class="sb-item"><span class="sb-label">{$t('reports.expenses')}</span><span class="sb-value red">{formatCurrency(expenses)}</span></div>
-          <div class="sb-item"><span class="sb-label">{$t('reports.net_savings')}</span><span class="sb-value">{formatCurrency(savings)}</span></div>
+          <div class="sb-item"><span class="sb-label">{$t('reports.income')}</span><span class="sb-value green">{$display.money(income)}</span></div>
+          <div class="sb-item"><span class="sb-label">{$t('reports.expenses')}</span><span class="sb-value red">{$display.money(expenses)}</span></div>
+          <div class="sb-item"><span class="sb-label">{$t('reports.net_savings')}</span><span class="sb-value">{$display.money(savings)}</span></div>
         </div>
       </div>
 
@@ -219,7 +231,7 @@
               <div class="rank-row merchant-row" style={`--merchant-width:${merchantMax > 0 ? m.total / merchantMax * 100 : 0}%`}>
                 <span class="rank-name">{m.merchant}</span>
                 <span class="rank-count">{m.count}×</span>
-                <span class="rank-amount">{formatCurrency(m.total)}</span>
+                <span class="rank-amount">{$display.money(m.total)}</span>
               </div>
             {/each}
           </div>
@@ -233,13 +245,13 @@
         <h3 class="card-title"><Icon name="credit-card" size={14}/> {$t('reports.debt_title')}</h3>
         <p class="card-desc">{$t('reports.debt_desc')}</p>
         {#if debt && debt.items.length > 0}
-          <div class="report-total"><span>{$t('reports.debt_total')}</span><strong class="red">{formatCurrency(debt.totalDebt)}</strong></div>
+          <div class="report-total"><span>{$t('reports.debt_total')}</span><strong class="red">{$display.money(debt.totalDebt)}</strong></div>
           <div class="rank-list">
             {#each debt.items as d}
               <div class="rank-row">
                 <span class="rank-name">{d.name} <span class="kind-tag">{d.kind === 'loan' ? $t('reports.debt_loan') : $t('reports.debt_credit')}</span></span>
                 <span class="rank-count">{d.apr != null ? `${d.apr}%` : '—'}</span>
-                <span class="rank-amount red">{formatCurrency(d.owed)}</span>
+                <span class="rank-amount red">{$display.money(d.owed)}</span>
               </div>
             {/each}
           </div>
@@ -259,7 +271,7 @@
               <div class="util-row">
                 <div class="util-head"><span class="rank-name">{c.name}</span><span class="rank-amount">{formatPercentage(c.utilization)}</span></div>
                 <div class="util-bar"><div class="util-fill" class:high={c.utilization >= 30} style="width:{Math.min(c.utilization, 100)}%"></div></div>
-                <span class="util-sub">{formatCurrency(c.owed)} / {formatCurrency(c.limit)}</span>
+                <span class="util-sub">{$display.money(c.owed)} / {$display.money(c.limit)}</span>
               </div>
             {/each}
           </div>
@@ -267,11 +279,25 @@
           <p class="empty">{$t('reports.credit_none')}</p>
         {/if}
       </div>
+      {#if impact?.rows?.length}
+        <div class="chart-card chart-wide fx-impact">
+          <h3 class="card-title"><Icon name="trending-up" size={14}/> {$t('fx.variation')}</h3>
+          <p class="card-desc">{$t('fx.explanation')}</p>
+          {#each impact.rows as row}
+            <div class="report-total">
+              <span>{row.currency} · {$display.money(row.booked)} → {$display.money(row.current)}</span>
+              <strong class:red={row.current < row.booked}>{row.current > row.booked ? '+' : ''}{$display.money(row.current - row.booked)}</strong>
+            </div>
+            {#if row.estimated}<p class="card-desc">{$t('fx.migrated')}</p>{/if}
+          {/each}
+        </div>
+      {/if}
     </div>
   {/if}
 </div>
 
 <style>
+  .fx-impact .report-total { flex-wrap:wrap; gap:.5rem; }
   .page { width: 100%; margin: 0; }
   .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.25rem; }
   .page-header h1 { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }

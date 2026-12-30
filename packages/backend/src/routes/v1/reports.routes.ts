@@ -1,3 +1,4 @@
+import { exchangeImpact } from '../../services/fx.js';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { ReportService } from '../../services/report.service.js';
 import { CustomReportService, CustomReportError } from '../../services/custom-report.service.js';
@@ -17,6 +18,9 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
    * Main dashboard data: consolidated balance, monthly summary,
    * category breakdown, account health, next subscriptions, active goals.
    */
+  app.get('/exchange-impact', async request => ({
+    success:true, data:exchangeImpact((request.user as TokenPayload).userId),
+  }));
   app.get('/dashboard', async (request: FastifyRequest, reply: FastifyReply) => {
     const user = request.user as TokenPayload;
     const data = await ReportService.getDashboard(user.userId);

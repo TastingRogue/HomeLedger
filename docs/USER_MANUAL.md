@@ -141,9 +141,7 @@ Manage all your financial accounts in one place.
 1. Click **New Account**.
 2. Fill in: **name**, **type**, **bank** (optional), **initial balance**.
 3. **Currency & exchange rate** (optional): if this account uses a different
-   currency than the install's base currency, select it and enter the exchange
-   rate. Aggregations (dashboard, reports, net worth) will convert using this
-   rate; per-account views stay in the native currency.
+   currency than the base, choose a shared or custom rate. Individual amounts remain in the account currency.
 
 ### Credit-Card Fields (for Crédito accounts)
 
@@ -301,7 +299,7 @@ The monthly overview includes **Previous month** and **Change** next to Actual. 
 
 The current month is compared through today in the server timezone, excluding later-dated entries from the variation. Those entries still appear in the existing monthly Actual total, with a separate **Through today** amount when needed. By default the baseline is the previous full month. Choose **Same days of previous month** for a matching elapsed-day comparison; shorter months are capped at their last day. Completed months default to full calendar months. **Choose a month** selects any baseline month; **Choose dates** accepts a range of up to one year, or a single day when both dates match. Transaction details use that same range. Future months show **Not started** rather than a misleading decrease. Individual weekly/custom plans retain their exact dates; switch to the monthly overview for calendar comparisons.
 
-A zero baseline shows **No prior amount**, never an infinite percentage. Income and expense categories remain separate. Totals use current account exchange rates, so currency-rate edits may also change historical comparisons; they do not imply a supplier changed its charge.
+A zero baseline shows **No prior amount**, never an infinite percentage. Income and expense categories remain separate. Each transaction uses its saved rate. Editing a current quote leaves historical comparisons unchanged.
 
 In an expense category's history, select the **Spending change alerts** tab to opt in. Set both a minimum percentage increase and a minimum monetary difference in the instance currency. Both must be met and the previous amount must be greater than zero. The example previews the threshold before saving.
 
@@ -840,8 +838,22 @@ Control who can create an account:
 
 ### Instance Currency
 
-Change the install's display currency (MXN, USD, EUR, GBP, COP, ARS, CLP, PEN, BRL).
-This affects all amounts and symbols app-wide.
+Choose the base currency before entering financial data (MXN, USD, EUR, GBP, COP, ARS, CLP, PEN, BRL, PLN, JPY, CNY, KRW, RUB, TRY).
+Language and currency are independent. To prevent relabeling balances, the base is locked once financial records exist.
+
+In **Settings → Exchange rates**, optionally enable daily updates per currency. Frankfurter receives the currency pair and sees the server IP. A manual rate wins for the same date. A later quote can replace it. If a lookup fails, the last rate is retained and retried hourly. Re-enable updates after a personal JSON restore. **Reports** compares net posted flows this month through today with their value at current rates. This estimate creates no transactions.
+
+Under **Account rates**, compare the current rate with the balances you would see after saving. **Get online rate** fills in a proposal. Select **Save rate** to apply it or **Cancel** to discard it. The separate converter tab never changes saved rates.
+
+On Dashboard, Reports, Budgets, Goals and Net worth, **Show in** changes the totals and charts in this browser tab. It uses the latest saved rate. If one is missing, request a one-time Frankfurter quote or add a rate in Settings. The return button restores the base currency. Accounts and transactions keep their original currency. Planning forms use the base currency.
+
+Use the **Currency converter** to select an amount and any two currencies. It uses saved cross rates. Enter a temporary rate or request a Frankfurter quote without changing balances or enabling daily updates.
+
+### Exchange rates
+
+Open **Settings → Exchange rates**. Choose a currency, an effective date and the value of one foreign unit in the base currency. For example, if €100 buys £85, enter 0.85 for EUR with a GBP base. Check the preview and select existing accounts to opt in. Saving the same date replaces its quote, without changing saved transactions. Earlier dates can be added separately. Each user has a private rate history.
+
+New accounts use the shared rate when available. For a separate bank rate, turn off **Use shared rate** in Accounts. Transactions use the latest applicable quote on or before their recorded date. If none exists, add a dated rate or enter a transaction override. Existing transactions migrated from earlier versions retain the account rate available at upgrade. Live balances use the latest rate. Cross-currency transfers retain the actual amounts sent and received.
 
 ---
 

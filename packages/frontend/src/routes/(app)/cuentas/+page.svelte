@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CurrencyPicker from '#lib/components/CurrencyPicker.svelte';
   import InactiveAccounts from '#lib/components/InactiveAccounts.svelte';
   import { accountSummary } from '#lib/utils/financial-data.ts';
   import { formatPercentage } from '#lib/utils/format.ts';
@@ -25,7 +26,7 @@
   import { getIntlTag } from '#lib/i18n/registry.ts';
   import { modalPanel, scrim } from '#lib/motion/index.ts';
   import Tooltip from '#lib/components/Tooltip.svelte';
-  import { preferences, SUPPORTED_CURRENCIES } from '#lib/stores/preferences.ts';
+  import { preferences } from '#lib/stores/preferences.ts';
 
   // The instance/base currency (from the preferences store, seeded from /config).
   const baseCurrency = $derived($preferences.currency);
@@ -46,6 +47,11 @@
   let formBalanceLimit = $state('');
   let formCreditLimit = $state('');
   // ── P4.11 multi-currency ──
+  import { loadRates, type Quote } from '#lib/api/rates.ts';
+  let quotes = $state<Quote[]>([]);
+  let useGeneral = $state(true);
+  const shared = $derived.by(() => quotes.find(q => q.currency === formCurrency)
+    ?? (editingAccount?.rateMode === 'general' ? {rate: editingAccount.exchangeRate} : undefined));
   let formCurrency = $state('');
   let formExchangeRate = $state('');
   // The exchange-rate field is only relevant when the account isn't in base currency.
@@ -210,6 +216,7 @@
     formBalanceLimit = '';
     formCreditLimit = '';
     formStatementDay = ''; formPaymentDueDay = ''; formApr = ''; formMinimumPayment = '';
+    useGeneral = true;
     formCurrency = baseCurrency;
     formExchangeRate = '';
     formError = '';
@@ -229,8 +236,9 @@
     formPaymentDueDay = account.paymentDueDay != null ? String(account.paymentDueDay) : '';
     formApr = account.apr != null ? String(account.apr) : '';
     formMinimumPayment = account.minimumPayment != null ? String(account.minimumPayment) : '';
+    useGeneral = account.rateMode === 'general';
     formCurrency = account.currency ?? baseCurrency;
-    formExchangeRate = account.exchangeRate != null && account.exchangeRate !== 1 ? String(account.exchangeRate) : '';
+    formExchangeRate = account.exchangeRate != null ? String(account.exchangeRate) : '';
     formError = '';
     validationErrors = {};
     showForm = true;
@@ -257,7 +265,7 @@
       if (!credit) errors.creditLimit = $t('accounts.credit_required');
       else if (isNaN(Number(credit)) || Number(credit) <= 0) errors.creditLimit = $t('accounts.credit_positive');
     }
-    if (formNeedsRate) {
+    if (formNeedsRate && !(useGeneral && shared)) {
       const rate = String(formExchangeRate ?? '').trim();
       if (!rate) errors.exchangeRate = $t('accounts.rate_required');
       else if (isNaN(Number(rate)) || Number(rate) <= 0) errors.exchangeRate = $t('accounts.rate_positive');
@@ -278,7 +286,9 @@
     if (String(formBank ?? '').trim()) payload.bank = String(formBank).trim();
     // P4.11: currency + exchange rate (rate only when not base currency).
     if (formCurrency) payload.currency = formCurrency;
-    if (formNeedsRate && String(formExchangeRate ?? '').trim() && !isNaN(Number(formExchangeRate))) {
+    if (formNeedsRate && useGeneral && shared) payload.rateMode = 'general';
+    else if (formNeedsRate && String(formExchangeRate ?? '').trim() && !isNaN(Number(formExchangeRate))) {
+      payload.rateMode = 'custom';
       payload.exchangeRate = Number(formExchangeRate);
     } else if (!formNeedsRate) {
       payload.exchangeRate = 1;
@@ -321,7 +331,10 @@
     }
   }
 
-  onMount(() => { loadAccounts(); });
+  onMount(() => {
+    loadAccounts();
+    loadRates().then(book => { quotes = book.rates; }).catch(() => { quotes = []; });
+  });
 
   exposeViewActions({'view.refresh':()=>loadAccounts(),'account-deactivate.edit':r=>{deactivateTarget=accounts.find(x=>x.id===r?.id)??null;},'accounts.create':()=>openCreateForm(), 'accounts.edit':async r=>{let row=accounts.find(x=>x.id===r?.id);if(!row){await loadAccounts();row=accounts.find(x=>x.id===r?.id);}if(!row)throw new Error('Unable to load this record. Refresh and try again.');openEditForm(row);}, 'account-detail.edit':async r=>{let row=accounts.find(x=>x.id===r?.id);if(!row){await loadAccounts();row=accounts.find(x=>x.id===r?.id);}if(!row)throw new Error('Unable to load this record. Refresh and try again.');void openAccountDetail(row);}});
 </script>
@@ -464,14 +477,18 @@
         <!-- P4.11: per-account currency + exchange rate to base -->
         <div class="field">
           <label for="f-currency" class="field-label-row">{$t('accounts.form_currency')} <Tooltip text={$t('accounts.currency_tooltip')} label={$t('accounts.form_currency')} /></label>
-          <select id="f-currency" bind:value={formCurrency}>
-            {#each SUPPORTED_CURRENCIES as c}<option value={c}>{c}{c === baseCurrency ? ` (${$t('accounts.currency_base')})` : ''}</option>{/each}
-          </select>
+          <CurrencyPicker id="f-currency" label={$t('accounts.form_currency')} value={formCurrency} base={baseCurrency}
+            disabled={!!editingAccount} onchange={code=>{ formCurrency=code; useGeneral=true; formExchangeRate=''; }} />
         </div>
         {#if formNeedsRate}
           <div class="field">
-            <label for="f-rate" class="field-label-row">{$t('accounts.form_exchange_rate', { currency: formCurrency, base: baseCurrency })} <Tooltip text={$t('accounts.exchange_rate_tooltip')} label={$t('accounts.form_exchange_rate_label')} /></label>
-            <input id="f-rate" type="number" step="0.000001" bind:value={formExchangeRate} placeholder={$t('accounts.form_exchange_rate_placeholder')} class:invalid={!!validationErrors.exchangeRate} />
+            {#if shared}
+              <label><input type="checkbox" bind:checked={useGeneral} /> {$t('fx.general')} · 1 {formCurrency} = {shared.rate} {baseCurrency}</label>
+            {/if}
+            {#if !shared || !useGeneral}
+            <label for="f-rate"  class="field-label-row">{$t('accounts.form_exchange_rate', { currency: formCurrency, base: baseCurrency })} <Tooltip text={$t('accounts.exchange_rate_tooltip')} label={$t('accounts.form_exchange_rate_label')} /></label>
+            <input id="f-rate" type="number" step="0.00000001" bind:value={formExchangeRate} placeholder={$t('accounts.form_exchange_rate_placeholder')} class:invalid={!!validationErrors.exchangeRate} />
+            {/if}
             {#if validationErrors.exchangeRate}<span class="field-error">{validationErrors.exchangeRate}</span>{/if}
           </div>
         {/if}

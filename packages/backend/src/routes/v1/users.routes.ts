@@ -1,3 +1,5 @@
+import { getSqlite } from '../../db/connection.js';
+import { FxError } from '../../services/fx.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { UserService, UserError } from '../../services/user.service.js';
 import { requireRole } from '../../middleware/auth.middleware.js';
@@ -63,6 +65,13 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
     const currency = request.body?.currency;
     if (!(SUPPORTED_CURRENCIES as readonly string[]).includes(currency ?? '')) {
       return reply.status(400).send({ success: false, error: { code: 'INVALID_CURRENCY', message: `currency debe ser una de: ${SUPPORTED_CURRENCIES.join(', ')}` } });
+    }
+    if (currency !== getInstanceCurrency()) {
+      const db = getSqlite();
+      for (const table of ['accounts', 'exchange_rates','exchange_sync', 'budgets', 'goals', 'assets', 'loans', 'liabilities']) {
+        if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table)
+          && db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).get()) throw new FxError('FX_LOCKED');
+      }
     }
     setInstanceCurrency(currency as SupportedCurrency);
     return reply.status(200).send({ success: true, data: { currency: getInstanceCurrency() } });

@@ -1,3 +1,6 @@
+import { configureSync, referenceRate, subscriptions, syncSchema } from '../../services/exchange-sync.js';
+import { history, saveQuote, today } from '../../services/fx.js';
+import { getInstanceCurrency } from '../../config/currency.js';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { AccountService, AccountError } from '../../services/account.service.js';
@@ -29,6 +32,29 @@ function handleAccountError(error: AccountError, reply: FastifyReply): FastifyRe
  * Requirements: 1.1, 1.3, 1.4, 1.5, 1.6, 1.7
  */
 export async function accountRoutes(app: FastifyInstance): Promise<void> {
+  app.get('/rates/preview', {config:{rateLimit:{max:30,timeWindow:'1 minute'}}}, async (request,reply) => {
+    const {currency,base} = syncSchema.omit({enabled:true}).parse(request.query);
+    if (currency === base) return {success:true,data:{rate:1,effective:today()}};
+    try {
+      return {success:true, data:await referenceRate(currency,base)};
+    } catch {
+      return reply.status(503).send({success:false,error:{code:'FX_UNAVAILABLE',message:'Rate unavailable'}});
+    }
+  });
+  app.put('/rates/sync', async request => {
+    const user = (request.user as TokenPayload).userId;
+    await configureSync(user, syncSchema.parse(request.body));
+    return { success:true, data:{ rates:history(user), sync:subscriptions(user) } };
+  });
+  app.get('/rates', async request => ({
+    success: true, data: { base: getInstanceCurrency(), today: today(), sync:subscriptions((request.user as TokenPayload).userId), rates: history((request.user as TokenPayload).userId) },
+  }));
+  app.put('/rates', async request => {
+    const user = (request.user as TokenPayload).userId;
+    const { adopt } = z.object({ adopt: z.array(z.number().int().positive()).max(1000).optional() }).parse(request.body);
+    saveQuote(user, request.body, adopt);
+    return { success: true, data: history(user) };
+  });
   app.patch<{ Params: { id: string } }>('/:id/reactivate', async (request, reply) => {
     const id = z.coerce.number().int().positive().parse(request.params.id);
     const body = z.object({ name: z.string().trim().min(1).max(100).optional() }).parse(request.body ?? {});

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { display } from '#lib/stores/displayCurrency.ts';
+  import DisplayCurrency from '#lib/components/DisplayCurrency.svelte';
   import { formatPercentage } from '#lib/utils/format.ts';
   import { listAlerts, type AlertData } from '#lib/api/alerts.ts';
   import { getAlertTitle, getAlertMessage } from '#lib/utils/alert-copy.ts';
@@ -12,7 +14,8 @@
   import CashFlowChart from '#lib/components/CashFlowChart.svelte';
   let showForecast = $state(true);
   let showPrevious = $state(false);
-  const chartMoney=(value:number)=>viewCharts?new Intl.NumberFormat(getIntlTag($preferences.locale),{style:'currency',currency:$preferences.currency,currencyDisplay:'narrowSymbol',minimumFractionDigits:0,maximumFractionDigits:2}).format(value):formatCurrency(value);
+  const axisMoney=(value:number)=>viewCharts?new Intl.NumberFormat(getIntlTag($preferences.locale),{style:'currency',currency:$display.code,currencyDisplay:'narrowSymbol',minimumFractionDigits:0,maximumFractionDigits:2}).format(value):formatCurrency(value,$display.code);
+  const chartMoney=(value:number)=>axisMoney($display.convert(value));
   import { onMount } from 'svelte';
   import { apiGet, apiPost, apiPut, apiDelete } from '#lib/api/client.ts';
   import { createTransfer } from '#lib/api/transfers.ts';
@@ -232,15 +235,15 @@
   let periodIncome = $derived(flow.totalIncome);
   let periodExpenses = $derived(flow.totalExpenses);
   const flowDatasets = $derived([
-    { label: $t('dashboard.income'), data: flow.income, borderColor: '#28bfa7' },
-    { label: $t('dashboard.expenses'), data: flow.expenses, borderColor: '#ff6068' },
+    { label: $t('dashboard.income'), data: flow.income.map(v=>v==null ? null : $display.convert(v)), borderColor: '#28bfa7' },
+    { label: $t('dashboard.expenses'), data: flow.expenses.map(v=>v==null ? null : $display.convert(v)), borderColor: '#ff6068' },
     ...(chartPeriod === 'month' && showForecast ? [
-      { label: `${$t('dashboard.income')} · ${$t('dashboard.forecast')}`, data: flow.forecastIncome, borderColor: '#28bfa7', borderDash: [3, 5] },
-      { label: `${$t('dashboard.expenses')} · ${$t('dashboard.forecast')}`, data: flow.forecastExpenses, borderColor: '#ff6068', borderDash: [3, 5] },
+      { label: `${$t('dashboard.income')} · ${$t('dashboard.forecast')}`, data: flow.forecastIncome.map(v=>v==null ? null : $display.convert(v)), borderColor: '#28bfa7', borderDash: [3, 5] },
+      { label: `${$t('dashboard.expenses')} · ${$t('dashboard.forecast')}`, data: flow.forecastExpenses.map(v=>v==null ? null : $display.convert(v)), borderColor: '#ff6068', borderDash: [3, 5] },
     ] : []),
     ...(chartPeriod === 'month' && showPrevious ? [
-      { label: `${$t('dashboard.income')} · ${$t('dashboard.previous_month')}`, data: flow.previousIncome, borderColor: '#28bfa780', borderDash: [8, 4] },
-      { label: `${$t('dashboard.expenses')} · ${$t('dashboard.previous_month')}`, data: flow.previousExpenses, borderColor: '#ff606880', borderDash: [8, 4] },
+      { label: `${$t('dashboard.income')} · ${$t('dashboard.previous_month')}`, data: flow.previousIncome.map(v=>v==null ? null : $display.convert(v)), borderColor: '#28bfa780', borderDash: [8, 4] },
+      { label: `${$t('dashboard.expenses')} · ${$t('dashboard.previous_month')}`, data: flow.previousExpenses.map(v=>v==null ? null : $display.convert(v)), borderColor: '#ff606880', borderDash: [8, 4] },
     ] : []),
   ]);
 
@@ -654,6 +657,7 @@
       <ThemeToggle />
     </div>
   </header>
+  <DisplayCurrency />
 
   {#if accountsReady && accounts.length === 0 && !hidden.includes('welcome')}
     <div class="guide card">
@@ -678,15 +682,15 @@
     <div class="summary-card" title={$t('dashboard.net_worth_tooltip')}>
       <div class="sc-content">
         <span class="sc-label">{$t('dashboard.net_worth')}</span>
-        <span class="sc-value">{formatCurrency(totalBalance)}</span>
-        <span class="sc-meta sc-positive">↑ {formatCurrency(Math.abs(savings))} ({totalBalance > 0 ? ((savings / totalBalance) * 100).toFixed(2) : '0'}%) {$t('dashboard.this_month')}</span>
+        <span class="sc-value">{$display.money(totalBalance)}</span>
+        <span class="sc-meta sc-positive">↑ {$display.money(Math.abs(savings))} ({totalBalance > 0 ? ((savings / totalBalance) * 100).toFixed(2) : '0'}%) {$t('dashboard.this_month')}</span>
       </div>
       <span class="sc-icon blue"><Icon name="bar-chart" size={20} /></span>
     </div>
     <div class="summary-card" title={$t('dashboard.available_tooltip')}>
       <div class="sc-content">
         <span class="sc-label">{$t('dashboard.available')}</span>
-        <span class="sc-value">{formatCurrency(balances.available)}</span>
+        <span class="sc-value">{$display.money(balances.available)}</span>
         <span class="sc-meta">{$t('dashboard.checking_savings')}</span>
       </div>
       <span class="sc-icon teal"><Icon name="wallet" size={20} /></span>
@@ -694,7 +698,7 @@
     <div class="summary-card" title={$t('dashboard.income_tooltip') + ' · ' + $t('dashboard.cumulative_actual')}>
       <div class="sc-content">
         <span class="sc-label">{$t('dashboard.income_month')}</span>
-        <span class="sc-value sc-green">{formatCurrency(totalIncome)}</span>
+        <span class="sc-value sc-green">{$display.money(totalIncome)}</span>
         <span class="sc-meta {incomeChange >= 0 ? 'sc-positive' : 'sc-negative'}">{incomeChange >= 0 ? '↑' : '↓'} {Math.abs(incomeChange)}% {$t('dashboard.vs_prev_month')}</span>
       </div>
       <span class="sc-icon green"><Icon name="trending-up" size={20} /></span>
@@ -702,7 +706,7 @@
     <div class="summary-card" title={$t('dashboard.expenses_tooltip') + ' · ' + $t('dashboard.cumulative_actual')}>
       <div class="sc-content">
         <span class="sc-label">{$t('dashboard.expenses_month')}</span>
-        <span class="sc-value sc-red">{formatCurrency(totalExpenses)}</span>
+        <span class="sc-value sc-red">{$display.money(totalExpenses)}</span>
         <span class="sc-meta {expenseChange <= 0 ? 'sc-positive' : 'sc-negative'}">{expenseChange >= 0 ? '↑' : '↓'} {Math.abs(expenseChange)}% {$t('dashboard.vs_prev_month')}</span>
       </div>
       <span class="sc-icon red"><Icon name="trending-down" size={20} /></span>
@@ -710,7 +714,7 @@
     <div class="summary-card" title={$t('dashboard.budget_tooltip')}>
       <div class="sc-content">
         <span class="sc-label">{$t('dashboard.budget_remaining')}</span>
-        <span class="sc-value">{formatCurrency(budgetRemaining)}</span>
+        <span class="sc-value">{$display.money(budgetRemaining)}</span>
         <span class="sc-meta">{budgetPct}% {$t('dashboard.of_budget')}</span>
       </div>
       <div class="pct-ring-circle">
@@ -811,7 +815,7 @@
             </div>
           {/if}
           <p class="flow-caption">{$t(chartPeriod === 'month' && showForecast ? 'dashboard.cumulative_hint' : 'dashboard.cumulative_actual')}</p>
-          <CashFlowChart labels={chartLabels} datasets={flowDatasets} height={viewCharts ? 185 : 200} formatValue={chartMoney} description={$t(chartPeriod === 'month' && showForecast ? 'dashboard.cumulative_hint' : 'dashboard.cumulative_actual')} />
+          {#key $display.code + String($display.active?.rate)}<CashFlowChart labels={chartLabels} datasets={flowDatasets} height={viewCharts ? 185 : 200} formatValue={axisMoney} description={$t(chartPeriod === 'month' && showForecast ? 'dashboard.cumulative_hint' : 'dashboard.cumulative_actual')} />{/key}
         </div>
 
         <!-- Gastos por categoría donut -->
@@ -825,7 +829,7 @@
               <div class="donut-chart-area">
                 <DoughnutChart themePalette={!viewCharts?.categoryColors}
                   labels={periodCatData.map(c => c.categoryName)}
-                  data={periodCatData.map(c => c.total)}
+                  data={periodCatData.map(c => $display.convert(c.total))}
                   colors={catColors.slice(0, periodCatData.length)}
                   height={viewCharts?180:160}
                   centerText={chartMoney(periodCatData.reduce((s, c) => s + c.total, 0))}
@@ -929,14 +933,14 @@
           </div>
           <div class="budget-list">
             {#if budgetOverview}
-              <div class="budget-overview-total"><strong>{$t('categories.all_categories')}</strong><span>{formatCurrency(budgetOverview.totalSpent)} / {formatCurrency(budgetAvailable)}</span></div>
+              <div class="budget-overview-total"><strong>{$t('categories.all_categories')}</strong><span>{$display.money(budgetOverview.totalSpent)} / {$display.money(budgetAvailable)}</span></div>
               {#each budgetCategories.slice(0, 4) as bc}
                 {@const catName = categories.find(c => c.id === bc.categoryId)?.name ?? '—'}
                 {@const pct = bc.allocated + bc.rollover > 0 ? (bc.spent / (bc.allocated + bc.rollover)) * 100 : bc.spent > 0 ? 100 : 0}
                 <div class="budget-item">
                   <div class="bi-top">
                     <span class="bi-name">{catName}</span>
-                    <span class="bi-values">{formatCurrency(bc.spent)} / {formatCurrency(bc.allocated + bc.rollover)}</span>
+                    <span class="bi-values">{$display.money(bc.spent)} / {$display.money(bc.allocated + bc.rollover)}</span>
                   </div>
                   <div class="bi-bar">
                     <div class="bi-bar-fill" style="width: {Math.min(100, Math.max(0, pct))}%; background: {pct > 90 ? 'var(--accent-red)' : pct > 70 ? 'var(--accent-orange)' : 'var(--accent-green)'}"></div>
@@ -971,8 +975,8 @@
                   <div class="gi-bar-fill" style="width: {goal.progress}%"></div>
                 </div>
                 <div class="gi-meta">
-                  <span>{$t(goal.trackingMode === 'monthly_expenses' ? 'goals.spent_month' : 'dashboard.saved')}: {formatCurrency(goal.savedAmount)}</span>
-                  <span>{$t('dashboard.remaining')}: {formatCurrency(Math.max(0, goal.targetAmount - goal.savedAmount))}</span>
+                  <span>{$t(goal.trackingMode === 'monthly_expenses' ? 'goals.spent_month' : 'dashboard.saved')}: {$display.money(goal.savedAmount)}</span>
+                  <span>{$t('dashboard.remaining')}: {$display.money(Math.max(0, goal.targetAmount - goal.savedAmount))}</span>
                 </div>
               </div>
             {:else}

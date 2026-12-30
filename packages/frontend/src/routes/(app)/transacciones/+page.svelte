@@ -126,9 +126,34 @@
   let formAccountId = $state('');
   let formCategoryId = $state('');
   let formSubcategoryId = $state('');
+  import { loadRates, rateOn, type Quote } from '#lib/api/rates.ts';
+  let quotes = $state<Quote[]>([]);
+  let override = $state<number | undefined>();
+  let overrideAccount = $state('');
+  const account = $derived(accounts.find(a => String(a.id) === formAccountId));
+  const foreign = $derived(account?.currency && account.currency !== $preferences.currency);
+  const effectiveRate = $derived.by(() => {
+    if (!account) return;
+    if (overrideAccount === formAccountId && override != null) return override;
+    if (!formDate) return;
+    const day = transactionDate().slice(0,10);
+    if (editingTransaction?.accountId === account.id && editingTransaction.fxSource !== 'manual' &&
+        (editingTransaction.fxSource !== 'general' || editingTransaction.date.slice(0,10) === day)) {
+      return editingTransaction.fxRate ?? editingTransaction.accountExchangeRate;
+    }
+    return account.rateMode === 'general' ? rateOn(quotes, account.currency, day) : account.exchangeRate;
+  });
   let formAmount = $state('');
   let formType = $state<'Ingreso' | 'Gasto'>('Gasto');
   let formDate = $state('');
+  // Reports and dated rates use the stored calendar day. Preserve the user's
+  // choice across midnight and keep the original timestamp on unrelated edits.
+  function transactionDate() {
+    if (editingTransaction && toDatetimeLocal(editingTransaction.date) === formDate) {
+      return editingTransaction.date;
+    }
+    return formDate.length === 16 ? formDate + ':00' : formDate;
+  }
   // ── P4.1 richer transaction model form fields ──
   let formMerchant = $state('');
   let formSubtype = $state('');           // '' = none | refund | reimbursement | adjustment
@@ -339,6 +364,7 @@
       return;
     }
     editingTransaction = null;
+    override = undefined; overrideAccount = '';
     formName = ''; formAccountId = accounts.length > 0 ? String(accounts[0].id) : '';
     formCategoryId = categories.length > 0 ? String(categories[0].id) : '';
     formSubcategoryId = '';
@@ -351,6 +377,8 @@
 
   function openEditForm(tx: Transaction) {
     editingTransaction = tx;
+    override = tx.fxSource === 'manual' ? tx.fxRate ?? undefined : undefined;
+    overrideAccount = String(tx.accountId);
     formName = tx.name; formAccountId = String(tx.accountId); formCategoryId = String(tx.categoryId);
     formSubcategoryId = tx.subcategoryId != null ? String(tx.subcategoryId) : '';
     formAmount = String(tx.amount); formType = tx.type as 'Ingreso' | 'Gasto'; formDate = toDatetimeLocal(tx.date);
@@ -413,13 +441,15 @@
     formSubmitting = true;
     try {
       const payload = {
+        fxRate: foreign && overrideAccount === formAccountId && override != null ? override
+          : editingTransaction?.fxSource === 'manual' ? null : undefined,
         name: String(formName ?? '').trim(),
         accountId: parseInt(formAccountId, 10),
         categoryId: parseInt(formCategoryId, 10),
         subcategoryId: formSubcategoryId ? parseInt(formSubcategoryId, 10) : null,
         amount: parseFloat(parseFloat(String(formAmount ?? '')).toFixed(2)),
         type: formType,
-        date: new Date(formDate).toISOString(),
+        date: transactionDate(),
         // P4.1 richer fields. Empty strings normalize to null / defaults.
         merchant: formMerchant.trim() || null,
         subtype: (formSubtype || null) as 'refund' | 'reimbursement' | 'adjustment' | null,
@@ -606,6 +636,9 @@
     }
   }
 
+  onMount(() => {
+    loadRates().then(book => { quotes = book.rates; }).catch(() => { quotes = []; });
+  });
   onMount(async () => { viewMode = readTransactionView(viewMode); await Promise.all([loadAccounts(), loadCategories()]); await loadTransactions();
     const id = Number(new URLSearchParams(window.location.search).get('transaction'));
     if (Number.isInteger(id) && id > 0) { try { openDetail(await apiGet<Transaction>(`/transactions/${id}`)); } catch(e) { error=e instanceof Error?e.message:$t('common.error'); } }
@@ -897,6 +930,14 @@
             <span class="prop-label">{$t('common.account')}</span>
             <span class="prop-value">{getAccountName(selectedTransaction.accountId)}</span>
           </div>
+          {#if selectedTransaction.fxRate && selectedTransaction.accountCurrency !== $preferences.currency}
+            <div class="prop-row">
+              <span>1 {selectedTransaction.accountCurrency} = {selectedTransaction.fxRate} {$preferences.currency}</span>
+              <strong>{formatCurrency(selectedTransaction.amount * selectedTransaction.fxRate)}</strong>
+            </div>
+            {#if selectedTransaction.fxSource === 'migrated'}<small>{$t('fx.migrated')}</small>{/if}
+          {/if}
+
           {#if selectedTransaction.merchant}
             <div class="detail-prop">
               <span class="prop-label">{$t('transactions.merchant')}</span>
@@ -1054,8 +1095,15 @@
         {/if}
         <div class="field-row">
           <div class="field">
-            <label for="fm-amount">{$t('transactions.form_amount')}</label>
+            <label for="fm-amount">{$t('transactions.form_amount')} {account?.currency ?? ''}</label>
             <input id="fm-amount" type="number" step="0.01" bind:value={formAmount} class:invalid={!!formErrors.amount} />
+            {#if foreign}
+              <label for="fx-rate">{$t('fx.override')} · {account?.currency} → {$preferences.currency}</label>
+              <input id="fx-rate" type="number" step="0.00000001" min="0.00000001"
+                placeholder={effectiveRate?.toString() ?? '—'} value={overrideAccount === formAccountId ? override : undefined}
+                oninput={e => { overrideAccount = formAccountId; override = e.currentTarget.valueAsNumber || undefined; }} />
+              <small>{effectiveRate ? formatCurrency(Number(formAmount || 0) * effectiveRate) : $t('fx.missing')}</small>
+            {/if}
           </div>
           <div class="field">
             <label for="fm-type">{$t('transactions.form_type')}</label>

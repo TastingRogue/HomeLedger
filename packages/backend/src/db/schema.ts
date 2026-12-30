@@ -103,6 +103,7 @@ export const accounts = sqliteTable('accounts', {
   currency: text('currency').notNull().default('MXN'),
   // P4.11 multi-currency: rate to convert this account's native amount into the
   // instance/base currency. 1 = same as base (default; single-currency no-op).
+  rateMode: text('rate_mode').notNull().default('custom'),
   exchangeRate: real('exchange_rate').notNull().default(1),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
@@ -150,6 +151,8 @@ export const subcategories = sqliteTable('subcategories', {
 // ============================================
 
 export const transactions = sqliteTable('transactions', {
+  fxRate: real('fx_rate'),
+  fxSource: text('fx_source'),
   id: integer('id').primaryKey({ autoIncrement: true }),
   userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   accountId: integer('account_id').notNull().references(() => accounts.id, { onDelete: 'restrict' }),

@@ -3,7 +3,7 @@ import { browser } from '$app/env';
 import { DEFAULT_LOCALE, isSupportedLocale, type SupportedLocale } from '../i18n/registry';
 
 export type { SupportedLocale };
-export type SupportedCurrency = 'MXN' | 'USD' | 'EUR' | 'GBP' | 'COP' | 'ARS' | 'CLP' | 'PEN' | 'BRL';
+export type SupportedCurrency = 'MXN' | 'USD' | 'EUR' | 'GBP' | 'COP' | 'ARS' | 'CLP' | 'PEN' | 'BRL' | 'PLN' | 'JPY' | 'CNY' | 'KRW' | 'RUB' | 'TRY';
 
 export interface UserPreferences {
   locale: SupportedLocale;
@@ -60,7 +60,7 @@ preferences.subscribe((value) => {
   saveToStorage(value);
 });
 
-export const SUPPORTED_CURRENCIES: SupportedCurrency[] = ['MXN', 'USD', 'EUR', 'GBP', 'COP', 'ARS', 'CLP', 'PEN', 'BRL'];
+export const SUPPORTED_CURRENCIES: SupportedCurrency[] = ['MXN', 'USD', 'EUR', 'GBP', 'COP', 'ARS', 'CLP', 'PEN', 'BRL', 'PLN', 'JPY', 'CNY', 'KRW', 'RUB', 'TRY'];
 
 /**
  * Applies instance config from GET /api/v1/config at startup:
@@ -123,5 +123,11 @@ export const currencyConfig: Record<SupportedCurrency, { symbol: string; name: s
   ARS: { symbol: 'AR$', name: 'Peso Argentino', locale: 'es-AR' },
   CLP: { symbol: 'CL$', name: 'Peso Chileno', locale: 'es-CL' },
   PEN: { symbol: 'S/', name: 'Sol Peruano', locale: 'es-PE' },
+  PLN: { symbol: 'zł', name: 'Złoty', locale: 'pl-PL' },
+  JPY: { symbol: 'JP¥', name: '日本円', locale: 'ja-JP' },
+  CNY: { symbol: 'CN¥', name: '人民币', locale: 'zh-CN' },
+  KRW: { symbol: '₩', name: '대한민국 원', locale: 'ko-KR' },
+  RUB: { symbol: '₽', name: 'Российский рубль', locale: 'ru-RU' },
+  TRY: { symbol: '₺', name: 'Türk lirası', locale: 'tr-TR' },
   BRL: { symbol: 'R$', name: 'Real Brasileño', locale: 'pt-BR' },
 };

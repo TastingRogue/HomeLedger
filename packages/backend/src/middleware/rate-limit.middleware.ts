@@ -1,10 +1,11 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import rateLimit from '@fastify/rate-limit';
 
 /**
  * Rate limit configuration for the HomeLedger API.
  *
  * - Auth endpoints (/api/v1/auth/*): 10 requests per minute per IP
+ * - Profile reads (GET /api/v1/auth/me): separate 60 requests per minute per IP
  * - General API: 1000 requests per minute per IP
  */
 export async function registerRateLimitMiddleware(app: FastifyInstance): Promise<void> {
@@ -35,11 +36,15 @@ export async function registerRateLimitMiddleware(app: FastifyInstance): Promise
  *   app.register(authRateLimitPlugin)
  */
 export async function authRateLimitPlugin(app: FastifyInstance): Promise<void> {
+  const isProfileRead = (request: FastifyRequest) =>
+    request.method === 'GET' && request.routeOptions.url?.endsWith('/auth/me');
   await app.register(rateLimit, {
-    max: 10,
+    // Profile reads during navigation must not consume login attempts.
+    max: request => isProfileRead(request) ? 60 : 10,
     timeWindow: '1 minute',
     keyGenerator: (request) => {
-      return request.ip;
+      return isProfileRead(request)
+        ? 'profile:' + request.ip : request.ip;
     },
     errorResponseBuilder: (_request, context) => {
       return {

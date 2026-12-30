@@ -1,3 +1,4 @@
+import { historicalRate } from '../../services/fx.js';
 import { GoalService } from '../../services/goal.service.js';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { eq, and, sql, gte, lte } from 'drizzle-orm';
@@ -45,7 +46,7 @@ export async function haRoutes(app: FastifyInstance): Promise<void> {
 
     // Monthly expenses
     const expenseResult = db
-      .select({ total: sql<number>`COALESCE(SUM(${transactions.amount} * ${accounts.exchangeRate}), 0)` })
+      .select({ total: sql<number>`COALESCE(SUM(${transactions.amount} * ${historicalRate}), 0)` })
       .from(transactions)
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
       .where(
@@ -60,7 +61,7 @@ export async function haRoutes(app: FastifyInstance): Promise<void> {
 
     // Monthly income
     const incomeResult = db
-      .select({ total: sql<number>`COALESCE(SUM(${transactions.amount} * ${accounts.exchangeRate}), 0)` })
+      .select({ total: sql<number>`COALESCE(SUM(${transactions.amount} * ${historicalRate}), 0)` })
       .from(transactions)
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
       .where(
@@ -270,7 +271,7 @@ export async function haRoutes(app: FastifyInstance): Promise<void> {
 
     // Monthly expenses
     const expenseResult = db
-      .select({ total: sql<number>`COALESCE(SUM(${transactions.amount} * ${accounts.exchangeRate}), 0)` })
+      .select({ total: sql<number>`COALESCE(SUM(${transactions.amount} * ${historicalRate}), 0)` })
       .from(transactions)
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
       .where(
@@ -285,7 +286,7 @@ export async function haRoutes(app: FastifyInstance): Promise<void> {
 
     // Monthly income
     const incomeResult = db
-      .select({ total: sql<number>`COALESCE(SUM(${transactions.amount} * ${accounts.exchangeRate}), 0)` })
+      .select({ total: sql<number>`COALESCE(SUM(${transactions.amount} * ${historicalRate}), 0)` })
       .from(transactions)
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
       .where(

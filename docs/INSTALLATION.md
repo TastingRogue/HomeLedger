@@ -70,7 +70,7 @@ docker run -d \
 | `-e ADMIN_EMAIL=…` | Email for the first admin user, created on first run. | Any email (default `admin@homeledger.local`) |
 | `-e ADMIN_PASSWORD=…` | Optional password for an administrator created at startup. | A strong password |
 | `-e DEFAULT_LOCALE=…` | Starting UI language + the language your default categories are seeded in. Each user can change their own later in **Settings**. | Any [supported locale](../README.md#supported-languages-and-translation-credits) (default `en`) |
-| `-e DISPLAY_CURRENCY=…` | The base currency for consolidated totals. Accounts can use other currencies with manual exchange rates. | `MXN` `USD` `EUR` `GBP` `COP` `ARS` `CLP` `PEN` `BRL` (default `MXN`) |
+| `-e DISPLAY_CURRENCY=…` | The base currency for consolidated totals. Accounts can use other currencies with manual exchange rates. | `MXN` `USD` `EUR` `GBP` `COP` `ARS` `CLP` `PEN` `BRL` `PLN` `JPY` `CNY` `KRW` `RUB` `TRY` (default `MXN`) |
 
 > :bulb: The `\` at the end of each line is a **bash** line-continuation. On
 > **Windows PowerShell**, use a backtick `` ` `` instead, or put the whole
@@ -160,7 +160,7 @@ production startup rejects missing or known insecure values.
 | `ALLOW_INSECURE_DEFAULTS` | Explicitly bypass startup security checks for disposable demos only. | `false` |
 | `TRUST_PROXY` | Trust `X-Forwarded-*` from a reverse proxy so `request.ip` (rate limiting/logging) is the real client. Set to `true` when behind Nginx/Traefik/Caddy; leave unset for direct connections. | unset (disabled) |
 | `DEFAULT_LOCALE` | Primary language for the install (the language each user's default categories are seeded in at sign-up, and the UI's default language before any user picks one): see [supported languages](../README.md#supported-languages-and-translation-credits). Users can still switch their own language and rename/delete their own categories. | `en` (falls back to English if unset/invalid) |
-| `DISPLAY_CURRENCY` | Base currency for consolidated totals (`MXN`, `USD`, `EUR`, `GBP`, `COP`, `ARS`, `CLP`, `PEN`, `BRL`). Accounts have their own currency and manual exchange rate to base. | `MXN` |
+| `DISPLAY_CURRENCY` | Base currency for consolidated totals (`MXN`, `USD`, `EUR`, `GBP`, `COP`, `ARS`, `CLP`, `PEN`, `BRL`, `PLN`, `JPY`, `CNY`, `KRW`, `RUB`, `TRY`). Accounts have their own currency and manual exchange rate to base. | `MXN` |
 | `LOG_LEVEL` | Server log verbosity (pino): `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent` | `info` |
 | `TZ` | Timezone | `America/Mexico_City` |
 | `PORT` | Server port (app + API) | `3000` |

@@ -41,7 +41,7 @@ options:
 schema:
   TZ: str
   DEFAULT_LOCALE: "list(es|en|pt-BR|de|fr|it|nl|pl|ja|zh-CN|ko|ru|tr)"
-  DISPLAY_CURRENCY: "list(MXN|USD|EUR|GBP|COP|ARS|CLP|PEN|BRL)"
+  DISPLAY_CURRENCY: "list(MXN|USD|EUR|GBP|COP|ARS|CLP|PEN|BRL|PLN|JPY|CNY|KRW|RUB|TRY)"
   BACKUP_ENABLED: bool
   BACKUP_RETENTION: "int(1,)"
   REGISTRATION_MODE: "list(first_user_only|open|closed)"

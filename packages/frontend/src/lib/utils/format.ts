@@ -3,7 +3,7 @@
  * Numeric separators follow the active interface language.
  */
 import { get } from 'svelte/store';
-import { instanceTimezone, preferences } from '../stores/preferences';
+import { currencyConfig, instanceTimezone, preferences, type SupportedCurrency } from '../stores/preferences';
 import { getIntlTag, locales } from '../i18n/registry';
 import { t } from '../i18n';
 import { daysRemainingLabel, type Translate } from '../i18n/labels';
@@ -15,30 +15,19 @@ const suffixLocales = new Set(Object.values(locales).flatMap(({ intlTag }) => {
 }));
 
 export function formatCurrency(amount: number, accountCurrency?: string): string {
-  // Dynamic currency from preferences (reads synchronously from localStorage)
-  let symbol = 'MX$';
-  if (typeof window !== 'undefined') {
-    try {
-      const prefs = JSON.parse(localStorage.getItem('sf_preferences') ?? '{}');
-      if (prefs.currency) {
-        const currency = prefs.currency;
-        const symbols: Record<string, string> = { MXN: 'MX$', USD: '$', EUR: '€', GBP: '£', COP: 'COL$', ARS: 'AR$', CLP: 'CL$', PEN: 'S/', BRL: 'R$' };
-        symbol = symbols[currency] ?? '$';
-      }
-    } catch {
-      /* preferences unreadable — use MXN default */
-    }
+  let code: string = accountCurrency || get(preferences).currency;
+  if (!accountCurrency && typeof window !== 'undefined') {
+    try { code = JSON.parse(localStorage.getItem('sf_preferences') ?? '{}').currency || code; }
+    catch { /* Keep the store default if storage is unavailable. */ }
   }
-
-  if (accountCurrency) {
-    const symbols: Record<string, string> = { MXN: 'MX$', USD: '$', EUR: '€', GBP: '£', COP: 'COL$', ARS: 'AR$', CLP: 'CL$', PEN: 'S/', BRL: 'R$' };
-    symbol = symbols[accountCurrency] ?? accountCurrency;
-  }
+  const symbol = currencyConfig[code as SupportedCurrency]?.symbol ?? (accountCurrency ? code : '$');
+  // Never hide fractional values already present in an imported ledger.
+  const digits = ['JPY', 'KRW', 'CLP'].includes(code) && Number.isInteger(amount) ? 0 : 2;
 
   const isNegative = amount < 0;
   const absAmount = Math.abs(amount);
   const locale = getIntlTag(get(preferences).locale);
-  const number = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(absAmount);
+  const number = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(absAmount);
   const space = locales[get(preferences).locale].currencySpace;
   const value = suffixLocales.has(locale) ? `${number}${space}${symbol}` : `${symbol}${space}${number}`;
   return isNegative ? `-${value}` : value;
