@@ -75,7 +75,9 @@ Add `-f dry_run=true` for a rehearsal or `-f prerelease=true` for a beta. Follow
 
 ## Before launching
 
-- Keep user-facing notes under `## [Unreleased]` in CHANGELOG.md. When empty, the workflow uses non-merge commit subjects since the last stable tag.
+- Put highlights under `## [Unreleased]` in CHANGELOG.md. Lead with the benefit, show where to find the feature, and mention any upgrade steps. These notes take priority.
+- If that section is empty, the workflow groups non-merge commits by change type. An optional one-line `Release-note:` in a commit body replaces the subject for readers. For example, `Release-note: Preview your new account balances in Settings → Exchange rates before saving.` Keep issue-closing references on separate lines.
+- Run `node scripts/release.mjs preview` for a local draft (patch by default, set `BUMP` for another increment), or `node scripts/release.mjs preview 1.13.0` for a changelog entry. Set `WINDOWS=false` or `DOCKER=false` to omit a platform. Preview does not contact GitHub, look up issues, publish files or modify a release.
 - Include one closing reference per resolved issue in commit messages, e.g. `Fixes #42`. Only completed issues in this repository receive a release link. Re-running notification skips existing markers.
 - Keep the Docker Hub credentials DOCKER_USERNAME and DOCKER_PASSWORD configured. The repository token needs permission to publish releases and push to main and version tags. Branch protections still apply.
 - A major increment changes backup compatibility. Review the migration path before choosing major.

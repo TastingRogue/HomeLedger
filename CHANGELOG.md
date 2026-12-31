@@ -9,8 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.13.0] - 2026-12-31
 
-- fix(release): repair blocked glob and minimatch overrides and verify packaging (139886a)
-- feat: add dated exchange rates, optional daily updates and multi-currency views (31e9934)
+HomeLedger can now track income and spending in different currencies while keeping past payments at their recorded rates.
+
+### How it works
+
+Suppose you receive **€1,900** in a GBP-based ledger. At £0.85 per euro, HomeLedger records **£1,615** in income. If the rate later rises to £0.90, the same €1,900 balance is now worth **£1,710**. Your original income entry stays at **£1,615**.
+
+### What you can do
+
+- **Set a rate for a specific date.** Open **Settings → Exchange rates → Account rates**, choose a currency and preview the balances before saving. Existing accounts can opt into the shared rate or keep their own.
+- **Get daily quotes** from Frankfurter for selected currencies. A manual rate takes priority on the same date.
+- **Try a conversion** in **Currency converter** without changing your accounts, or use **Show in** to view dashboard and report totals in another currency.
+
+### Upgrading
+
+Older transactions use the account rate available at upgrade. HomeLedger does not fetch historical bank rates for those entries.
+
+### Maintenance
+
+The release workflow now checks that dependency updates still allow HomeLedger to serve files and package the desktop app.
 
 ## [1.12.0] - 2026-12-28
 
