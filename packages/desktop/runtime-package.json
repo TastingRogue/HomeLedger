@@ -10,5 +10,5 @@
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/spa": "1.0.0"
   },
-  "overrides": { "cookie": "^0.7.0", "esbuild": "^0.25.0", "glob": "^14.0.2", "minimatch": "^11.0.4" }
+  "overrides": { "cookie": "^0.7.0", "esbuild": "^0.25.0", "glob": "^15.0.14", "minimatch": "^11.0.31" }
 }

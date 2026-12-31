@@ -29,13 +29,15 @@ For automatic patch and minor releases, the versioned candidate runs CI once, th
 
 ### Automatic dependency repairs
 
-On pushes to main without an automatic release (including major changes awaiting approval), the decision job audits all three lockfiles before installation. If compatible repairs are needed, CI applies the exact patch before testing. Only after CI passes does a separate job commit those lockfiles with the built-in GitHub token. The push is fast-forward only and does not trigger another push workflow. If main advances, the newer run handles the audit. Development images use the repaired commit. Pull requests and develop still run read-only checks.
+On pushes to main without an automatic release (including major changes awaiting approval), the decision job audits all three lockfiles before installation. CI applies the exact repair patch before testing. Only after CI passes does a separate job commit the lockfiles and any updated overrides with the built-in GitHub token. The push is fast-forward only and does not trigger another push workflow. If main advances, the newer run handles the audit. Development images use the repaired commit. Pull requests and develop still run read-only checks.
 
 During `plan`, manual and automatic releases audit the application and its production dependencies. Windows releases also check the desktop build tools and the dependencies shipped in the installer. This runs before CI and packaging, with no daily job.
 
 When an audit finds a problem, the workflow runs `npm audit fix --package-lock-only --ignore-scripts` in a temporary directory and audits the result again. Compatible fixes travel in the same patch as the version change. CI and packaging use that patch, and the stable release commit saves the repaired lockfiles on `main`. Rehearsals leave the repository unchanged.
 
-If npm cannot resolve a finding within the declared ranges, review the package names in the `plan` log and update the affected dependency or its override. The workflow never uses `--force` or publishes a candidate with an incomplete audit. The existing reviewed build-only exception still applies only to the application tooling.
+If a finding remains for `glob` or `minimatch`, the workflow can try the next major once for the affected transitive override. Desktop packaging scopes the glob change to Electron ASAR and preserves legacy consumers. The workflow retries from the original lockfile and verifies the resolved versions and audit results for every selected target before writing the patch. CI checks Fastify file serving and tests affected desktop dependencies in isolated installs, including an ASAR packaging check when the toolchain changes.
+
+Other major upgrades, unresolved findings and failed compatibility checks require manual review. The workflow never uses `--force` or publishes a candidate with an incomplete audit. The existing reviewed build-only exception still applies only to the application tooling.
 
 ### Example timeline
 

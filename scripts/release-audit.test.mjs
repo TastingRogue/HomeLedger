@@ -76,3 +76,30 @@ test('Docker-only releases skip desktop checks and reject incomplete responses',
   assert.ok(calls[1].includes('--omit=dev'));
   assert.throws(() => auditRelease({ windows: false, run: () => ({ error: 'offline' }) }), /Incomplete/);
 });
+
+test('a blocked glob override advances one major only after a clean re-audit', t => {
+  fixture(t);
+  const pkg = { name: 'app', version: '1.0.0', overrides: { glob: '^14.0.2', other: '1.0.0' } };
+  const lock = version => JSON.stringify({ packages: { 'node_modules/glob': { version } } });
+  writeFileSync('package.json', JSON.stringify(pkg));
+  writeFileSync('package-lock.json', lock('14.0.7'));
+  const finding = { ...vulnerable, vulnerabilities: { glob: { severity: 'moderate' } } };
+  let blocked = true;
+  function run(dir, args) {
+    const file = join(dir, 'package-lock.json');
+    if (args.includes('fix')) {
+      assert.ok(args.includes('--ignore-scripts') && !args.includes('--force'));
+      const staged = JSON.parse(readFileSync(join(dir, 'package.json')));
+      if (staged.overrides.glob === '^15.0.0') writeFileSync(file, lock('15.0.20'));
+      return;
+    }
+    return !blocked && readFileSync(file, 'utf8') === lock('15.0.20') ? clean : finding;
+  }
+  assert.throws(() => auditRelease({ windows: false, run }), /manual review/);
+  assert.equal(readFileSync('package.json', 'utf8'), JSON.stringify(pkg));
+  assert.equal(readFileSync('package-lock.json', 'utf8'), lock('14.0.7'));
+  blocked = false;
+  auditRelease({ windows: false, run });
+  assert.deepEqual(JSON.parse(readFileSync('package.json')).overrides, { glob: '^15.0.0', other: '1.0.0' });
+  assert.equal(readFileSync('package-lock.json', 'utf8'), lock('15.0.20'));
+});

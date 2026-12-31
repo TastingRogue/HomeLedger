@@ -40,9 +40,9 @@
   ],
   "overrides": {
     "esbuild": "^0.25.0",
-    "glob": "^14.0.2",
+    "glob": "^15.0.14",
     "tinypool": "^2.2.0",
-    "minimatch": "^11.0.4",
+    "minimatch": "^11.0.31",
     "cookie@<0.7.0": "^0.7.0"
   },
   "scripts": {

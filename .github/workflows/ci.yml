@@ -43,6 +43,10 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit
 
+      - name: Check file serving and desktop packaging after dependency repairs
+        if: inputs.candidate
+        run: node scripts/check-release-deps.mjs
+
       - name: Check dependencies unless audited by the calling plan
         if: ${{ !inputs.candidate && !inputs.audited }}
         run: |
