@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-31
+
+- fix(release): repair blocked glob and minimatch overrides and verify packaging (139886a)
+- feat: add dated exchange rates, optional daily updates and multi-currency views (31e9934)
+
 ## [1.12.0] - 2026-12-28
 
 ### Changed
