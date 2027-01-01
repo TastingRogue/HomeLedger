@@ -5,6 +5,7 @@
   "type": "module",
   "workspaces": ["packages/backend", "packages/shared"],
   "dependencies": {
+    "sharp": "0.35.5",
     "pdfjs-dist": "6.5.438",
     "@napi-rs/canvas": "1.1.0",
     "@tesseract.js-data/eng": "1.0.0",

@@ -28,7 +28,7 @@
     "fastify": "^5.12.10",
     "jsonwebtoken": "^9.0.3",
     "node-cron": "^4.7.0",
-    "sharp": "^0.35.6",
+    "sharp": "^0.35.5",
     "tesseract.js": "^6.0.1",
     "undici": "^8.14.1",
     "zod": "^4.6.4"
