@@ -18,6 +18,7 @@ on:
 # Grant the token the permissions Pages deployment needs.
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -70,10 +71,33 @@ jobs:
           sha256sum -c metadata.sha256
 
       - name: Upload the verified site
+        id: upload
         uses: actions/upload-pages-artifact@v5
         with:
           path: ./dist/pages/HomeLedger
+          name: github-pages-${{ github.run_attempt }}
+
+      # The upload can finish before the run lists its artifact. Ignore earlier attempts.
+      - name: Wait for this attempt's Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_ID: ${{ steps.upload.outputs.artifact_id }}
+          ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_ID" =~ ^[0-9]+$ ]] || { echo "::error::Missing Pages artifact ID"; exit 1; }
+          for delay in 1 2 4 8 15 30 30; do
+            if found=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$ARTIFACT_NAME" \
+              --jq '.artifacts[] | select(.expired == false) | .id') && [[ "$found" == "$EXPECTED_ID" ]]; then
+              exit 0
+            fi
+            sleep "$delay"
+          done
+          echo "::error::Pages artifact $ARTIFACT_NAME ($EXPECTED_ID) was not indexed in time"
+          exit 1
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
