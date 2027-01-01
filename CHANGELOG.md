@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.0] - 2027-01-01
+
 ### Added
 
 - Browse earlier months on the dashboard and return to the current month in one click. Income, expenses and activity follow the selected period while account balances stay current.
