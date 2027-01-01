@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.0] - 2027-01-01
+
 Preview up to 100 transactions at a time before importing them from your own scripts or n8n workflow.
 
 ### How it works
