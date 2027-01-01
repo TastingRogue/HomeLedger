@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.1] - 2027-01-01
+
+### Fixes
+
+- Simplify bank import previews, clarify duplicate warnings and expose the n8n template.
+
 ## [1.14.0] - 2027-01-01
 
 Preview up to 100 transactions at a time before importing them from your own scripts or n8n workflow.
