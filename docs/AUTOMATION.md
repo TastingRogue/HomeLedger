@@ -5,7 +5,7 @@
 ## Try one payment
 
 1. Open **Settings → API**. Select the receiving account, enter a sample transaction and preview it. Check the category. Nothing is saved.
-2. Choose JSON, cURL, PowerShell, Python or n8n. Examples use your server address and selected account. They contain no API key.
+2. Select **Download n8n template** or expand **View code examples** to copy JSON, cURL, PowerShell, Python or n8n. Examples use your server address and selected account. They contain no API key.
 3. For external requests, create a key with **write:transactions**. Set `HOMELEDGER_API_KEY` in your script's environment or use an n8n credential. Keep the key out of workflow exports and logs.
 4. Run the sample. Look for `ready` under `data.results`. Replace the sample with a real transaction and preview again before setting `preview` to `false`.
 
