@@ -91,6 +91,10 @@ previews and the pre-paint script discover them automatically. See
 [Creating and contributing UI themes](docs/THEMES.md) for the two-file example,
 token contract, chart palettes and validation steps.
 
+## Suggest a translation without coding
+
+Open [Translations & Localization](https://github.com/TastingRogue/HomeLedger/discussions/categories/translations-localization) and tell us the language, screen, current text and your suggested wording. Write in your own language. Several corrections can go in one discussion. Redact personal data in screenshots. You can request credit as a language reviewer in the README.
+
 ## Adding a language
 
 Languages are self-contained JSON packs in `locales/<code>.json`. One pack

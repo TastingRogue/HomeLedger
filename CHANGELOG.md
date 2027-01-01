@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Browse earlier months on the dashboard and return to the current month in one click. Income, expenses and activity follow the selected period while account balances stay current.
+- Schedule yearly subscriptions or set an optional last payment date for any recurring expense. The calendar and automatic charges include payments on that day and stop afterwards. Existing subscriptions keep running unless you set an end date.
+- Suggest translations in [Translations & Localization](https://github.com/TastingRogue/HomeLedger/discussions/categories/translations-localization) without editing language files.
+
+### Changed
+
+- Clarified the French chart labels for the forecast and previous month. Thanks to @regisloumont for the wording.
+
 ## [1.14.1] - 2027-01-01
 
 ### Fixes

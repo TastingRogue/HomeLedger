@@ -81,6 +81,8 @@ Cada usuario puede cambiar su idioma en cualquier momento desde Ajustes.
 
 ## 2. Panel (Dashboard)
 
+Usa las flechas o pulsa el mes para consultar un mes anterior. Pulsa **Este mes** para volver. Los ingresos, gastos, ahorro, presupuesto, gráficas y movimientos corresponden al mes elegido. Los saldos, metas, alertas y próximos pagos siguen mostrando datos actuales.
+
 Tu inicio financiero. Todo se actualiza en tiempo real conforme agregas datos.
 
 ### Tarjetas de resumen
@@ -248,9 +250,10 @@ Rastrea pagos recurrentes y nunca pierdas una fecha de vencimiento.
 ### Crear una suscripción
 
 - **Nombre**, **monto**, **fecha de inicio** (= primer cargo), **ciclo**
-  (diario / semanal / mensual), **cuenta**, **categoría**.
+  (diario / semanal / mensual / anual), **cuenta**, **categoría**.
+- **Fecha de fin** opcional. Se incluye el cargo de ese día. Si cambia la tarifa el 1 de abril, termina el plan anterior el 31 de marzo y crea otro desde el 1 de abril. Se conservan los pagos anteriores.
 - **Cargo automático**: cuando está activo, el sistema crea automáticamente una
-  transacción de gasto en cada fecha de vencimiento. Si la app estuvo apagada o
+  transacción en cada fecha de vencimiento. Si la app estuvo apagada o
   sin conexión, **se pone al día** con todos los ciclos perdidos al reiniciarse
   (una transacción por cada periodo perdido).
 
@@ -259,7 +262,7 @@ Rastrea pagos recurrentes y nunca pierdas una fecha de vencimiento.
 - **Calendario** (barra lateral → Suscripciones → Calendario): una cuadrícula
   mensual que muestra qué días tienen pagos de suscripción, con una lista de
   "próximos" ordenada por urgencia.
-- La recurrencia diaria usa un importe fijo; no calcula intereses sobre un saldo variable. La proyección anual usa 365 pagos diarios, 52 semanales o 12 mensuales.
+- La recurrencia diaria usa un importe fijo; no calcula intereses sobre un saldo variable. La proyección anual usa 365 pagos diarios, 52 semanales, 12 mensuales o un pago anual. Si hay fecha de fin, se cuentan los pagos pendientes de los próximos doce meses hasta esa fecha.
 - Los pagos automáticos usan **Ingreso** para categorías de ingresos y **Gasto** para categorías de gastos o mixtas. Esto aplica a pagos nuevos y vencidos; no modifica transacciones existentes.
 - **Insights** (P4.7): cada suscripción muestra su costo anualizado, el total
   gastado en los últimos 12 meses, el número de cargos y los cambios de precio

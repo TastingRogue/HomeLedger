@@ -116,7 +116,7 @@ export async function haRoutes(app: FastifyInstance): Promise<void> {
 
     // Next payment days (nearest subscription payment)
     const activeSubs = db
-      .select({ nextPaymentDate: subscriptions.nextPaymentDate })
+      .select({ endDate: subscriptions.endDate, nextPaymentDate: subscriptions.nextPaymentDate })
       .from(subscriptions)
       .where(
         and(
@@ -128,6 +128,7 @@ export async function haRoutes(app: FastifyInstance): Promise<void> {
 
     let nextPaymentDays: number | null = null;
     for (const sub of activeSubs) {
+      if (sub.endDate && sub.nextPaymentDate.slice(0,10) > sub.endDate) continue;
       const days = calculateDaysRemaining(sub.nextPaymentDate);
       if (days >= 0 && (nextPaymentDays === null || days < nextPaymentDays)) {
         nextPaymentDays = days;
@@ -339,7 +340,7 @@ export async function haRoutes(app: FastifyInstance): Promise<void> {
 
     // Next payment
     const activeSubs = db
-      .select({ name: subscriptions.name, nextPaymentDate: subscriptions.nextPaymentDate, amount: subscriptions.amount })
+      .select({ name: subscriptions.name, endDate: subscriptions.endDate, nextPaymentDate: subscriptions.nextPaymentDate, amount: subscriptions.amount })
       .from(subscriptions)
       .where(
         and(
@@ -352,6 +353,7 @@ export async function haRoutes(app: FastifyInstance): Promise<void> {
     let nextPaymentDays: number | null = null;
     let nextPaymentName: string | null = null;
     for (const sub of activeSubs) {
+      if (sub.endDate && sub.nextPaymentDate.slice(0,10) > sub.endDate) continue;
       const days = calculateDaysRemaining(sub.nextPaymentDate);
       if (days >= 0 && (nextPaymentDays === null || days < nextPaymentDays)) {
         nextPaymentDays = days;

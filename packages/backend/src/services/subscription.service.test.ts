@@ -129,7 +129,7 @@ describe('SubscriptionService', () => {
         amount REAL NOT NULL,
         cycle TEXT NOT NULL,
         start_date TEXT NOT NULL,
-        next_payment_date TEXT NOT NULL,
+        end_date TEXT, next_payment_date TEXT NOT NULL,
         auto_charge INTEGER NOT NULL DEFAULT 0,
         status TEXT NOT NULL DEFAULT 'Activa',
         created_at TEXT NOT NULL,
@@ -231,6 +231,35 @@ describe('SubscriptionService', () => {
     const before = sub.nextPaymentDate;
     const updated = SubscriptionService.update(userId, sub.id, { name: 'Renamed', startDate, cycle: SubscriptionCycle.Mensual });
     expect(updated.nextPaymentDate).toBe(before);
+  });
+
+  it('accepts annual plans, including leap anniversaries, and counts them once', () => {
+    const row = createSubscriptionSchema.parse({ name:'Insurance', cycle:'Anual', amount:420, startDate:getFutureDateStr(4), accountId, categoryId });
+    SubscriptionService.create(userId, row);
+    expect(SubscriptionService.getInsights(userId).annualExpenses).toBe(420);
+    expect(SubscriptionService.calculateNextPayment('2024-02-29','Anual')).toBe('2025-02-28');
+    expect(SubscriptionService.calculateNextPayment('2027-02-28','Anual','2024-02-29')).toBe('2028-02-29');
+  });
+
+  it('includes the last payment but never backfills after the end date', () => {
+    const row = SubscriptionService.create(userId, {name:'Limited', cycle:SubscriptionCycle.Diario, amount:4,
+      startDate:getPastDateStr(4),endDate:getPastDateStr(2),accountId,categoryId,autoCharge:true});
+    expect(getDb().select().from(transactions).all()).toHaveLength(3);
+    expect(SubscriptionService.processAutoCharges()).toBe(0);
+    expect(SubscriptionService.getCalendar(userId)).toHaveLength(0);
+    expect(SubscriptionService.getInsights(userId).annualExpenses).toBe(0);
+    expect(SubscriptionService.list(userId)[0]?.ended).toBe(true);
+    expect(() => SubscriptionService.update(row.id,userId,{endDate:getPastDateStr(5)})).toThrow();
+    SubscriptionService.update(row.id,userId,{endDate:null});
+    expect(SubscriptionService.getCalendar(userId)).toHaveLength(1);
+  });
+
+  it('stops a scheduled auto charge after the inclusive final day', () => {
+    const row = SubscriptionService.create(userId,{ name:'Final', startDate:getTodayStr(),endDate:getTodayStr(), cycle:SubscriptionCycle.Diario, amount:10, accountId,categoryId,autoCharge:false });
+    SubscriptionService.update(row.id,userId,{autoCharge:true});
+    expect(SubscriptionService.processAutoCharges()).toBe(1);
+    expect(SubscriptionService.getCalendar(userId)).toHaveLength(0);
+    expect(SubscriptionService.processAutoCharges()).toBe(0);
   });
 
   describe('reported recurring-payment regressions', () => {

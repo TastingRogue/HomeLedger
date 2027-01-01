@@ -6,7 +6,10 @@
   import { getIntlTag } from '#lib/i18n/registry.ts';
   import { preferences } from '#lib/stores/preferences.ts';
 
+  import { scheduledDays } from '#lib/utils/scheduled-days.ts';
   interface CalendarPayment {
+    startDate?: string;
+    endDate?: string | null;
     id: number;
     name: string;
     amount: number;
@@ -46,12 +49,8 @@
   let paymentsOnDay = $derived.by(() => {
     const map: Record<number, CalendarPayment[]> = {};
     for (const p of payments) {
-      if (!p.nextPaymentDate) continue;
-      const d = new Date(p.nextPaymentDate.slice(0, 10) + 'T00:00:00');
-      if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
-        const day = d.getDate();
-        if (!map[day]) map[day] = [];
-        map[day].push(p);
+      for (const due of scheduledDays(p, currentYear, currentMonth)) {
+        (map[Number(due.slice(8))] ??= []).push({...p, nextPaymentDate:due});
       }
     }
     return map;

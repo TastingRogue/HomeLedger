@@ -34,16 +34,9 @@
   import ThemeToggle from '#lib/components/ThemeToggle.svelte';
   import { userProfile } from '#lib/stores/user.ts';
 
-  // Localized short month names for chart labels/date ranges (follows app language).
-  const shortMonths = $derived(
-    Array.from({ length: 12 }, (_, m) => {
-      const tag = getIntlTag($preferences.locale);
-      const n = new Intl.DateTimeFormat(tag, { month: 'short' }).format(new Date(2000, m, 1)).replace('.', '');
-      return n.charAt(0).toUpperCase() + n.slice(1);
-    })
-  );
-
-  import type { AccountData, DashboardData, Transaction, SubscriptionCalendar, CategoryAnalysis, Goal, Category, TransferData, TrendEntry } from '#lib/types/dashboard.ts';
+  import SubscriptionEnd from '#lib/components/SubscriptionEnd.svelte';
+  import { localDateString } from '#lib/utils/format.ts';
+  import type { AccountData, DashboardData, Transaction, SubscriptionCalendar, Goal, Category, TransferData } from '#lib/types/dashboard.ts';
 
   // ─── State ───
   let loading = $state(true);
@@ -51,10 +44,8 @@
   let accounts: AccountData[] = $state([]);
   let transactions: Transaction[] = $state([]);
   let calendar: SubscriptionCalendar[] = $state([]);
-  let catAnalysis: CategoryAnalysis[] = $state([]);
   let goals: Goal[] = $state([]);
   let categories: Category[] = $state([]);
-  let trends: TrendEntry[] = $state([]);
   let transfers: TransferData[] = $state([]);
   let budgetOverview: BudgetWithProgress | null = $state(null);
 
@@ -135,6 +126,8 @@
   let editSubCycle = $state('Mensual');
   let editSubAccountId = $state<number | null>(null);
   let editSubCategoryId = $state<number | null>(null);
+  let editSubEnd = $state('');
+  let editSubStart = $state('');
   let editSubDate = $state('');
   let editSubAutoCharge = $state(false);
   let editSubSubmitting = $state(false);
@@ -144,6 +137,20 @@
   // Period filter — independent for each card
   let chartPeriod: 'today' | 'week' | 'month' = $state('month');
   let donutPeriod: 'today' | 'week' | 'month' = $state('month');
+  const currentMonth = localDateString().slice(0,7);
+  let month = $state(currentMonth);
+  const historical = $derived(month !== currentMonth);
+  const reference = $derived(historical ? new Date(Number(month.slice(0,4)), Number(month.slice(5)), 0, 12) : new Date());
+  const previous = $derived(new Date(reference.getFullYear(), reference.getMonth(), 0, 12));
+  function selectMonth(value: string) {
+    if (value > currentMonth) return;
+    month = value;
+    chartPeriod = 'month';
+    donutPeriod = 'month';
+  }
+  function shiftMonth(delta: number) {
+    selectMonth(localDateString(new Date(reference.getFullYear(), reference.getMonth()+delta, 1)).slice(0,7));
+  }
   const periodOptions = [
     { value: 'today', label: $t('dashboard.period_today') },
     { value: 'week', label: $t('dashboard.period_week') },
@@ -157,11 +164,11 @@
   let upcomingPayments = $derived([...calendar].sort((a, b) => a.daysRemaining - b.daysRemaining || a.id - b.id).slice(0, 4));
   // Use the chart's actuals cutoff even when the selected chart period changes.
   const converted = $derived(inBaseCurrency(transactions, accounts));
-  const flow = $derived(dashboardCashFlow(converted, inBaseCurrency(calendar, accounts).map(sub => ({ ...sub, type: categories.find(c => c.id === sub.categoryId)?.type === 'Ingreso' ? 'Ingreso' : 'Gasto' })), chartPeriod));
+  const flow = $derived(dashboardCashFlow(converted, historical ? [] : inBaseCurrency(calendar, accounts).map(sub => ({ ...sub, type: categories.find(c => c.id === sub.categoryId)?.type === 'Ingreso' ? 'Ingreso' : 'Gasto' })), chartPeriod, reference));
   let transactionsReady = $state(false);
-  const monthActuals = $derived(chartPeriod === 'month' ? flow : dashboardCashFlow(converted, [], 'month'));
-  let totalIncome = $derived.by(() => transactionsReady ? monthActuals.totalIncome : dashboard?.monthlySummary?.totalIncome ?? 0);
-  let totalExpenses = $derived.by(() => transactionsReady ? monthActuals.totalExpenses : dashboard?.monthlySummary?.totalExpenses ?? 0);
+  const monthActuals = $derived(chartPeriod === 'month' ? flow : dashboardCashFlow(converted, [], 'month', reference));
+  let totalIncome = $derived.by(() => transactionsReady ? monthActuals.totalIncome : historical ? 0 : dashboard?.monthlySummary?.totalIncome ?? 0);
+  let totalExpenses = $derived.by(() => transactionsReady ? monthActuals.totalExpenses : historical ? 0 : dashboard?.monthlySummary?.totalExpenses ?? 0);
   let savings = $derived(totalIncome - totalExpenses);
   let activeGoals = $derived(goals.filter(g => g.status === 'Activa'));
 
@@ -172,15 +179,9 @@
   let budgetPct = $derived.by(() => budgetAvailable > 0 ? Math.round(budgetRemaining / budgetAvailable * 100) : 0);
   let budgetCategories = $derived.by(() => (budgetOverview?.categories ?? []).filter(row => categories.find(c => c.id === row.categoryId)?.type !== 'Ingreso' && (row.allocated !== 0 || row.spent !== 0 || row.rollover !== 0)).sort((a, b) => b.spent - a.spent));
 
-  // Previous month comparison from trends data
-  let prevMonthIncome = $derived.by(() => {
-    if (trends.length < 2) return 0;
-    return trends[trends.length - 2]?.income ?? 0;
-  });
-  let prevMonthExpenses = $derived.by(() => {
-    if (trends.length < 2) return 0;
-    return trends[trends.length - 2]?.expenses ?? 0;
-  });
+  const comparison = $derived(dashboardCashFlow(converted, [], 'month', previous));
+  const prevMonthIncome = $derived(comparison.totalIncome);
+  const prevMonthExpenses = $derived(comparison.totalExpenses);
   let incomeChange = $derived.by(() => {
     if (prevMonthIncome === 0) return totalIncome > 0 ? 100 : 0;
     return Math.round(((totalIncome - prevMonthIncome) / prevMonthIncome) * 100);
@@ -203,7 +204,7 @@
 
   // Generate chart labels based on period
   let chartLabels = $derived.by(() => {
-    const now = new Date();
+    const now = reference;
 
     const days: string[] = [];
 
@@ -237,7 +238,7 @@
   const flowDatasets = $derived([
     { label: $t('dashboard.income'), data: flow.income.map(v=>v==null ? null : $display.convert(v)), borderColor: '#28bfa7' },
     { label: $t('dashboard.expenses'), data: flow.expenses.map(v=>v==null ? null : $display.convert(v)), borderColor: '#ff6068' },
-    ...(chartPeriod === 'month' && showForecast ? [
+    ...(!historical && chartPeriod === 'month' && showForecast ? [
       { label: `${$t('dashboard.income')} · ${$t('dashboard.forecast')}`, data: flow.forecastIncome.map(v=>v==null ? null : $display.convert(v)), borderColor: '#28bfa7', borderDash: [3, 5] },
       { label: `${$t('dashboard.expenses')} · ${$t('dashboard.forecast')}`, data: flow.forecastExpenses.map(v=>v==null ? null : $display.convert(v)), borderColor: '#ff6068', borderDash: [3, 5] },
     ] : []),
@@ -250,7 +251,7 @@
 
   // Category data filtered by donut period
   const periodCatData = $derived.by(() => {
-    const today = new Date();
+    const today = new Date(reference);
     today.setHours(23, 59, 59, 999);
     return dashboardCategories(converted.filter(row => transactionDate(row.date) <= today),
       donutPeriod, $t('dashboard.other_category'), today);
@@ -273,11 +274,7 @@
     return $t('dashboard.greeting.evening');
   }
 
-  function getDateRange(): string {
-    const now = new Date();
-    const months = shortMonths;
-    return `01 – ${new Date(now.getFullYear(),now.getMonth()+1,0).getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
-  }
+
 
   // ─── Quick Transaction Modal ───
   function openQuickModal(type: 'Gasto' | 'Ingreso') {
@@ -513,6 +510,9 @@
   // ─── Subscription Edit Popup ───
   async function openSubDetail(sub: SubscriptionCalendar) {
     editSubId = sub.id;
+    editSubDate = sub.nextPaymentDate.slice(0,10);
+    editSubEnd = sub.endDate ?? '';
+    editSubStart = sub.startDate ?? '';
     editSubName = sub.name;
     editSubAmount = String(sub.amount);
     editSubCycle = sub.cycle ?? 'Mensual';
@@ -527,7 +527,8 @@
       if (found) {
         editSubAccountId = found.accountId;
         editSubCategoryId = found.categoryId;
-        editSubDate = found.startDate ?? found.nextPaymentDate ?? '';
+        editSubStart = found.startDate?.slice(0,10) ?? '';
+        editSubEnd = found.endDate ?? '';
         editSubAutoCharge = found.autoCharge ?? false;
       }
     } catch { }
@@ -553,6 +554,7 @@
     if (!editSubId || !editSubName.trim() || !editSubAmount || !editSubAccountId || !editSubCategoryId) {
       editSubError = $t('dashboard.fill_all_fields'); return;
     }
+    if (editSubEnd && editSubEnd < editSubStart) { editSubError = $t('subscriptions.invalid_end'); return; }
     editSubSubmitting = true; editSubError = null;
     try {
       await apiPut(`/subscriptions/${editSubId}`, {
@@ -561,7 +563,8 @@
         cycle: editSubCycle,
         accountId: editSubAccountId,
         categoryId: editSubCategoryId,
-        startDate: editSubDate,
+        nextPaymentDate: editSubDate,
+        endDate: editSubEnd || null,
         autoCharge: editSubAutoCharge,
       });
       closeSubEdit(); loadAll();
@@ -603,19 +606,30 @@
   }
 
   // ─── Data Loading ───
+  let budgetRevision = $state(0);
+  let budgetFailed = $state(false);
+  $effect(() => {
+    const requested = month;
+    void budgetRevision;
+    let active = true;
+    budgetOverview = null;
+    budgetFailed = false;
+    apiGet<BudgetWithProgress>('/budgets/overview', {month: requested})
+      .then(value => { if (active) budgetOverview = value; })
+      .catch(() => { if (active) budgetFailed = true; });
+    return () => { active = false; };
+  });
   async function loadAll() {
+    if (!loading) budgetRevision++;
     try {
-      const [dashRes, accRes, txRes, calRes, catRes, goalRes, catsRes, trendsRes, transfersRes, budgetsRes, alertsRes] = await Promise.allSettled([
+      const [dashRes, accRes, txRes, calRes, goalRes, catsRes, transfersRes, alertsRes] = await Promise.allSettled([
         apiGet<DashboardData>('/reports/dashboard'),
         apiGet<AccountData[]>('/accounts'),
         allTransactions(),
         apiGet<SubscriptionCalendar[]>('/subscriptions/calendar'),
-        apiGet<CategoryAnalysis[]>('/categories/analysis'),
         apiGet<{ data: Goal[] }>('/goals'),
         apiGet<Category[]>('/categories'),
-        apiGet<{ entries: TrendEntry[] }>('/reports/trends', { months: 2 }),
         apiGet<TransferData[]>('/transfers'),
-        apiGet<BudgetWithProgress>('/budgets/overview', { month: `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}` }),
         listAlerts(),
       ]);
       if (dashRes.status === 'fulfilled') dashboard = dashRes.value;
@@ -627,12 +641,9 @@
         transactionsReady = true;
       }
       if (calRes.status === 'fulfilled') calendar = Array.isArray(calRes.value) ? calRes.value : (calRes.value as any).items ?? [];
-      if (catRes.status === 'fulfilled') catAnalysis = Array.isArray(catRes.value) ? catRes.value : (catRes.value as any).items ?? [];
       if (goalRes.status === 'fulfilled') { const raw = goalRes.value; goals = Array.isArray(raw) ? raw : (raw as any).data ?? []; }
       if (catsRes.status === 'fulfilled') { const raw = catsRes.value; categories = Array.isArray(raw) ? raw : (raw as any).data ?? []; }
-      if (trendsRes.status === 'fulfilled') { const raw = trendsRes.value as any; trends = raw?.entries ?? (Array.isArray(raw) ? raw : []); }
       if (transfersRes.status === 'fulfilled') { const raw = transfersRes.value; transfers = Array.isArray(raw) ? raw : (raw as any).data ?? (raw as any).items ?? []; }
-      if (budgetsRes.status === 'fulfilled') budgetOverview = budgetsRes.value;
     } catch {} finally { loading = false; }
   }
 
@@ -653,10 +664,17 @@
       <p class="greeting-sub">{$t('dashboard.subtitle')}</p>
     </div>
     <div class="header-right">
-      <span class="date-range">{getDateRange()}</span>
-      <ThemeToggle />
+      <div class="month-picker">
+        <button aria-label={$t('budgets.previous_month')} onclick={()=>shiftMonth(-1)}>‹</button>
+        <DatePicker mode="month" compactMonth value={month} label={$t('budgets.month')} maxMonth={currentMonth} onchange={selectMonth} />
+        <button aria-label={$t('budgets.next_month')} disabled={!historical} onclick={()=>shiftMonth(1)}>›</button>
+      </div>
+      {#if historical}<button class="month-reset" onclick={()=>selectMonth(currentMonth)}>{$t('dashboard.period_month')}</button>{/if}
+      {#if !viewCharts}<ThemeToggle />{/if}
     </div>
   </header>
+  {#if historical}<p class="history-note">{$t('dashboard.history_note')}</p>{/if}
+  {#if budgetFailed || !transactionsReady}<p role="alert">{$t('common.error')}</p>{/if}
   <DisplayCurrency />
 
   {#if accountsReady && accounts.length === 0 && !hidden.includes('welcome')}
@@ -681,9 +699,9 @@
   <section class="summary-row">
     <div class="summary-card" title={$t('dashboard.net_worth_tooltip')}>
       <div class="sc-content">
-        <span class="sc-label">{$t('dashboard.net_worth')}</span>
+        <span class="sc-label">{$t(historical ? 'dashboard.current_balance' : 'dashboard.net_worth')}</span>
         <span class="sc-value">{$display.money(totalBalance)}</span>
-        <span class="sc-meta sc-positive">↑ {$display.money(Math.abs(savings))} ({totalBalance > 0 ? ((savings / totalBalance) * 100).toFixed(2) : '0'}%) {$t('dashboard.this_month')}</span>
+        {#if historical}<span class="sc-meta">{$t('budgets.actual_savings')} · {$display.money(savings)}</span>{:else}<span class="sc-meta sc-positive">↑ {$display.money(Math.abs(savings))} ({totalBalance > 0 ? ((savings / totalBalance) * 100).toFixed(2) : '0'}%) {$t('dashboard.this_month')}</span>{/if}
       </div>
       <span class="sc-icon blue"><Icon name="bar-chart" size={20} /></span>
     </div>
@@ -695,7 +713,7 @@
       </div>
       <span class="sc-icon teal"><Icon name="wallet" size={20} /></span>
     </div>
-    <div class="summary-card" title={$t('dashboard.income_tooltip') + ' · ' + $t('dashboard.cumulative_actual')}>
+    <div class="summary-card" title={$t('dashboard.income_tooltip') + ' · ' + $t(historical ? 'dashboard.full_month' : 'dashboard.cumulative_actual')}>
       <div class="sc-content">
         <span class="sc-label">{$t('dashboard.income_month')}</span>
         <span class="sc-value sc-green">{$display.money(totalIncome)}</span>
@@ -703,7 +721,7 @@
       </div>
       <span class="sc-icon green"><Icon name="trending-up" size={20} /></span>
     </div>
-    <div class="summary-card" title={$t('dashboard.expenses_tooltip') + ' · ' + $t('dashboard.cumulative_actual')}>
+    <div class="summary-card" title={$t('dashboard.expenses_tooltip') + ' · ' + $t(historical ? 'dashboard.full_month' : 'dashboard.cumulative_actual')}>
       <div class="sc-content">
         <span class="sc-label">{$t('dashboard.expenses_month')}</span>
         <span class="sc-value sc-red">{$display.money(totalExpenses)}</span>
@@ -714,7 +732,7 @@
     <div class="summary-card" title={$t('dashboard.budget_tooltip')}>
       <div class="sc-content">
         <span class="sc-label">{$t('dashboard.budget_remaining')}</span>
-        <span class="sc-value">{$display.money(budgetRemaining)}</span>
+        <span class="sc-value">{budgetOverview ? $display.money(budgetRemaining) : '—'}</span>
         <span class="sc-meta">{budgetPct}% {$t('dashboard.of_budget')}</span>
       </div>
       <div class="pct-ring-circle">
@@ -798,7 +816,7 @@
         <div class="card chart-card">
           <div class="card-header">
             <h3 class="card-title"><Icon name="bar-chart" size={14} /> {$t('dashboard.cash_flow')}</h3>
-            <Dropdown bind:value={chartPeriod} options={periodOptions} />
+            {#if historical}<span>{$t('dashboard.full_month')}</span>{:else}<Dropdown bind:value={chartPeriod} options={periodOptions} />{/if}
           </div>
           <div class="chart-totals">
             <span class="chart-total green">{chartMoney(periodIncome)}</span>
@@ -810,19 +828,19 @@
           </div>
           {#if chartPeriod === 'month'}
             <div class="flow-options">
-              <label><input type="checkbox" bind:checked={showForecast} /> {$t('dashboard.forecast')}</label>
+              {#if !historical}<label><input type="checkbox" bind:checked={showForecast} /> {$t('dashboard.forecast')}</label>{/if}
               <label><input type="checkbox" bind:checked={showPrevious} /> {$t('dashboard.previous_month')}</label>
             </div>
           {/if}
-          <p class="flow-caption">{$t(chartPeriod === 'month' && showForecast ? 'dashboard.cumulative_hint' : 'dashboard.cumulative_actual')}</p>
-          {#key $display.code + String($display.active?.rate)}<CashFlowChart labels={chartLabels} datasets={flowDatasets} height={viewCharts ? 185 : 200} formatValue={axisMoney} description={$t(chartPeriod === 'month' && showForecast ? 'dashboard.cumulative_hint' : 'dashboard.cumulative_actual')} />{/key}
+          <p class="flow-caption">{$t(historical ? 'dashboard.full_month' : chartPeriod === 'month' && showForecast ? 'dashboard.cumulative_hint' : 'dashboard.cumulative_actual')}</p>
+          {#key $display.code + String($display.active?.rate)}<CashFlowChart labels={chartLabels} datasets={flowDatasets} height={viewCharts ? 185 : 200} formatValue={axisMoney} description={$t(historical ? 'dashboard.full_month' : chartPeriod === 'month' && showForecast ? 'dashboard.cumulative_hint' : 'dashboard.cumulative_actual')} />{/key}
         </div>
 
         <!-- Gastos por categoría donut -->
         <div class="card donut-card">
           <div class="card-header">
             <h3 class="card-title"><Icon name="pie-chart" size={14} /> {$t('dashboard.expenses_by_category')}</h3>
-            <Dropdown bind:value={donutPeriod} options={periodOptions} />
+            {#if historical}<span>{$t('dashboard.full_month')}</span>{:else}<Dropdown bind:value={donutPeriod} options={periodOptions} />{/if}
           </div>
           {#if periodCatData.length > 0}
             <div class="donut-layout">
@@ -902,7 +920,7 @@
             <a href="/transacciones" class="card-link">{$t('dashboard.view_all')}</a>
           </div>
           <div class="tx-list">
-            {#each transactions.slice(0, 4) as tx (tx.id)}
+            {#each (historical ? transactions.filter(tx => tx.date.startsWith(month)) : transactions).slice(0, 4) as tx (tx.id)}
               <!-- svelte-ignore a11y_click_events_have_key_events -->
               <!-- svelte-ignore a11y_no_static_element_interactions -->
               <div class="tx-item clickable" onclick={() => openEditTx(tx)} title={$t('dashboard.click_edit')}>
@@ -994,7 +1012,7 @@
             <a href="/transferencias" class="card-link">{$t('dashboard.view_all_transfers')}</a>
           </div>
           <div class="transfers-list">
-            {#each transfers.slice(0, 4) as tr (tr.id)}
+            {#each (historical ? transfers.filter(tr => tr.date.startsWith(month)) : transfers).slice(0, 4) as tr (tr.id)}
               {@const fromAcc = accounts.find(a => a.id === tr.sourceAccountId)}
               {@const toAcc = accounts.find(a => a.id === tr.destinationAccountId)}
               <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -1357,6 +1375,7 @@
           <div class="form-field">
             <label for="esub-cycle">{$t('subscriptions.cycle')}</label>
             <select id="esub-cycle" bind:value={editSubCycle}>
+              <option value="Anual">{$t('enum.period.yearly')}</option>
               <option value="Mensual">{$t('enum.period.monthly')}</option>
               <option value="Diario">{$t('enum.period.daily')}</option>
               <option value="Semanal">{$t('enum.period.weekly')}</option>
@@ -1368,8 +1387,11 @@
           </div>
         </div>
         <div class="form-field">
-          <label for="esub-date">{$t('dashboard.charge_date')}</label>
-          <DatePicker bind:value={editSubDate} />
+          <label for="esub-date">{$t('subscriptions.next_payment_date')}</label>
+          <DatePicker bind:value={editSubDate} label={$t('subscriptions.next_payment_date')} />
+        </div>
+        <div class="form-field">
+          <SubscriptionEnd bind:value={editSubEnd} />
         </div>
         <div class="form-field">
           <label for="esub-category">{$t('common.category')}</label>
@@ -1421,7 +1443,13 @@
   .greeting { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); }
   .greeting-sub { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem; }
   .header-right { display: flex; align-items: center; gap: 0.5rem; }
-  .date-range { font-size: 0.72rem; color: var(--text-secondary); background: var(--bg-elevated); padding: 0.35rem 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--border-default); }
+  .header-right {flex-wrap:wrap;min-width:0}
+  .month-picker {display:grid;grid-template-columns:auto minmax(0,10rem) auto;gap:.35rem;align-items:stretch}
+  .month-picker button,.month-reset {border:1px solid var(--border-default);border-radius:var(--radius-sm);background:var(--bg-elevated);color:var(--text-primary);padding:0 .7rem;cursor:pointer;font-size:1.25rem;min-height:2.3rem}
+  .month-picker button:disabled {opacity:.4;cursor:default}
+  .month-reset,.history-note {font-size:.82rem}
+  .history-note {color:var(--text-secondary);margin:0}
+  .month-picker :global(.dp-trigger) {min-height:2.3rem}
 
   /* SUMMARY CARDS */
   .summary-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.75rem; }

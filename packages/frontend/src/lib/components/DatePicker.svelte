@@ -5,7 +5,7 @@
 
   import { localDateString, toDatetimeLocal } from '#lib/utils/format.ts';
 
-  let { value = $bindable(), showTime = false, mode = 'date', compactMonth = false, label, onchange }: { value: string; showTime?: boolean; mode?: 'date' | 'month'; compactMonth?: boolean; label?: string; onchange?: (value: string) => void } = $props();
+  let { value = $bindable(), showTime = false, mode = 'date', compactMonth = false, maxMonth, label, onchange }: { value: string; showTime?: boolean; mode?: 'date' | 'month'; compactMonth?: boolean; maxMonth?: string; label?: string; onchange?: (value: string) => void } = $props();
 
   let open = $state(false);
   let viewYear = $state(new Date().getFullYear());
@@ -168,7 +168,7 @@
         <button type="button" onclick={nextMonth} aria-label={$t(mode === 'month' ? 'datepicker.next_year' : 'budgets.next_month')} class="dp-nav-btn">›</button>
       </div>
 
-      {#if mode === 'month'}<div class="dp-month-grid">{#each monthNames as name, index}<button type="button" class="dp-day" class:selected={value === `${viewYear}-${String(index + 1).padStart(2, '0')}`} onclick={() => { value = `${viewYear}-${String(index + 1).padStart(2, '0')}`; onchange?.(value); open = false; triggerEl?.focus(); }}>{name}</button>{/each}</div>{:else}
+      {#if mode === 'month'}<div class="dp-month-grid">{#each monthNames as name, index}<button type="button" class="dp-day" disabled={!!maxMonth && (viewYear > Number(maxMonth.slice(0,4)) || (viewYear === Number(maxMonth.slice(0,4)) && index+1 > Number(maxMonth.slice(5))))} class:selected={value === `${viewYear}-${String(index + 1).padStart(2, '0')}`} onclick={() => { value = `${viewYear}-${String(index + 1).padStart(2, '0')}`; onchange?.(value); open = false; triggerEl?.focus(); }}>{name}</button>{/each}</div>{:else}
       <div class="dp-grid">
         {#each dayNames as day}
           <span class="dp-day-name">{day}</span>
@@ -241,6 +241,7 @@
     border-radius: var(--radius-sm); cursor: pointer; transition: background 0.1s;
   }
   .dp-day:hover { background: var(--bg-hover); }
+  .dp-day:disabled {opacity:.35;cursor:not-allowed}
   .dp-day.other-month { color: var(--text-muted); opacity: 0.4; }
   .dp-day.today { border: 1px solid var(--accent-purple); }
   .dp-day.selected { background: var(--accent-purple); color: #fff; }

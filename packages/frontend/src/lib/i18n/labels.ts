@@ -29,6 +29,7 @@ const ENUM_KEYS: Record<string, string> = {
   Efectivo: 'enum.account.cash',
 
   // Budget period (API/UI values) and subscription cycle
+  Anual: 'enum.period.yearly',
   Mensual: 'enum.period.monthly',
   Diario: 'enum.period.daily',
   Semanal: 'enum.period.weekly',

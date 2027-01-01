@@ -21,7 +21,7 @@
     Chart.register(...registerables);
 
     chart = new Chart(canvas, {
-      plugins: [createThemePalette()],
+      plugins: [createThemePalette<'line'>()],
       type: 'line',
       data: { labels, datasets: datasets.map(d => ({ ...d, borderWidth: 2, pointRadius: 2, pointBackgroundColor: d.borderColor, tension: d.tension ?? 0.3, fill: d.fill ?? false })) },
       options: {

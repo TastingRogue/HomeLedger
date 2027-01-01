@@ -43,9 +43,11 @@ export interface SubscriptionCalendar {
   id: number;
   name: string;
   amount: number;
+  startDate?: string;
   cycle?: string;
   daysRemaining: number;
   nextDate?: string;
+  endDate?: string | null;
   nextPaymentDate: string;
   accountId: number;
   categoryId: number;

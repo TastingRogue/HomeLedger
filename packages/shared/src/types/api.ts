@@ -94,6 +94,7 @@ export interface CreateSubscriptionInput {
   name: string;                          // máximo 100 caracteres
   startDate: string;                     // fecha de inicio
   amount: number;                        // 0.01 a 999,999,999.99
+  endDate?: string | null;
   cycle: SubscriptionCycle;
   categoryId: number;
   accountId: number;

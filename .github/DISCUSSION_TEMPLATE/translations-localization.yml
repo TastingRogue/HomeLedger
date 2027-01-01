@@ -1,0 +1,27 @@
+title: "[Translation] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Suggestions in your own language are welcome. You can include several changes in one post. Please remove private information from screenshots.
+  - type: input
+    attributes:
+      label: Language and region
+      placeholder: French (France)
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Where did you see it?
+      placeholder: Dashboard, cash flow chart
+  - type: textarea
+    attributes:
+      label: Current wording and suggested wording
+      placeholder: |
+        Prévisions (en points) → Prévisions (pointillés)
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: How should we credit you? (optional)
+      description: Leave blank to skip public credit.

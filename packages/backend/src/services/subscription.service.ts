@@ -2,7 +2,7 @@ import { FxError, snapshotRate } from './fx.js';
 import { eq, and, gte, lte } from 'drizzle-orm';
 import { getDb, getSqlite } from '../db/connection.js';
 import { subscriptions, transactions, accounts, categories } from '../db/schema.js';
-import { SubscriptionCycle, TransactionType } from '@homeledger/shared';
+import { nextDue, hasEnded, projectedPayments, SubscriptionCycle, TransactionType } from '@homeledger/shared';
 import type { CreateSubscriptionSchema, UpdateSubscriptionSchema } from '../validators/subscription.schema.js';
 
 // ============================================
@@ -31,6 +31,8 @@ export interface SubscriptionCalendarEntry {
   cycle: string;
   categoryId: number;
   accountId: number;
+  endDate: string | null;
+  startDate: string;
   nextPaymentDate: string;
   daysRemaining: number;
   autoCharge: boolean;
@@ -138,7 +140,8 @@ export class SubscriptionService {
       const now = new Date().toISOString();
 
       // The startDate IS the first charge date (nextPaymentDate)
-      const nextPaymentDate = input.startDate;
+      const nextPaymentDate = input.startDate.slice(0, 10);
+      if (input.endDate && input.endDate < nextPaymentDate) throw new SubscriptionError('End date precedes start date', 'INVALID_END_DATE');
 
       const result = db
         .insert(subscriptions)
@@ -149,6 +152,7 @@ export class SubscriptionService {
           name: input.name,
           amount: input.amount,
           cycle: input.cycle,
+          endDate: input.endDate,
           startDate: input.startDate,
           nextPaymentDate,
           autoCharge: input.autoCharge ?? false,
@@ -164,7 +168,7 @@ export class SubscriptionService {
         const todayStr = formatLocalDate(new Date());
         let currentDate = result.nextPaymentDate;
 
-        while (currentDate <= todayStr) {
+        while (currentDate <= todayStr && (!result.endDate || currentDate <= result.endDate)) {
           db.insert(transactions)
             .values({
               userId,
@@ -180,7 +184,7 @@ export class SubscriptionService {
             })
             .run();
 
-          currentDate = SubscriptionService.calculateNextPayment(currentDate, result.cycle);
+          currentDate = SubscriptionService.calculateNextPayment(currentDate, result.cycle, result.startDate);
         }
 
         // Update nextPaymentDate to the next future date
@@ -263,12 +267,15 @@ export class SubscriptionService {
     }
 
     if (input.nextPaymentDate !== undefined) nextPaymentDate = input.nextPaymentDate;
+    const endDate = input.endDate === undefined ? existing.endDate : input.endDate;
+    if (endDate && endDate < newStartDate.slice(0,10)) throw new SubscriptionError('End date precedes start date', 'INVALID_END_DATE');
 
     const result = db
       .update(subscriptions)
       .set({
         ...(input.name !== undefined && { name: input.name }),
         ...(input.amount !== undefined && { amount: input.amount }),
+        endDate,
         ...(input.cycle !== undefined && { cycle: input.cycle }),
         ...(input.startDate !== undefined && { startDate: input.startDate }),
         ...(input.categoryId !== undefined && { categoryId: input.categoryId }),
@@ -292,34 +299,9 @@ export class SubscriptionService {
    * Ejemplo: 31 enero + 1 mes = 28 febrero (o 29 en año bisiesto).
    * Requisitos: 4.2
    */
-  static calculateNextPayment(fromDate: string, cycle: SubscriptionCycle | string): string {
-    // Parse the date string as local date parts to avoid timezone issues
-    const parts = fromDate.split('T')[0]!.split('-');
-    const year = parseInt(parts[0]!, 10);
-    const month = parseInt(parts[1]!, 10) - 1; // JS months are 0-indexed
-    const day = parseInt(parts[2]!, 10);
-
-    if (cycle === SubscriptionCycle.Diario) {
-      return formatLocalDate(new Date(year, month, day + 1));
-    } else if (cycle === SubscriptionCycle.Semanal) {
-      // Semanal: +7 days
-      const date = new Date(year, month, day + 7);
-      return formatLocalDate(date);
-    } else if (cycle === SubscriptionCycle.Mensual) {
-      // Mensual: +1 month with day-of-month clamping
-      const targetMonth = month + 1;
-      const targetYear = year + Math.floor(targetMonth / 12);
-      const actualMonth = targetMonth % 12;
-
-      // Get the last day of the target month
-      const lastDayOfMonth = new Date(targetYear, actualMonth + 1, 0).getDate();
-
-      // Clamp the day to the last day of the month if needed
-      const clampedDay = Math.min(day, lastDayOfMonth);
-      const date = new Date(targetYear, actualMonth, clampedDay);
-      return formatLocalDate(date);
-    }
-    throw new SubscriptionError('Invalid subscription cycle', 'INVALID_CYCLE');
+  static calculateNextPayment(fromDate: string, cycle: SubscriptionCycle | string, anchor = fromDate): string {
+    if (!Object.values(SubscriptionCycle).includes(cycle as SubscriptionCycle)) throw new SubscriptionError('Invalid subscription cycle', 'INVALID_CYCLE');
+    return nextDue(fromDate, cycle, anchor);
   }
 
   /**
@@ -421,7 +403,7 @@ export class SubscriptionService {
         )
       )
       .all()
-      .filter(sub => sub.nextPaymentDate <= todayStr);
+      .filter(sub => sub.nextPaymentDate <= todayStr && (!sub.endDate || sub.nextPaymentDate <= sub.endDate));
 
     if (dueSubscriptions.length === 0) {
       return 0;
@@ -436,7 +418,7 @@ export class SubscriptionService {
         let nextDate = sub.nextPaymentDate;
 
         // Loop: create a transaction for each missed cycle until nextPaymentDate is in the future
-        while (nextDate <= todayStr) {
+        while (nextDate <= todayStr && (!sub.endDate || nextDate <= sub.endDate)) {
           let valuation;
           try {
             valuation = snapshotRate(sub.userId, sub.accountId, nextDate);
@@ -464,7 +446,7 @@ export class SubscriptionService {
           processedCount++;
 
           // Advance to next cycle
-          nextDate = SubscriptionService.calculateNextPayment(nextDate, sub.cycle);
+          nextDate = SubscriptionService.calculateNextPayment(nextDate, sub.cycle, sub.startDate);
         }
 
         // Update subscription's nextPaymentDate to the next future date
@@ -503,7 +485,9 @@ export class SubscriptionService {
       .all();
 
     // Calculate days remaining for each and build calendar entries
-    const entries: SubscriptionCalendarEntry[] = activeSubs.map(({ sub, currency }) => ({
+    const entries: SubscriptionCalendarEntry[] = activeSubs.filter(({ sub }) => !hasEnded(sub, formatLocalDate(new Date()))).map(({ sub, currency }) => ({
+      endDate: sub.endDate,
+      startDate: sub.startDate,
       currency,
       id: sub.id,
       name: sub.name,
@@ -554,7 +538,7 @@ export class SubscriptionService {
     let increasesDetected = 0;
 
     for (const sub of subs) {
-      const annualCost = round(sub.amount * (sub.cycle === SubscriptionCycle.Diario ? 365 : sub.cycle === SubscriptionCycle.Semanal ? 52 : 12));
+      const annualCost = round(sub.amount * projectedPayments(sub, formatLocalDate(new Date())));
 
       // Matching charges in the last 12 months (oldest→newest by date).
       const charges = db
@@ -635,12 +619,13 @@ export class SubscriptionService {
    * Lista todas las suscripciones de un usuario.
    */
   static list(userId: number) {
+    const today = formatLocalDate(new Date());
     const db = getDb();
 
     return db
       .select()
       .from(subscriptions)
       .where(eq(subscriptions.userId, userId))
-      .all();
+      .all().map(row => ({ ...row, ended: hasEnded(row, today) }));
   }
 }

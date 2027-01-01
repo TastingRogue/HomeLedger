@@ -1,6 +1,6 @@
 /* Reuse the original dashboard and its workflows; only its presentation varies. */
 :root[data-ui='cyberpunk'] .cp-dashboard .panel { gap:20px; }
-:root[data-ui='cyberpunk'] .cp-dashboard .panel-header { display:none; }
+:root[data-ui='cyberpunk'] .cp-dashboard .panel-header { display:flex; justify-content:flex-end; padding:0; border:none; margin:0; }
 :root[data-ui='cyberpunk'] .cp-dashboard .header-left { display:none; }
 :root[data-ui='cyberpunk'] .cp-dashboard .summary-row { grid-template-columns:2fr repeat(4,minmax(0,1fr)); gap:10px; }
 :root[data-ui='cyberpunk'] .cp-dashboard :is(.summary-card,.card) { border:1px solid #74691e; border-radius:0; background:#110c10ed; box-shadow:none; min-width:0; }

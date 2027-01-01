@@ -193,7 +193,7 @@ describe('BackupService', () => {
         amount REAL NOT NULL,
         cycle TEXT NOT NULL,
         start_date TEXT NOT NULL,
-        next_payment_date TEXT NOT NULL,
+        end_date TEXT, next_payment_date TEXT NOT NULL,
         auto_charge INTEGER NOT NULL DEFAULT 0,
         status TEXT NOT NULL DEFAULT 'Activa',
         created_at TEXT NOT NULL,

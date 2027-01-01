@@ -1,7 +1,8 @@
 import { dashboardSeries, transactionDate, type DashboardPeriod } from './dashboard-period';
 
 type Movement = { date: string; type: string; amount: number; name?: string; accountId?: number; categoryId?: number };
-type Scheduled = { nextPaymentDate: string; cycle?: string; type: string; amount: number; name?: string; accountId?: number; categoryId?: number };
+import { nextDue } from '@homeledger/shared';
+type Scheduled = { endDate?: string | null; startDate?: string; nextPaymentDate: string; cycle?: string; type: string; amount: number; name?: string; accountId?: number; categoryId?: number };
 const rounded = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 const cumulative = (values: number[]) => { let total = 0; return values.map(value => rounded(total += value)); };
 
@@ -24,12 +25,11 @@ export function dashboardCashFlow(items: Movement[], scheduled: Scheduled[], per
       // Bound stale schedules so corrupt data cannot lock the UI.
       for (let steps = 0; date <= end && steps < 40000; steps++) {
         const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        if (sub.endDate && iso > sub.endDate) break;
         const recorded = recordedFuture.some(row => row.date.slice(0, 10) === iso && row.name === sub.name && row.accountId === sub.accountId && row.categoryId === sub.categoryId && row.type === sub.type);
         if (date > today && !recorded) future.push({ ...sub, date: iso });
-        if (sub.cycle === 'Diario') date.setDate(date.getDate() + 1);
-        else if (sub.cycle === 'Semanal') date.setDate(date.getDate() + 7);
-        else if (sub.cycle === 'Mensual') date = new Date(date.getFullYear(), date.getMonth() + 1, Math.min(date.getDate(), new Date(date.getFullYear(), date.getMonth() + 2, 0).getDate()), 12);
-        else break;
+        if (!sub.cycle) break;
+        date = transactionDate(nextDue(iso, sub.cycle, sub.startDate));
       }
     }
   }

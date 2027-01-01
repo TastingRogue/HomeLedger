@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { localDateString } from '#lib/utils/format.ts';
+  import SubscriptionEnd from '#lib/components/SubscriptionEnd.svelte';
+  import { projectedPayments } from '@homeledger/shared';
+  import { scheduledDays } from '#lib/utils/scheduled-days.ts';
+  import { formatDate, localDateString } from '#lib/utils/format.ts';
   import { exposeViewActions } from '#lib/themes/view-actions.ts';
   import { onMount } from 'svelte';
   import {
@@ -79,14 +82,8 @@
   let paymentsOnDay = $derived.by(() => {
     const map: Record<number, typeof calendar> = {};
     for (const p of calendar) {
-      if (!p.nextPaymentDate) continue;
-      const parts = p.nextPaymentDate.split('-');
-      const pMonth = parseInt(parts[1]!, 10) - 1;
-      const pYear = parseInt(parts[0]!, 10);
-      if (pMonth === calViewMonth && pYear === calViewYear) {
-        const day = parseInt(parts[2]!, 10);
-        if (!map[day]) map[day] = [];
-        map[day].push(p);
+      for (const due of scheduledDays(p, calViewYear, calViewMonth)) {
+        (map[Number(due.slice(8))] ??= []).push({ ...p, nextPaymentDate: due });
       }
     }
     return map;
@@ -105,6 +102,7 @@
   // Form fields
   let formName = $state('');
   let formAmount = $state('');
+  let formEndDate = $state('');
   let formStartDate = $state('');
   let formCycle: SubscriptionCycle = $state('Mensual');
   let formCategoryId = $state<number | ''>('');
@@ -119,7 +117,7 @@
   let validationErrors: Record<string, string> = $state({});
 
   // ─── Constants ───
-  const cycles: SubscriptionCycle[] = ['Diario', 'Semanal', 'Mensual'];
+  const cycles: SubscriptionCycle[] = ['Diario', 'Semanal', 'Mensual', 'Anual'];
 
   // ─── Helpers ───
   function getDaysRemaining(sub: Subscription): number {
@@ -187,6 +185,7 @@
     editingSub = null;
     formName = '';
     formAmount = '';
+    formEndDate = '';
     formStartDate = localDateString();
     formCycle = 'Mensual';
     formCategoryId = '';
@@ -201,6 +200,7 @@
     editingSub = sub;
     formName = sub.name;
     formAmount = String(sub.amount);
+    formEndDate = sub.endDate ?? '';
     formStartDate = sub.nextPaymentDate.slice(0, 10);
     formCycle = sub.cycle;
     formCategoryId = sub.categoryId;
@@ -217,6 +217,8 @@
     formError = '';
     validationErrors = {};
   }
+
+  const invalidEndDate = $derived.by(() => formEndDate && formEndDate < (editingSub?.startDate.slice(0,10) ?? formStartDate));
 
   function validateForm(): boolean {
     const errors: Record<string, string> = {};
@@ -239,6 +241,7 @@
       errors.startDate = $t('subscriptions.date_required');
     }
 
+    if (invalidEndDate) errors.endDate = $t('subscriptions.invalid_end');
     if (!formCategoryId) {
       errors.categoryId = $t('subscriptions.category_required');
     }
@@ -261,6 +264,7 @@
       name: String(formName ?? '').trim(),
       amount: Number(formAmount),
       startDate: formStartDate,
+      endDate: formEndDate || null,
       cycle: formCycle,
       categoryId: Number(formCategoryId),
       accountId: Number(formAccountId),
@@ -421,13 +425,13 @@
                 </td>
                 <td class="cell-amount" data-label={$t('subscriptions.col_amount')}>{formatCurrency(sub.amount, accounts.find(a => a.id === sub.accountId)?.currency)}</td>
                 <td class="cell-amount" data-label={$t('subscriptions.col_annual')}>{ins ? formatCurrency(ins.annualCost, accounts.find(a => a.id === sub.accountId)?.currency) : '—'}</td>
-                <td data-label={$t('subscriptions.col_cycle')}>{enumLabel($t, sub.cycle)}</td>
+                <td data-label={$t('subscriptions.col_cycle')}>{enumLabel($t, sub.cycle)}{#if sub.endDate}<br/><small>→ {formatDate(sub.endDate)}</small>{/if}</td>
                 <td data-label={$t('subscriptions.col_days')}>
-                  <span class="days-badge {getUrgencyClass(days)}">
+                  {#if sub.ended}—{:else}<span class="days-badge {getUrgencyClass(days)}">
                     {formatDaysRemaining(days, $t)}
-                  </span>
+                  </span>{/if}
                 </td>
-                <td data-label={$t('subscriptions.col_status')}><span class="tag {getStatusBadge(sub.status)}">{enumLabel($t, sub.status)}</span></td>
+                <td data-label={$t('subscriptions.col_status')}><span class="tag {getStatusBadge(sub.ended ? 'Inactiva' : sub.status)}">{sub.ended ? $t('subscriptions.ended') : enumLabel($t, sub.status)}</span></td>
                 <td data-label={$t('subscriptions.col_auto')}>{sub.autoCharge ? '✓' : '–'}</td>
                 <td class="cell-actions" onclick={(e) => e.stopPropagation()}>
                   <button class="btn-icon" onclick={() => openEditForm(sub)} title={$t('common.edit')}>✎</button>
@@ -533,9 +537,9 @@
         </div>
 
         <div class="field">
-          <label for="f-start-date">{editingSub ? $t('subscriptions.next_payment_date') : $t('subscriptions.form_date')} <span class="req">*</span></label>
-          <DatePicker bind:value={formStartDate} />
-          <p class="schedule-hint">{$t('subscriptions.schedule_hint')}</p>
+          <label for="f-start-date"> {editingSub ? $t('subscriptions.next_payment_date') : $t('subscriptions.form_date')} <span class="req">*</span></label>
+          <DatePicker bind:value={formStartDate} label={editingSub ? $t('subscriptions.next_payment_date') : $t('subscriptions.form_date')} />
+          {#if editingSub}<p class="schedule-hint">{$t('subscriptions.schedule_hint')}</p>{/if}
           {#if validationErrors.startDate}<span class="field-err">{validationErrors.startDate}</span>{/if}
         </div>
 
@@ -548,6 +552,17 @@
           </select>
         </div>
 
+        <div class="field">
+          <SubscriptionEnd bind:value={formEndDate} />
+          {#if invalidEndDate}<span role="alert" class="field-err">{$t('subscriptions.invalid_end')}</span>{/if}
+          {#if !invalidEndDate && formStartDate && Number(formAmount)>0 && formAccountId}
+            {@const schedule = {cycle:formCycle, nextPaymentDate:formStartDate, startDate:editingSub?.startDate ?? formStartDate, endDate:formEndDate}}
+            <div class="schedule-preview">
+              <span>{editingSub ? $t('subscriptions.next_payment_date') : $t('subscriptions.form_date')} <b>{formEndDate && (formStartDate > formEndDate || formEndDate < localDateString()) ? '—' : formatDate(formStartDate)}</b></span>
+              <span>{$t('subscriptions.insight_annual')} <b>{formatCurrency(Number(formAmount)*projectedPayments(schedule, localDateString()), accounts.find(a=>a.id===Number(formAccountId))?.currency)}</b></span>
+            </div>
+          {/if}
+        </div>
         <div class="field">
           <label for="f-category">{$t('subscriptions.form_category')} <span class="req">*</span></label>
           <select id="f-category" bind:value={formCategoryId} class:invalid={validationErrors.categoryId} aria-invalid={!!validationErrors.categoryId}>
@@ -615,6 +630,17 @@
 {/if}
 
 <style>
+  .modal:has(#f-name) form .form-buttons { position: static; }
+  .modal form > .field:has(:global(.end-field)), .modal .field-toggle, .modal .form-buttons { grid-column: 1 / -1; }
+  .modal form > .field { min-width: 0; }
+  @media (min-width: 720px) {
+    :global(:root[data-ui='normal']) .modal:has(#f-name) { max-width: 660px; }
+    :global(:root[data-ui='normal']) .modal form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:1rem; }
+  }
+  @media (max-width: 719px) {
+    :global(:root[data-ui='normal']) .modal form > .field { margin-bottom: .55rem; }
+    :global(:root[data-ui='normal']) .modal form .form-buttons { padding-block: .25rem; margin-top:.5rem; }
+  }
   .schedule-hint { color:var(--text-secondary); font-size:.75rem; line-height:1.5; margin:.5rem 0; }
   .page { width: 100%; margin: 0; }
 
@@ -748,6 +774,8 @@
 
   /* Form */
   .form-alert { background: var(--tag-red-bg); color: var(--accent-red); padding: 0.4rem 0.6rem; border-radius: var(--radius-sm); font-size: 0.78rem; margin-bottom: var(--spacing-md); }
+  .schedule-preview {display:flex;flex-wrap:wrap;gap:.6rem;justify-content:space-between;font-size:.78rem;margin-top:.7rem;padding:.65rem;background:var(--bg-elevated)}
+  .schedule-preview b {display:block;margin-top:.2rem}
   .field { margin-bottom: var(--spacing-md); }
   .field label { display: block; margin-bottom: 0.2rem; font-size: 0.75rem; font-weight: 500; color: var(--text-secondary); }
   .req { color: var(--accent-red); }

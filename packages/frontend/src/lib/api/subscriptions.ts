@@ -7,7 +7,7 @@ import { apiGet, apiPost, apiPut, apiPatch, apiDelete } from './client';
 
 // ─── Types ───
 
-export type SubscriptionCycle = 'Diario' | 'Semanal' | 'Mensual';
+export type SubscriptionCycle = 'Diario' | 'Semanal' | 'Mensual' | 'Anual';
 export type SubscriptionStatus = 'Activa' | 'Inactiva';
 
 export interface Subscription {
@@ -19,8 +19,10 @@ export interface Subscription {
   amount: number;
   cycle: SubscriptionCycle;
   startDate: string;
+  endDate?: string | null;
   nextPaymentDate: string;
   autoCharge: boolean;
+  ended?: boolean;
   status: SubscriptionStatus;
   createdAt: string;
   updatedAt: string;
@@ -31,9 +33,11 @@ export interface SubscriptionCalendarEntry {
   id: number;
   name: string;
   amount: number;
+  startDate?: string;
   cycle: string;
   categoryId: number;
   accountId: number;
+  endDate?: string | null;
   nextPaymentDate: string;
   daysRemaining: number;
   autoCharge: boolean;
@@ -42,6 +46,7 @@ export interface SubscriptionCalendarEntry {
 export interface CreateSubscriptionPayload {
   name: string;
   amount: number;
+  endDate?: string | null;
   startDate: string;
   cycle: SubscriptionCycle;
   categoryId: number;
@@ -50,6 +55,7 @@ export interface CreateSubscriptionPayload {
 }
 
 export interface UpdateSubscriptionPayload {
+  endDate?: string | null;
   nextPaymentDate?: string;
   name?: string;
   amount?: number;

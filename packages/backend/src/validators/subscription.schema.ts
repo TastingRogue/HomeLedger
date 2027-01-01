@@ -24,6 +24,7 @@ export const createSubscriptionSchema = z.object({
     .min(0.01, 'El monto debe ser al menos 0.01')
     .max(999999999.99, 'El monto no puede exceder 999,999,999.99'),
 
+  endDate: z.iso.date().nullable().optional(),
   cycle: z.nativeEnum(SubscriptionCycle, {
     error: 'El ciclo de pago es obligatorio y debe ser válido',
   }),
@@ -69,6 +70,7 @@ export const updateSubscriptionSchema = z.object({
     .max(999999999.99, 'El monto no puede exceder 999,999,999.99')
     .optional(),
 
+  endDate: z.iso.date().nullable().optional(),
   cycle: z.nativeEnum(SubscriptionCycle, {
     error: 'El ciclo de pago no es válido',
   }).optional(),

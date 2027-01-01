@@ -81,6 +81,8 @@ Each user can change their language at any time in Settings.
 
 ## 2. Dashboard
 
+Use the arrows or select the month to review a completed month. Choose **This month** to return. Income, expenses, savings, budget, charts and recent activity follow the selection. Account balances, goals, alerts and upcoming payments remain current.
+
 Your financial home. Everything updates in real time as you add data.
 
 ### Summary Cards
@@ -242,14 +244,15 @@ Track recurring payments and never miss a due date.
 ### Creating a Subscription
 
 - **Name**, **amount**, **start date** (= first charge), **cycle** (daily / weekly /
-  monthly), **account**, **category**.
-- **Auto-charge**: when enabled, the system automatically creates an expense
+  monthly / yearly), **account**, **category**.
+- **End date** is optional. A payment on that date is included. For a price change on April 1, end the old plan on March 31 and start the new one on April 1. Previous payments stay intact.
+- **Auto-charge**: when enabled, the system automatically creates a
   transaction on each due date. If the app was offline or stopped, it **catches
   up** on all missed cycles when it restarts (one transaction per missed period).
 
 ### Calendar & Insights
 
-- Daily recurrence uses a fixed amount per day; it does not calculate interest from a changing balance. Annual projections use 365 daily payments (52 weekly or 12 monthly).
+- Daily recurrence uses a fixed amount per day; it does not calculate interest from a changing balance. Annual projections use 365 daily payments (52 weekly, 12 monthly or one yearly). With an end date the projection counts remaining payments in the next year.
 - Automatic payments use **Income** for income-only categories and **Expense** for expense or mixed categories. This applies to new payments, including overdue payments; it does not rewrite existing transactions.
 
 - **Calendar** (sidebar → Subscriptions → Calendar): a monthly grid showing

@@ -3,6 +3,7 @@ export enum SubscriptionCycle {
   Diario = 'Diario',
   Semanal = 'Semanal',
   Mensual = 'Mensual',
+  Anual = 'Anual',
 }
 
 // Estado de una suscripción
@@ -16,6 +17,7 @@ export interface Subscription {
   id: number;
   userId: number;
   name: string;                      // máximo 100 caracteres
+  endDate?: string | null;
   startDate: string;                 // fecha de inicio
   amount: number;                    // 0.01 a 999,999,999.99 MXN
   cycle: SubscriptionCycle;

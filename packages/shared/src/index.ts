@@ -16,6 +16,8 @@ export type { Transaction, TransactionSplit } from './types/transactions.js';
 // Transferencias
 export type { Transfer } from './types/transfers.js';
 
+export { nextDue, hasEnded, projectedPayments } from './schedule.js';
+
 // Suscripciones
 export {
   SubscriptionCycle,

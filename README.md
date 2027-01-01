@@ -92,7 +92,7 @@ Choose your language in **Settings → Profile**.
 | Spanish (Español) | `es` | Original project language |
 | Brazilian Portuguese (Português do Brasil) | `pt-BR` | [Thiago Alves (@ThiaAlves)](https://github.com/ThiaAlves), [PR #20](https://github.com/TastingRogue/HomeLedger/pull/20) |
 | German (Deutsch) | `de` | [@matz1514](https://github.com/matz1514) |
-| French (Français) | `fr` | HomeLedger · native review welcome |
+| French (Français) | `fr` | HomeLedger · [French chart labels by regisloumont](https://github.com/TastingRogue/HomeLedger/issues/64) |
 | Italian (Italiano) | `it` | HomeLedger · native review welcome |
 | Dutch (Nederlands) | `nl` | HomeLedger · native review welcome |
 | Polish (Polski) | `pl` | HomeLedger · native review welcome |
@@ -101,6 +101,8 @@ Choose your language in **Settings → Profile**.
 | Korean (한국어) | `ko` | HomeLedger · native review welcome |
 | Russian (Русский) | `ru` | HomeLedger · native review welcome |
 | Turkish (Türkçe) | `tr` | HomeLedger · native review welcome |
+
+Spotted an awkward translation? Suggest a correction in [Translations & Localization](https://github.com/TastingRogue/HomeLedger/discussions/categories/translations-localization) in your own language. No coding required.
 
 Languages are modular packs shared across web, backend and desktop.
 [Contribute a translation](CONTRIBUTING.md#adding-a-language).

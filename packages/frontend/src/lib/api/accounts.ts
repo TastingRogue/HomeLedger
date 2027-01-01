@@ -53,7 +53,7 @@ export interface LinkedSubscription {
   id: number;
   name: string;
   amount: number;
-  cycle: 'Diario' | 'Semanal' | 'Mensual';
+  cycle: 'Diario' | 'Semanal' | 'Mensual' | 'Anual';
   nextPaymentDate: string;
   daysRemaining: number;
   status: 'Activa' | 'Inactiva';
