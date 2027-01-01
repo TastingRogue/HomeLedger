@@ -19,6 +19,13 @@ const pages = new Map(
   ]),
 );
 const titles = new Set();
+const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
+const release = 'https://github.com/TastingRogue/HomeLedger/releases/tag/v' + version;
+const index = read('llms.txt');
+assert.ok(index.includes(release));
+const indexed = new Set([...index.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map(m => m[1]));
+for (const link of indexed) if (link.startsWith(root)) assert.ok(pages.has(link), link);
+for (const locale of Object.values(locales)) assert.ok(indexed.has(root + locale.prefix + 'docs/'));
 const graph = new Map();
 for (const [url, doc] of pages) {
   const links = new Set();
@@ -57,7 +64,22 @@ for (const [url, doc] of pages) {
   assert.equal(schema.url, url);
   assert.equal(schema.inLanguage, lang);
   const assets = [one('meta[property="og:image"]').content];
+  if (slug && lang === 'en') assert.ok(indexed.has(url), url);
+  if (slug) assert.equal(schema.about['@id'], root + '#software');
+  if (slug === 'multi-currency/') {
+    const codes = one('.currencies').textContent.match(/\b[A-Z]{3}\b/g);
+    assert.ok(codes.includes('EUR') && codes.includes('GBP'));
+    assert.equal(new Set(codes).size, codes.length);
+    assert.ok(index.includes(codes.join(', ')));
+  }
   if (!slug) {
+    assert.equal(schema['@type'], 'SoftwareApplication');
+    assert.equal(schema['@id'], root + '#software');
+    assert.equal(schema.softwareVersion, version);
+    assert.equal(schema.releaseNotes, release);
+    assert.ok([...doc.links].some(a => a.href === release));
+    assert.ok([...doc.querySelectorAll('#faq a')].some(a => a.href === url + 'multi-currency/'));
+    assets.push(schema.image, schema.screenshot);
     assert.equal(schema.video.contentUrl, one('#tour video').src);
     assets.push(schema.video.thumbnailUrl);
     for (const btn of doc.querySelectorAll('[data-view]'))

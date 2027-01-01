@@ -193,7 +193,7 @@ jobs:
 
   pages:
     needs: publish
-    if: inputs.docker && !inputs.prerelease && !inputs.dry_run
+    if: ${{ !inputs.prerelease && !inputs.dry_run }}
     permissions:
       contents: read
       pages: write

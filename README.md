@@ -6,9 +6,9 @@
 
 **Your finances. Your data. Your control.**
 
-An open-source personal finance app for tracking spending, planning budgets,
-and keeping your accounts in one place. Run it on your own server or try the
-Windows desktop preview.
+HomeLedger is a free, open-source personal finance manager for tracking spending
+and planning budgets across currencies. Self-host it with Docker or Home Assistant,
+or try the Windows desktop preview.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/TastingRogue/HomeLedger?label=version&color=22c55e)](https://github.com/TastingRogue/HomeLedger/releases/latest)
@@ -61,7 +61,7 @@ Thank you for helping make HomeLedger better for everyone.
 - **Keep the paperwork.** Attach receipts and invoices, extract their details, and export or back up your data.
 - **Connect your tools.** Use Home Assistant, the REST API, or the optional MCP integration for AI assistants.
 
-Accounts can use different currencies with manually maintained exchange rates.
+[Track income and expenses in different currencies](https://tastingrogue.github.io/HomeLedger/multi-currency/) with manual rates or optional daily quotes.
 MCP is off by default and requires user confirmation before enabling.
 
 [Explore the user manual](docs/USER_MANUAL.md) · [Full feature and technical reference](docs/REFERENCE.md)

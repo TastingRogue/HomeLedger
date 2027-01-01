@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'packages/backend/src/config/currency.ts'
       - 'locales/*.json'
       - 'scripts/locales.mjs'
       - '.github/workflows/pages.yml'

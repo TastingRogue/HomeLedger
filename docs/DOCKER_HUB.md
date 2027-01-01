@@ -1,6 +1,6 @@
 ![HomeLedger — Self-hosted personal finance](https://raw.githubusercontent.com/TastingRogue/HomeLedger/main/docs/docker-hub-banner.png)
 
-**Know what you spent, what's due and how much you have left.** Manage accounts, budgets and receipts on your own server with one Docker container.
+**HomeLedger is a free, open-source personal finance manager.** Track budgets, receipts and [accounts in different currencies](https://tastingrogue.github.io/HomeLedger/multi-currency/) on your own server with one Docker container.
 
 [Install HomeLedger](https://github.com/TastingRogue/HomeLedger/blob/main/docs/INSTALLATION.md) · [Watch the 22-second tour](https://tastingrogue.github.io/HomeLedger/#tour) · [User manual](https://github.com/TastingRogue/HomeLedger/blob/main/docs/USER_MANUAL.md)
 

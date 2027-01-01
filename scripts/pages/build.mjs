@@ -6,10 +6,18 @@ import sharp from 'sharp';
 import { locales } from './locales.mjs';
 import { guides } from './content.mjs';
 import { comparisons } from './comparisons.mjs';
+import { questions } from './questions.mjs';
 
 export const root = 'https://tastingrogue.github.io/HomeLedger/';
 export const out = 'dist/pages/HomeLedger';
 const repo = 'https://github.com/TastingRogue/HomeLedger';
+const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
+const release = repo + '/releases/tag/v' + version;
+const appId = root + '#software';
+const currencySource = readFileSync('packages/backend/src/config/currency.ts', 'utf8');
+const currencyCodes = currencySource.match(/export const SUPPORTED_CURRENCIES = \[([^\]]+)\]/)?.[1].match(/\b[A-Z]{3}\b/g);
+if (!currencyCodes?.length) throw Error('Expected a list of supported currency codes');
+const dockerHub = 'https://hub.docker.com/r/irving1flores/homeledger';
 const files = repo + '/blob/main/docs/';
 const topics = { ...guides, ...comparisons };
 const routes = ['', 'docs', ...Object.keys(topics)];
@@ -40,6 +48,23 @@ const escape = (value) =>
 const pathFor = (locale, route) => locale.prefix + (route ? route + '/' : '');
 const anchor = (url, label) => `<a href="${escape(url)}">${escape(label)}</a>`;
 
+function assistantIndex() {
+  const link = (url, title) => `- [${title}](${url})`;
+  return [
+    '# HomeLedger by TastingRogue',
+    '> Free, open-source personal finance software for self-hosting with Docker or Home Assistant. A Windows desktop preview is also available.',
+    'Account currencies: ' + currencyCodes.join(', ') + '.',
+    [link(root, 'Official website'), link(repo, 'Source code and MIT license'),
+      link(release, 'Release v' + version), link(dockerHub, 'Docker image'),
+      link(files + 'USER_MANUAL.md', 'User manual')].join('\n'),
+    '## Guides and comparisons',
+    Object.entries(topics).map(([slug, topic]) =>
+      link(root + pathFor(locales.en, slug), topic.en[1]) + ' — ' + topic.en[2]).join('\n'),
+    '## Localized documentation',
+    entries.map(([, t]) => link(root + pathFor(t, 'docs'), t.name)).join('\n'),
+  ].join('\n\n') + '\n';
+}
+
 async function makeImages() {
   const images = new Map();
   const source = new JSDOM(home).window.document;
@@ -67,6 +92,7 @@ function render(lang, t, route, images, verification) {
   const up = '../'.repeat(pathFor(t, route).split('/').length - 1) || './';
   const local = (slug) => up + pathFor(t, slug);
   const topic = topics[route];
+  const ui = packs.find((pack) => pack.meta.code === lang).ui;
   const manual = files + (lang === 'es' ? 'USER_MANUAL.es.md' : 'USER_MANUAL.md');
   const englishInstructions = topic?.file ? lang !== 'en' : lang !== 'es' && lang !== 'en';
   const guideLink = (slug) => anchor(local(slug), topics[slug][lang][0]);
@@ -135,10 +161,17 @@ function render(lang, t, route, images, verification) {
         ? files + topic.file
         : manual + '#' + topic.manual[lang === 'es' ? 1 : 0];
       const command = route === 'docker' ? doc.querySelector('#panel-docker pre').outerHTML : '';
+      const settings = route === 'multi-currency'
+        ? '<p><strong>' + ['settings.title', 'fx.title', 'fx.accountRates'].map(key => escape(ui[key])).join(' → ') + '</strong></p>'
+        : '';
+      const currencyList = settings
+        ? `<p class="currencies"><strong>${escape(ui['settings.currency'])} (${currencyCodes.length})</strong><br>${currencyCodes.join(' · ')}</p>`
+        : '';
       main.innerHTML =
         intro +
         `<section class="tutorial"><div><h2>${topic.source ? t.compare : t.steps}</h2>
-        ${steps.map((step, i) => `<p>${escape(step)}</p>${route === 'zimaos' && i === 0 ? '<pre><code>' + root + 'zimaos-store/</code></pre>' : i === 1 ? command : ''}`).join('')}
+        ${steps.map((step, i) => `<p>${escape(step)}</p>${route === 'zimaos' && i === 0 ? '<pre><code>' + root + 'zimaos-store/</code></pre>' : i === 0 ? settings : i === 1 ? command : ''}`).join('')}
+        ${currencyList}
         <div class="actions">${route === 'windows' ? `<a class="btn btn-primary" href="${repo}/releases">${t.release}</a>` : ''}
         ${anchor(instructions, t.more + (englishInstructions ? ' (EN)' : ''))}
         ${topic.source ? anchor(topic.source, t.source + ' · ' + topic[lang][0]) : ''}</div>${support}</div>
@@ -177,6 +210,20 @@ function render(lang, t, route, images, verification) {
   }
 
   if (!route) {
+    const [, question, answer] = guides['multi-currency'][lang];
+    const [ai, compare] = questions[lang];
+    const faq = [
+      [question, escape(answer) + ' ' + guideLink('multi-currency')],
+      [ai, escape(guides.mcp[lang][2]) + ' ' + guideLink('mcp')],
+      [compare, Object.keys(comparisons).map(slug =>
+        anchor(local(slug), comparisons[slug][lang][1])).join(' · ')],
+    ];
+    for (const [q, body] of faq) {
+      doc.querySelector('#faq').insertAdjacentHTML('beforeend',
+        `<details><summary>${escape(q)}</summary><p>${body}</p></details>`);
+    }
+    doc.querySelector('footer').insertAdjacentHTML('beforeend',
+      `<p>${anchor(release, 'HomeLedger v' + version)} · ${anchor(dockerHub, 'Docker Hub')} · ${anchor(up + 'llms.txt', 'llms.txt')}</p>`);
     const list = doc.createElement('p');
     list.className = 'site-languages';
     list.setAttribute('aria-label', t.language);
@@ -229,7 +276,15 @@ function render(lang, t, route, images, verification) {
   const app = {
     ...JSON.parse(schema.textContent),
     url: root + pathFor(t, ''),
-    sameAs: repo,
+    '@id': appId,
+    sameAs: [repo, dockerHub],
+    author: { '@type': 'Person', name: 'TastingRogue', url: 'https://github.com/TastingRogue' },
+    softwareVersion: version,
+    releaseNotes: release,
+    isAccessibleForFree: true,
+    image: root + 'homeledger.png',
+    screenshot: root + 'screenshots/dashboard.jpg',
+    featureList: Object.values(guides).map(guide => guide[lang][0]),
     inLanguage: lang,
   };
   schema.textContent = JSON.stringify(
@@ -237,6 +292,7 @@ function render(lang, t, route, images, verification) {
       ? {
           '@context': 'https://schema.org',
           '@type': 'WebPage',
+          about: { '@type': 'SoftwareApplication', '@id': appId, name: 'HomeLedger', url: root },
           name: title,
           url,
           inLanguage: lang,
@@ -288,6 +344,7 @@ export async function build(verification = '') {
     cpSync(join('docs', asset), join(out, asset), { recursive: true });
   }
   const images = await makeImages();
+  writeFileSync(join(out, 'llms.txt'), assistantIndex());
   const urls = entries.flatMap(([lang, t]) =>
     routes.map((route) => render(lang, t, route, images, verification)),
   );

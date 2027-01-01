@@ -17,14 +17,27 @@ sources on main and uploads only the public output. CI runs the same checks for 
 - Keep the English landing page, installation commands, screenshots and video in `docs/`.
   The generator reads the English HTML shell, then fills the navigation and metadata.
 - Edit `scripts/pages/locales.mjs` for navigation, captions and localized introductions.
-  Add guides to `content.mjs` and comparisons to `comparisons.mjs`. Include all three
-  languages, the screenshot name and a manual chapter or file. Link comparison claims
-  to the other project's documentation. The Portuguese chapter links use the English
-  manual until a Portuguese manual is available.
+  Add guides to `content.mjs` and comparisons to `comparisons.mjs`. Include every
+  supported language, the screenshot name and a manual chapter or file. Link comparison claims
+  to the other project's documentation. The manual is available in English and Spanish.
+  The currency guide and home page FAQ share the question and answer in `currencies.mjs`.
+  Translate the AI and comparison questions in `questions.mjs`. Their answers link to the existing guides.
 - Keep the original JPEG for full-size viewing. The build derives smaller WebP files.
   When replacing the tour, update the duration and upload date in `build.mjs`.
 - The generator writes the sitemap, canonical links and language alternates. Check
   the deployed URLs after publication, especially after changing paths.
+
+## Search and assistant discovery
+
+Each stable release rebuilds Pages from main, including Windows-only releases. The version
+and release link come from the root package. The app translations supply the settings
+labels and the backend supplies the currency codes. A shared SoftwareApplication ID
+connects the guides, repository and Docker Hub listing. New features still need
+reviewed explanations and translations when added.
+
+The experimental [llms.txt](https://tastingrogue.github.io/HomeLedger/llms.txt) links to
+public guides, comparisons and translated documentation. It is generated alongside
+the sitemap. It does not control crawling or guarantee inclusion in search results.
 
 ## Google Search Console
 

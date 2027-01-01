@@ -1,5 +1,8 @@
+import { currencies } from './currencies.mjs';
+
 // Each entry supplies a link label, heading, summary and practical steps per language.
 export const guides = {
+  'multi-currency': currencies,
   zimaos: {
     image: 'dashboard',
     file: 'INSTALLATION.md#homeledger-icon-on-zimaos-and-casaos',
