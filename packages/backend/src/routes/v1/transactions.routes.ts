@@ -10,6 +10,7 @@ import type { TokenPayload } from '../../services/auth.service.js';
 import { TransactionType } from '@homeledger/shared';
 import { toCsv } from '../../utils/csv.js';
 import { z } from 'zod';
+import { batchSchema, importBatch } from '../../services/automation-import.js';
 
 /**
  * Schema for the split request body.
@@ -42,6 +43,23 @@ const splitBodySchema = z.object({
  * Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 11.1, 11.2
  */
 export async function transactionRoutes(app: FastifyInstance): Promise<void> {
+  app.post('/import', {
+    schema: {
+      tags: ['Transactions'],
+      summary: 'Preview or import up to 100 bank transactions (write:transactions)',
+      description: 'Send JSON with source, accountId, currency, preview and transactions. Preview defaults to true. Each row needs externalId, date (YYYY-MM-DD), name, positive amount and type (income or expense). Inspect data.results for each row before acknowledging it.',
+    },
+  }, async (request, reply) => {
+    const user = request.user as TokenPayload;
+    const batch = batchSchema.parse(request.body);
+    try {
+      return { success: true, data: importBatch(user.userId, batch) };
+    } catch (error) {
+      if (error instanceof TransactionError) return handleTransactionError(error, reply);
+      throw error;
+    }
+  });
+
   /**
    * GET /api/v1/transactions
    * List transactions with filters and pagination.

@@ -634,12 +634,13 @@ export class ImportService {
    * Detecta si una transacción es duplicada: misma fecha (YYYY-MM-DD), monto y
    * nombre para la misma cuenta del usuario.
    */
-  private static isDuplicate(
+  static isDuplicate(
     userId: number,
     date: string,
     amount: number,
     name: string,
     accountId: number,
+    type?: TransactionType,
   ): boolean {
     const db = getDb();
     const datePrefix = date.substring(0, 10);
@@ -654,6 +655,7 @@ export class ImportService {
           sql`substr(${transactions.date}, 1, 10) = ${datePrefix}`,
           eq(transactions.amount, amount),
           eq(transactions.name, name),
+          type ? eq(transactions.type, type) : undefined,
         ),
       )
       .get();

@@ -87,7 +87,7 @@ export class TransactionService {
    * Operación atómica usando transacción de base de datos.
    * Requisitos: 2.1, 2.2, 2.3, 2.4, 2.7
    */
-  static create(userId: number, input: CreateTransactionSchema) {
+  static create(userId: number, input: CreateTransactionSchema, notify = true) {
     const db = getDb();
     const sqlite = getSqlite();
 
@@ -161,7 +161,12 @@ export class TransactionService {
       return newTransaction;
     })();
 
-    // P4.13: fire the transaction.created webhook (fire-and-forget, post-commit).
+    if (notify) TransactionService.notifyCreated(userId, result);
+    return result;
+  }
+
+  // The batch importer commits its outer transaction before delivering this event.
+  static notifyCreated(userId: number, result: typeof transactions.$inferSelect) {
     WebhookService.deliver(userId, 'transaction.created', {
       id: result.id,
       accountId: result.accountId,
@@ -172,8 +177,6 @@ export class TransactionService {
       date: result.date,
       merchant: result.merchant,
     });
-
-    return result;
   }
 
   /**

@@ -716,6 +716,8 @@ end your session; the local lock is not protection against that level of access.
 
 ## 23. API Keys & Webhooks
 
+**Try an import without saving.** In **Settings → API**, choose an account and enter a sample payment. Preview the category, then copy a JSON, cURL, PowerShell or Python example or download the n8n workflow. [Learn how to import and retry safely](AUTOMATION.md).
+
 The **API** tab in Settings lets you integrate HomeLedger with other tools.
 
 ### API Keys

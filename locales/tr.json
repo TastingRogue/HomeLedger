@@ -8,6 +8,18 @@
     "currencySpace": ""
   },
   "ui": {
+    "automation.guide": "İçe aktarma kılavuzu",
+    "automation.title": "Banka işlemi içe aktarma örnekleri",
+    "automation.help": "Kaydetmeden deneyin. Her işlem için benzersiz bir banka referansı kullanın. Yalnızca içe aktarırken preview değerini false yapın.",
+    "automation.rules": "Kategori kurallarını kullan",
+    "automation.test": "Kaydetmeden dene",
+    "automation.copy": "Örneği kopyala",
+    "automation.copied": "Kopyalandı",
+    "automation.select": "Metin seçildi. Elle kopyalayın.",
+    "automation.ready": "Hazır · Kaydedilmedi",
+    "automation.review": "Örneği kontrol edin",
+    "automation.key": "Harici isteklerde HOMELEDGER_API_KEY veya X-API-Key başlığı için ayrı bir anahtar kullanın.",
+    "automation.n8n": "Dosyayı n8n’e aktarın. Sunucu adresini kontrol edin ve Header Auth için X-API-Key başlığını ayarlayın.",
     "guide.start": "HomeLedger'ı ayarla",
     "guide.categories": "Kategorileri gözden geçir",
     "guide.layout": "Genel bakışı özelleştir",

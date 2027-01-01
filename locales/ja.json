@@ -8,6 +8,18 @@
     "currencySpace": ""
   },
   "ui": {
+    "automation.guide": "インポートガイド",
+    "automation.title": "銀行取引のインポート例",
+    "automation.help": "保存せずに試せます。取引ごとに銀行の一意の参照番号を指定し、実際にインポートするときだけ preview を false にしてください。",
+    "automation.rules": "カテゴリルールを使う",
+    "automation.test": "保存せずにテスト",
+    "automation.copy": "例をコピー",
+    "automation.copied": "コピーしました",
+    "automation.select": "選択したテキストを手動でコピーしてください。",
+    "automation.ready": "準備完了・未保存",
+    "automation.review": "例を確認してください",
+    "automation.key": "外部リクエストには専用のキーを HOMELEDGER_API_KEY または X-API-Key ヘッダーに設定してください。",
+    "automation.n8n": "ファイルを n8n にインポートし、サーバー URL を確認して Header Auth に X-API-Key ヘッダーを設定してください。",
     "guide.start": "HomeLedgerを設定",
     "guide.categories": "カテゴリを確認",
     "guide.layout": "ダッシュボードをカスタマイズ",

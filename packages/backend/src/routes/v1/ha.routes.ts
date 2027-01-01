@@ -12,6 +12,14 @@ import { roundMoney } from '../../utils/money.js';
 import { getInstanceCurrency } from '../../config/currency.js';
 import type { TokenPayload } from '../../services/auth.service.js';
 
+// Transaction dates use calendar days. UTC conversion can move midnight to yesterday.
+function monthBounds(now: Date) {
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const prefix = year + '-' + String(month + 1).padStart(2, '0') + '-';
+  return { monthStart: prefix + '01', monthEnd: prefix + new Date(year, month + 1, 0).getDate() };
+}
+
 /**
  * Home Assistant dedicated API routes.
  * Provides optimized endpoints for HA custom integration polling and webhook events.
@@ -41,8 +49,7 @@ export async function haRoutes(app: FastifyInstance): Promise<void> {
 
     // Current month boundaries
     const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]!;
-    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0]!;
+    const { monthStart, monthEnd } = monthBounds(now);
 
     // Monthly expenses
     const expenseResult = db
@@ -266,8 +273,7 @@ export async function haRoutes(app: FastifyInstance): Promise<void> {
 
     // Current month boundaries
     const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]!;
-    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0]!;
+    const { monthStart, monthEnd } = monthBounds(now);
 
     // Monthly expenses
     const expenseResult = db

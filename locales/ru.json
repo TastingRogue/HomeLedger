@@ -8,6 +8,18 @@
     "currencySpace": " "
   },
   "ui": {
+    "automation.guide": "Руководство по импорту",
+    "automation.title": "Примеры импорта из банка",
+    "automation.help": "Проверьте пример без сохранения. Для каждой операции используйте уникальный номер банка. Установите preview в false только для импорта.",
+    "automation.rules": "Применить правила категорий",
+    "automation.test": "Проверить без сохранения",
+    "automation.copy": "Копировать пример",
+    "automation.copied": "Скопировано",
+    "automation.select": "Текст выделен. Скопируйте его вручную.",
+    "automation.ready": "Готово · Данные не сохранены",
+    "automation.review": "Проверьте пример",
+    "automation.key": "Для внешних запросов укажите отдельный ключ в HOMELEDGER_API_KEY или заголовке X-API-Key.",
+    "automation.n8n": "Импортируйте файл в n8n. Проверьте адрес сервера и настройте Header Auth с заголовком X-API-Key.",
     "guide.start": "Настроить HomeLedger",
     "guide.categories": "Проверить категории",
     "guide.layout": "Настроить обзор",

@@ -740,6 +740,8 @@ frente a ese nivel de acceso.
 
 ## 23. Claves de API y Webhooks
 
+**Prueba una importación sin guardar.** En **Configuración → API**, elige una cuenta y escribe un pago de ejemplo. Revisa la categoría y copia el ejemplo en JSON, cURL, PowerShell o Python, o descarga el flujo de n8n. [Guía de importación y reintentos en inglés](AUTOMATION.md).
+
 La pestaña **API** de Ajustes te permite integrar HomeLedger con otras
 herramientas.
 

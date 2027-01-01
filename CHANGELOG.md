@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Preview up to 100 transactions at a time before importing them from your own scripts or n8n workflow.
+
+### How it works
+
+- Open **Settings → API**, choose an account and try the sample without saving. Copy a request or download a manual n8n workflow with no credentials included.
+- Reuse the same source and transaction references on retries. HomeLedger skips existing entries and flags conflicting references or similar payments for review.
+- Choose a category or let your first matching rule assign one. The original income or expense direction stays intact.
+- Existing single-transaction and quick-entry integrations keep working. The [automation guide](https://github.com/TastingRogue/HomeLedger/blob/main/docs/AUTOMATION.md) explains how to opt in.
+
+Thanks to Regis for sharing the BankSync and n8n workflows in [discussion 36](https://github.com/TastingRogue/HomeLedger/discussions/36) and [discussion 46](https://github.com/TastingRogue/HomeLedger/discussions/46).
+
 ## [1.13.0] - 2026-12-31
 
 HomeLedger can now track income and spending in different currencies while keeping past payments at their recorded rates.

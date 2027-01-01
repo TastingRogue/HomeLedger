@@ -355,7 +355,7 @@ export class RulesEngineService {
    *
    * @returns RuleMatch con las acciones a aplicar, o null si ninguna regla coincide
    */
-  static evaluate(userId: number, transaction: TransactionForEvaluation): RuleMatch | null {
+  static evaluate(userId: number, transaction: TransactionForEvaluation, countMatch = true): RuleMatch | null {
     const db = getDb();
 
     // Obtener reglas habilitadas del usuario, ordenadas por prioridad asc
@@ -377,7 +377,7 @@ export class RulesEngineService {
 
       if (allMatch) {
         // Incrementar contador de matches
-        db.update(rules)
+        if (countMatch) db.update(rules)
           .set({ matchCount: sql`${rules.matchCount} + 1` })
           .where(eq(rules.id, rule.id))
           .run();

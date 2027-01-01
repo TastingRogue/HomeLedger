@@ -1,0 +1,82 @@
+{
+  "name": "HomeLedger | Preview bank transactions",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "68c3b5e8-a79b-439d-94df-b2ef8741991a",
+      "name": "Run sample",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"source\": \"sample\",\n  \"accountId\": 1,\n  \"currency\": \"EUR\",\n  \"preview\": true,\n  \"transactions\": [\n    {\n      \"externalId\": \"sample-001\",\n      \"date\": \"2026-12-01\",\n      \"name\": \"Coffee\",\n      \"amount\": 3.5,\n      \"type\": \"expense\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "a544cb77-98f9-4dfa-8c3c-7a5c147c3d69",
+      "name": "Sample batch",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://homeledger.example.com/api/v1/transactions/import",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "2869d39d-b1de-42f7-992d-43eef356281d",
+      "name": "HomeLedger",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Run sample": {
+      "main": [
+        [
+          {
+            "node": "Sample batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample batch": {
+      "main": [
+        [
+          {
+            "node": "HomeLedger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

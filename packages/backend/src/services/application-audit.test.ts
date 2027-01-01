@@ -260,7 +260,7 @@ it('converts HA totals into base currency while individual accounts retain their
       .prepare(
         "INSERT INTO transactions(user_id,account_id,category_id,name,type,amount,date,created_at,updated_at) VALUES (?,?,?,'Expense','Gasto',100,?,?,?)",
       )
-      .run(session.user.id, account, category.id, now.slice(0, 10), now, now);
+      .run(session.user.id, account, category.id, new Date().toLocaleDateString('sv-SE'), now, now);
     const status = await app.inject({ url: '/api/v1/ha/status', headers });
     expect(status.statusCode).toBe(200);
     expect(status.json().data.monthly_expenses).toBe(2000);

@@ -1,6 +1,7 @@
 <script lang="ts">
   import CurrencyPicker from '#lib/components/CurrencyPicker.svelte';
   import ExchangeRates from '#lib/components/ExchangeRates.svelte';
+  import ImportExamples from '#lib/components/ImportExamples.svelte';
   import { getIntlTag } from '#lib/i18n/registry.ts';
   const currencyNames = $derived(new Intl.DisplayNames([getIntlTag($preferences.locale)], {type:'currency'}));
   import { page } from '$app/state';
@@ -968,6 +969,10 @@
           {/if}
         </div>
 
+        <div class="card">
+          <h3 class="card-title">{$t('automation.title')}</h3>
+          <ImportExamples />
+        </div>
         <div class="card">
           <div class="card-head">
             <h3 class="card-title">

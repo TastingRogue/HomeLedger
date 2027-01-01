@@ -10,6 +10,18 @@
     "currencySpace": " "
   },
   "ui": {
+    "automation.guide": "Guia de importação",
+    "automation.title": "Exemplos de importação bancária",
+    "automation.help": "Teste sem salvar. Use uma referência bancária única por transação. Altere preview para false só quando quiser importar.",
+    "automation.rules": "Usar regras de categoria",
+    "automation.test": "Testar sem salvar",
+    "automation.copy": "Copiar exemplo",
+    "automation.copied": "Copiado",
+    "automation.select": "Texto selecionado. Copie manualmente.",
+    "automation.ready": "Tudo certo · Nada salvo",
+    "automation.review": "Revise o exemplo",
+    "automation.key": "Para solicitações externas, use uma chave exclusiva em HOMELEDGER_API_KEY ou no cabeçalho X-API-Key.",
+    "automation.n8n": "Importe o arquivo no n8n. Confira a URL do servidor e configure Header Auth com o cabeçalho X-API-Key.",
     "guide.start": "Configure o HomeLedger",
     "guide.categories": "Revise suas categorias",
     "guide.layout": "Personalizar painel",

@@ -8,6 +8,18 @@
     "currencySpace": ""
   },
   "ui": {
+    "automation.guide": "가져오기 안내",
+    "automation.title": "은행 거래 가져오기 예시",
+    "automation.help": "저장하지 않고 테스트합니다. 거래마다 고유한 은행 참조 번호를 사용하세요. 실제로 가져올 때만 preview를 false로 설정하세요.",
+    "automation.rules": "카테고리 규칙 적용",
+    "automation.test": "저장 없이 테스트",
+    "automation.copy": "예시 복사",
+    "automation.copied": "복사됨",
+    "automation.select": "선택된 텍스트를 직접 복사하세요.",
+    "automation.ready": "준비 완료 · 저장 안 됨",
+    "automation.review": "예시를 확인하세요",
+    "automation.key": "외부 요청에는 HOMELEDGER_API_KEY 또는 X-API-Key 헤더에 전용 키를 설정하세요.",
+    "automation.n8n": "파일을 n8n에 가져오세요. 서버 URL을 확인하고 Header Auth에 X-API-Key 헤더를 설정하세요.",
     "guide.start": "HomeLedger 설정",
     "guide.categories": "카테고리 검토",
     "guide.layout": "대시보드 맞춤 설정",

@@ -59,6 +59,7 @@ Base URL: `/api/v1` — Auth via `Authorization: Bearer <token>` or `X-API-Key: 
 | `/users` *(admin)* | list, enable/disable, delete, reset-password, registration policy (GET/PUT), instance currency (GET/PUT) |
 | `/accounts` | CRUD + deactivate |
 | `/transactions` | CRUD + quick create + split + **CSV export** (`/export.csv`) |
+| `POST /transactions/import` | [Preview or import 1–100 transactions](AUTOMATION.md) with per-row results and duplicate checks (`write:transactions`) |
 | `/transfers` | CRUD (create, list, update, delete) |
 | `/subscriptions` | CRUD + delete + calendar |
 | `/goals` | CRUD + fund + withdraw |

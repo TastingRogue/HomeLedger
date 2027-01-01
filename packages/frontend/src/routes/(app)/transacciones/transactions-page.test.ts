@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import { apiGet } from '#lib/api/client.ts';
 import { preferences } from '#lib/stores/preferences.ts';
 import { supportedLocales, getIntlTag } from '#lib/i18n/registry.ts';
-import { formatDateShort } from '#lib/utils/format.ts';
+import { formatDateShort, localDateString } from '#lib/utils/format.ts';
 import TransactionsPage from './+page.svelte';
 
 const state = vi.hoisted(() => ({ composed: false, deleted: false, failDelete: false, includeIncome: false }));
@@ -29,7 +29,7 @@ vi.mock('#lib/api/client.ts', async importOriginal => {
       if (url === '/transactions') {
         const items = state.deleted ? [] : [{
           id: 7, name: 'Deletion regression fixture', amount: 30, type: 'Gasto',
-          date: new Date().toISOString(), accountId: 1, categoryId: 1,
+          date: localDateString() + 'T12:00:00', accountId: 1, categoryId: 1,
           accountName: 'Test account', categoryName: 'Groceries',
           status: 'posted', reconciled: false,
         }];
@@ -74,7 +74,7 @@ describe('transactions UI', () => {
   it.each([false, true])('loads the entire month, then searches across dates and types (composed=%s)', async composed => {
     state.composed = composed;
     const original = vi.mocked(apiGet).getMockImplementation()!;
-    const date = new Date().toISOString().slice(0, 10);
+    const date = localDateString();
     const mock = vi.mocked(apiGet);
     mock.mockImplementation(async (url, params) => {
       if (url !== '/transactions') return original(url, params);
@@ -130,7 +130,7 @@ describe('transactions UI', () => {
       const headers = Array.from(row.closest('table')!.querySelectorAll('th'), cell => cell.textContent);
       const cells = row.querySelectorAll('td');
       expect(cells[headers.indexOf('Name')]).toHaveTextContent(index ? 'Salary' : 'Deletion regression fixture');
-      expect(cells[headers.indexOf('Date')]).toHaveTextContent(formatDateShort(new Date().toISOString()));
+      expect(cells[headers.indexOf('Date')]).toHaveTextContent(formatDateShort(localDateString() + 'T12:00:00'));
     }
   });
 

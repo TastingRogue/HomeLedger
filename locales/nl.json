@@ -8,6 +8,18 @@
     "currencySpace": " "
   },
   "ui": {
+    "automation.guide": "Importhandleiding",
+    "automation.title": "Voorbeelden van bankimport",
+    "automation.help": "Test zonder op te slaan. Gebruik per transactie een unieke bankreferentie. Zet preview alleen voor de import op false.",
+    "automation.rules": "Categorieregels gebruiken",
+    "automation.test": "Testen zonder opslaan",
+    "automation.copy": "Voorbeeld kopiëren",
+    "automation.copied": "Gekopieerd",
+    "automation.select": "Tekst geselecteerd. Kopieer deze handmatig.",
+    "automation.ready": "Klaar · Niets opgeslagen",
+    "automation.review": "Controleer het voorbeeld",
+    "automation.key": "Gebruik voor externe verzoeken een aparte sleutel in HOMELEDGER_API_KEY of de header X-API-Key.",
+    "automation.n8n": "Importeer het bestand in n8n. Controleer de server-URL en stel Header Auth in met de header X-API-Key.",
     "guide.start": "HomeLedger instellen",
     "guide.categories": "Categorieën controleren",
     "guide.layout": "Dashboard aanpassen",

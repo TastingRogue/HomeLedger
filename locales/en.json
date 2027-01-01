@@ -8,6 +8,18 @@
     "currencySpace": ""
   },
   "ui": {
+    "automation.guide": "Import guide",
+    "automation.title": "Bank import examples",
+    "automation.help": "Try a sample without saving. Use a unique bank reference for each payment. Set preview to false only when ready to import.",
+    "automation.rules": "Use category rules",
+    "automation.test": "Test without saving",
+    "automation.copy": "Copy example",
+    "automation.copied": "Copied",
+    "automation.select": "Text selected. Copy it manually.",
+    "automation.ready": "Ready · Nothing saved",
+    "automation.review": "Check the sample",
+    "automation.key": "For external requests, use a dedicated API key in HOMELEDGER_API_KEY or the X-API-Key header.",
+    "automation.n8n": "Import the file into n8n. Check the server URL and add a Header Auth credential named X-API-Key.",
     "guide.start": "Set up HomeLedger",
     "guide.categories": "Review your categories",
     "guide.layout": "Customize dashboard",

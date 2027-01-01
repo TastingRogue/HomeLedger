@@ -14,6 +14,18 @@
     "currencySpace": ""
   },
   "ui": {
+    "automation.guide": "导入指南",
+    "automation.title": "银行交易导入示例",
+    "automation.help": "测试不会保存数据。每笔交易请使用唯一的银行参考号，仅在正式导入时将 preview 设为 false。",
+    "automation.rules": "使用分类规则",
+    "automation.test": "测试但不保存",
+    "automation.copy": "复制示例",
+    "automation.copied": "已复制",
+    "automation.select": "已选中文本，请手动复制。",
+    "automation.ready": "就绪 · 未保存",
+    "automation.review": "请检查示例",
+    "automation.key": "外部请求请在 HOMELEDGER_API_KEY 或 X-API-Key 请求头中设置专用密钥。",
+    "automation.n8n": "将文件导入 n8n。检查服务器地址，在 Header Auth 中设置 X-API-Key 请求头。",
     "guide.start": "设置 HomeLedger",
     "guide.categories": "检查类别",
     "guide.layout": "自定义仪表盘",

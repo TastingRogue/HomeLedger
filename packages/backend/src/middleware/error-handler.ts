@@ -31,6 +31,13 @@ function formatZodErrors(error: ZodError): Record<string, string> {
  */
 export function registerErrorHandler(app: FastifyInstance): void {
   app.setErrorHandler((error: FastifyError | Error, _request: FastifyRequest, reply: FastifyReply) => {
+    if (_request.method === 'POST' && _request.url.split('?')[0]?.match(/^\/api\/v1\/transactions(?:\/(?:quick|import))?\/?$/)
+        && 'code' in error && ['FST_ERR_CTP_INVALID_MEDIA_TYPE', 'FST_ERR_CTP_INVALID_JSON_BODY', 'FST_ERR_CTP_EMPTY_JSON_BODY'].includes(String(error.code))) {
+      return reply.status(error.code === 'FST_ERR_CTP_INVALID_MEDIA_TYPE' ? 415 : 400).send({
+        success: false,
+        error: { code: 'CLIENT_ERROR', message: 'Send a JSON object with Content-Type: application/json. Use double quotes for property names. See Settings → API for examples.' },
+      });
+    }
     // Handle rate-limit errors. @fastify/rate-limit surfaces here either as an
     // error with statusCode 429/code FST_ERR_RATE_LIMIT, or as the object built
     // by errorResponseBuilder ({ success:false, error:{ code:'RATE_LIMIT_EXCEEDED' }}).
