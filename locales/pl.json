@@ -734,6 +734,7 @@
     "subscriptions.insight_last12": "Ostatnie 12 miesięcy",
     "subscriptions.insight_last12_hint": "Przychody rejestrowane minus zaksięgowane koszty",
     "subscriptions.insight_increases": "Wykryte przyrosty",
+    "subscriptions.insight_increase_one": "Subskrypcja z podwyżką ceny",
     "subscriptions.insight_increases_hint": "Prenumerata ze wzrostem cen",
     "subscriptions.price_up": "Cena wzrosła od {from} do {to}",
     "subscriptions.col_days": "dni",

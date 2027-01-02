@@ -354,7 +354,7 @@
         <div class="insight-card insight-warn">
           <span class="ic-label">{$t('subscriptions.insight_increases')}</span>
           <span class="ic-value">{insights.increasesDetected}</span>
-          <span class="ic-hint">{$t('subscriptions.insight_increases_hint')}</span>
+          <span class="ic-hint">{$t(insights.increasesDetected === 1 ? 'subscriptions.insight_increase_one' : 'subscriptions.insight_increases_hint')}</span>
         </div>
       {/if}
     </div>
@@ -692,6 +692,12 @@
   .cell-actions { display: flex; gap: 0.3rem; }
   .clickable-row { cursor: pointer; transition: background 0.1s; }
   .clickable-row:hover td { background: var(--bg-elevated); }
+
+  .cell-name:has(.price-up) { white-space: normal; overflow-wrap: anywhere; }
+  .cell-name .price-up { display: block; width: fit-content; max-width: 100%; margin: .25rem 0 0; white-space: normal; }
+  @media (max-width: 768px) {
+    .cell-name.card-title-cell { max-width: none; flex-wrap: wrap; }
+  }
 
   /* Days badge */
   .days-badge {

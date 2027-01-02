@@ -734,6 +734,7 @@
     "subscriptions.insight_last12": "Afgelopen 12 maanden",
     "subscriptions.insight_last12_hint": "Geboekte inkomsten minus opgenomen kosten",
     "subscriptions.insight_increases": "Toenames gedetecteerd",
+    "subscriptions.insight_increase_one": "Abonnement met een prijsstijging",
     "subscriptions.insight_increases_hint": "Abonnementen met een prijsstijging",
     "subscriptions.price_up": "Prijs steeg van {from} tot {to}",
     "subscriptions.col_days": "dagen",

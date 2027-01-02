@@ -740,6 +740,7 @@
     "subscriptions.insight_last12": "过去12个月",
     "subscriptions.insight_last12_hint": "记录收入减去记录支出",
     "subscriptions.insight_increases": "检测到的增加",
+    "subscriptions.insight_increase_one": "涨价的订阅",
     "subscriptions.insight_increases_hint": "价格上涨的订阅",
     "subscriptions.price_up": "价格从{from}上升到{to}",
     "subscriptions.col_days": "天数",

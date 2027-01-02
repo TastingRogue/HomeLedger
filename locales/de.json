@@ -734,6 +734,7 @@
     "subscriptions.insight_last12": "Letzte 12 Monate",
     "subscriptions.insight_last12_hint": "Erfasste Einnahmen abzüglich erfasster Ausgaben",
     "subscriptions.insight_increases": "Preiserhöhungen erkannt",
+    "subscriptions.insight_increase_one": "Abo mit Preiserhöhung",
     "subscriptions.insight_increases_hint": "Abos mit Preiserhöhung",
     "subscriptions.price_up": "Preis von {from} auf {to} gestiegen",
     "subscriptions.col_days": "Tage",

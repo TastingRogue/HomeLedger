@@ -734,6 +734,7 @@
     "subscriptions.insight_last12": "Последние 12 месяцев",
     "subscriptions.insight_last12_hint": "Записанный доход минус зарегистрированные расходы",
     "subscriptions.insight_increases": "Обнаруженные увеличения",
+    "subscriptions.insight_increase_one": "Подписка с повышением цены",
     "subscriptions.insight_increases_hint": "Подписки с повышением цен",
     "subscriptions.price_up": "Цена выросла с {from} до {to}",
     "subscriptions.col_days": "Дни",

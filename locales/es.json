@@ -734,6 +734,7 @@
     "subscriptions.insight_last12": "Últimos 12 meses",
     "subscriptions.insight_last12_hint": "Ingresos registrados menos gastos registrados",
     "subscriptions.insight_increases": "Aumentos detectados",
+    "subscriptions.insight_increase_one": "Suscripción con subida de precio",
     "subscriptions.insight_increases_hint": "Suscripciones con subida de precio",
     "subscriptions.price_up": "El precio subió de {from} a {to}",
     "subscriptions.col_days": "Días",

@@ -734,6 +734,7 @@
     "subscriptions.insight_last12": "Son 12 ay",
     "subscriptions.insight_last12_hint": "Kayıtlı Gelir Minüs Kayıtlı Harcamalar",
     "subscriptions.insight_increases": "Artış tespit edildi",
+    "subscriptions.insight_increase_one": "Fiyatı artan abonelik",
     "subscriptions.insight_increases_hint": "Fiyat artışı ile abonelikler",
     "subscriptions.price_up": "Fiyatlar {from}'den {to}'ye yükseldi",
     "subscriptions.col_days": "Günler",

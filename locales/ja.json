@@ -734,6 +734,7 @@
     "subscriptions.insight_last12": "最終12ヶ月",
     "subscriptions.insight_last12_hint": "記録所得マイナスの記録費",
     "subscriptions.insight_increases": "検出される増加",
+    "subscriptions.insight_increase_one": "値上がりしたサブスクリプション",
     "subscriptions.insight_increases_hint": "価格上昇によるサブスクリプション",
     "subscriptions.price_up": "{from}から{to}までの価格のバラ",
     "subscriptions.col_days": "デイリー",

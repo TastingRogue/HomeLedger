@@ -92,7 +92,7 @@ Choose your language in **Settings → Profile**.
 | Spanish (Español) | `es` | Original project language |
 | Brazilian Portuguese (Português do Brasil) | `pt-BR` | [Thiago Alves (@ThiaAlves)](https://github.com/ThiaAlves), [PR #20](https://github.com/TastingRogue/HomeLedger/pull/20) |
 | German (Deutsch) | `de` | [@matz1514](https://github.com/matz1514) |
-| French (Français) | `fr` | HomeLedger · [French chart labels by regisloumont](https://github.com/TastingRogue/HomeLedger/issues/64) |
+| French (Français) | `fr` | HomeLedger · [regisloumont](https://github.com/regisloumont) · [Dashboard](https://github.com/TastingRogue/HomeLedger/discussions/65) and [subscription wording](https://github.com/TastingRogue/HomeLedger/discussions/66) |
 | Italian (Italiano) | `it` | HomeLedger · native review welcome |
 | Dutch (Nederlands) | `nl` | HomeLedger · native review welcome |
 | Polish (Polski) | `pl` | HomeLedger · native review welcome |

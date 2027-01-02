@@ -734,6 +734,7 @@
     "subscriptions.insight_last12": "지난 12개월",
     "subscriptions.insight_last12_hint": "기록된 수입 minus 기록된 비용",
     "subscriptions.insight_increases": "감지된 상승",
+    "subscriptions.insight_increase_one": "가격이 오른 구독",
     "subscriptions.insight_increases_hint": "가격 상승과 함께 구독",
     "subscriptions.price_up": "가격이 {from}에서 {to}까지 상승했다.",
     "subscriptions.col_days": "날들",
