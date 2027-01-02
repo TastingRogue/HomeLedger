@@ -1,12 +1,12 @@
 {
   "name": "homeledger-local-runtime",
-  "version": "1.15.0",
+  "version": "1.15.1",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "homeledger-local-runtime",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "workspaces": [
         "packages/backend",
         "packages/shared"
@@ -4135,7 +4135,7 @@
     },
     "packages/backend": {
       "name": "@homeledger/backend",
-      "version": "1.15.0",
+      "version": "1.15.1",
       "dependencies": {
         "@fastify/cors": "^11.4.3",
         "@fastify/multipart": "^10.1.10",
@@ -4167,7 +4167,7 @@
     },
     "packages/shared": {
       "name": "@homeledger/shared",
-      "version": "1.15.0"
+      "version": "1.15.1"
     }
   }
 }

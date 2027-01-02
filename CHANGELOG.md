@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.1] - 2027-01-02
+
+### Fixes
+
+- Clarify French cash flow and subscription labels and show price rises in full.
+
+### Maintenance
+
+- Keep Sharp aligned with reviewed native materials while updating server binaries.
+- Isolate retries and wait for the exact uploaded artifact.
+- Bump the npm-minor-and-patch group across 1 directory with 23 updates.
+- Bump the npm-major group with 3 updates.
+- Bump the github-actions group with 2 updates.
+
 ## [1.15.0] - 2027-01-01
 
 ### Added
